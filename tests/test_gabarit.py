@@ -326,5 +326,24 @@ def test_sans_choix_rien_de_neuf():
     assert len(re.findall(r"<script>", page)) == 1
     attendu = dataclasses.asdict(ESSAI.TEINTE)
     for v in attendu["valeurs"]:
-        del v["rendue"]
+        del v["rendue"], v["grain"]
     assert _json(page, "options")[0] == json.loads(json.dumps(attendu))
+    assert "data-grains" not in page and ".grain" not in page
+
+
+def test_veinage():
+    """V4.19 : une option à filtre dont des valeurs ont un veinage pose son état dans html[data-grains] et une règle par
+    valeur veinée dans l'en-tête ; site.js suit le choix."""
+    bois = Option("essence", "Bois", ("meubles",), "nuancier", "miel",
+                  (Valeur("clair", "Chêne", "#C29B6E", grain="chene"), Valeur("miel", "Chêne miel", "#B07A45", grain="chene"),
+                   Valeur("noyer", "Noyer", "#6A4630", grain="noyer"), Valeur("blanc", "Blanc", "#FFFFFF")),
+                  "Rendus.", css="--bois", filtre=True)
+    page = _page(doc=dataclasses.replace(DOC, options=DOC.options + (bois,)))
+    (html,) = balises(page, "html")
+    assert html["data-grains"] == "essence:miel"
+    tete = _entre(page, "<head>", "</head>")
+    assert 'html[data-grains~="essence:noyer"] .rendu .grain[data-g="essence:noyer"]{display:block}' in tete
+    assert 'html[data-grains~="essence:miel"] .rendu .grain[data-g="essence:chene"]{display:block}' in tete
+    assert "essence:blanc" not in tete
+    valeurs = next(o for o in _json(page, "options") if o["id"] == "essence")["valeurs"]
+    assert [v.get("grain") for v in valeurs] == ["chene", "chene", "noyer", None]

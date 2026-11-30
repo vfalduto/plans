@@ -14,6 +14,7 @@ from pathlib import Path
 from commun.construction import commande
 from commun.modele import Piece, Site
 from commun.redirections import Redirection
+from pieces.bureau.amenagement import document as bureau_amenagement
 from pieces.chambre.amenagement import document as chambre_amenagement
 from pieces.cuisine.amenagement import document as cuisine_amenagement
 from pieces.entree.amenagement import document as entree_amenagement
@@ -43,6 +44,9 @@ SITE = Site((
     )),
     Piece("chambre", "Chambre", (
         chambre_amenagement.DOCUMENT,
+    )),
+    Piece("bureau", "Chambre-bureau", (
+        bureau_amenagement.DOCUMENT,
     )),
 ))
 
@@ -112,8 +116,10 @@ PAGES_CUISINE = {"changements": "cuisine/amenagement/historique.html",
 REDIRECTIONS = (
     Redirection("entree-amenagement.html", "entree/amenagement/", ANCRES_ENTREE, COUPES, HISTORIQUE_ENTREE),
     # la page de Victor avait en plus « Différences avec la V4.3 », passée dans son Explication
-    Redirection("entree-amenagement-victor.html", "entree/amenagement/victor.html",
+    Redirection("entree-amenagement-victor.html", "entree/amenagement/pax-couloir.html",
                 {**ANCRES_ENTREE, "differences-avec-la-v4-3": "explication"}, COUPES, HISTORIQUE_ENTREE),
+    # V4.22 : la variante « Victor » devient « PAX couloir » ; même contenu, le fragment passe tel quel
+    Redirection("entree/amenagement/victor.html", "entree/amenagement/pax-couloir.html", garde_fragment=True),
     Redirection("salon-v4.html", "salon/amenagement/", ANCRES_SALON, COUPES,
                 {"changements": "salon/amenagement/historique.html"}),
     Redirection("salon-enfilade.html", "salon/enfilade/", ANCRES_ENFILADE, (),

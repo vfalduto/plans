@@ -608,6 +608,11 @@ function appliquer(option, code, memoriser = true) {
     });
   }
   if (option.type === "choix") poserChoix(option, v.code);
+  // veinage : html[data-grains] porte <id>:<code> ; les règles écrites par la page montrent le calque de l'essence
+  if (option.filtre && option.valeurs.some(x => x.grain)) {
+    const prefixe = option.id + ":", jetons = (racine.dataset.grains || "").split(" ").filter(t => t && !t.startsWith(prefixe));
+    racine.dataset.grains = [...jetons, prefixe + v.code].join(" ");
+  }
   if (memoriser) memo.pose(cleOption(option), v.code);
 }
 const nbChangees = () => options.filter(o => choix[o.id] !== o.defaut).length;

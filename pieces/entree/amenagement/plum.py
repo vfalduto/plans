@@ -73,16 +73,44 @@ def _gamme(c):
     return "peinture murale seulement, pas de laque de façade"
 
 
-def selecteur(id, nom, surfaces, defaut=DEFAUT, css="", laques=False,
+# ------------------------------------------------------------------ essences de bois (V4.19)
+# Bois massif ou plaqué, huilé : (code, nom, valeur d'écran, veinage des rendus). Valeurs d'écran indicatives, à
+# choisir sur échantillon. Le chêne miel est calé sur le rendu texturé d'origine (moyenne du bois de la vue iso SO, rendu
+# neutre recoloré = rendu texturé, 30/11/2026) ; le chêne, plus clair et moins orangé ; le noyer, brun foncé. Le veinage
+# est celui de la texture de 3d/textures (chêne et chêne miel partagent celle du chêne) ; rendu.py en rend un calque
+# par texture.
+BOIS = [
+    ("bois_chene", "Chêne", "#CDB08C", "chene"),
+    ("bois_chene_miel", "Chêne miel", "#BB9067", "chene"),
+    ("bois_noyer", "Noyer", "#6E5240", "noyer"),
+]
+BOIS_DEFAUT = "bois_chene_miel"
+
+
+def valeurs_bois():
+    """Les essences de BOIS en valeurs de nuancier, groupe « Bois »."""
+    from commun.modele import Valeur
+    return tuple(Valeur(code=c, nom=n, couleur=h, groupe="Bois", grain=g,
+                        note="bois huilé, teinte d'écran indicative, à choisir sur échantillon") for c, n, h, g in BOIS)
+
+
+def selecteur_bois(id, nom, surfaces, defaut=BOIS_DEFAUT, css="", portee="Visible sur le plan, les coupes et les rendus."):
+    """Option « nuancier » des essences de bois (BOIS), rendus recolorés et veinés."""
+    from commun.modele import Option
+    return Option(id=id, nom=nom, surfaces=surfaces, type="nuancier", defaut=defaut, valeurs=valeurs_bois(), css=css,
+                  filtre=True, portee=portee)
+
+
+def selecteur(id, nom, surfaces, defaut=DEFAUT, css="", laques=False, bois=False,
               portee="Visible sur le plan, les coupes et les rendus."):
     """Option « nuancier » des teintes Plum Living : toute la palette (groupée selon la gamme), ou seulement les laques
-    de façade (`laques`)."""
+    de façade (`laques`) ; `bois` : les essences de BOIS en plus, groupe « Bois » à la fin (V4.19)."""
     from commun.modele import Option, Valeur
     groupes = (("Laque et peinture murale", lambda c: c[3] and c[4]),
                ("Laque de façade seulement", lambda c: c[3] and not c[4]),
                ("Peinture murale seulement", lambda c: c[4] and not c[3] and not laques))
     valeurs = tuple(Valeur(code=c[0], nom=c[1], couleur=c[2], groupe=titre, note=_gamme(c),
                            lien=URL_PEINTURE + c[4] if c[4] else "")
-                    for titre, garde in groupes for c in PALETTE if garde(c))
+                    for titre, garde in groupes for c in PALETTE if garde(c)) + (valeurs_bois() if bois else ())
     return Option(id=id, nom=nom, surfaces=surfaces, type="nuancier", defaut=defaut, valeurs=valeurs, css=css,
                   filtre=True, portee=portee)

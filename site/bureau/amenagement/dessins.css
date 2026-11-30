@@ -1,0 +1,30 @@
+.d-bureau .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0}
+.d-bureau .legend span{display:inline-flex;align-items:center;gap:6px}
+.d-bureau .legend svg{width:26px;height:14px;flex:none}
+.d-bureau .tkm{stroke:var(--muted)}
+.d-bureau .room{fill:var(--line);fill-opacity:.18}
+.d-bureau .roomt{fill:var(--muted);font-size:9px;font-weight:600}
+.d-bureau .w{fill:var(--ink)}
+.d-bureau .appf{fill:var(--panel);stroke:var(--ink);stroke-width:.8}
+.d-bureau .baie{fill:var(--panel)}
+.d-bureau .win{fill:var(--glass);stroke:var(--ink);stroke-width:.7}
+.d-bureau .wleaf{stroke:var(--ink);stroke-width:1.2}
+.d-bureau .doorzone{fill:var(--tri);fill-opacity:.06;stroke:none}
+.d-bureau .doorarc{fill:none;stroke:var(--ink);stroke-width:.8}
+.d-bureau .doorleaf{stroke:var(--ink);stroke-width:3}
+.d-bureau .dim{stroke:var(--muted);stroke-width:.6;fill:none}
+.d-bureau .dimt{fill:var(--muted);font-size:8px}
+.d-bureau .lbl{font-size:9px;font-weight:600}
+.d-bureau .lbls{font-size:7px}
+.d-bureau .lblx{font-size:6px}
+.d-bureau .muted{fill:var(--muted)}
+.d-bureau .mat{fill:var(--panel);stroke:var(--ink);stroke-width:.6}
+.d-bureau .pil{fill:var(--panel);stroke:var(--ink);stroke-width:.6}
+.d-bureau .duvet{fill:var(--water);fill-opacity:.16;stroke:var(--water);stroke-width:.6}
+.d-bureau .head{fill:var(--wood);fill-opacity:.6;stroke:none}
+.d-bureau .cab{fill:var(--cab);stroke:var(--ink);stroke-width:.8}
+.d-bureau .chaise{fill:var(--tall);stroke:var(--ink);stroke-width:.6}
+.d-bureau .ghost{fill:none;stroke:var(--muted);stroke-width:.8;stroke-dasharray:4 3}
+.d-bureau .pass{fill:none;stroke:var(--flow);stroke-width:.9}
+.d-bureau .passm{fill:var(--flow)}
+.d-bureau .passt{fill:var(--flow);font-size:7px;font-weight:600}

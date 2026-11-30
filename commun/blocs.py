@@ -190,11 +190,15 @@ def _ver(r, chemin):
     return f"{chemin}?v={p.stat().st_mtime_ns // 10 ** 9:x}" if p.exists() else chemin
 
 
-def _calque(r, filtre, marque=""):
+def _calque(r, filtre, marque="", veinage=""):
     """Les copies de `r` recolorées, une par filtre de `filtre` (ids séparés par des espaces) : la première à travers
     `<rendu>-masque.png`, les suivantes à travers `<rendu>-masque-<id>.png` ; rien pour un masque absent.
-    `marque` : attribut placé avant `src` (` data-si="…"`)."""
+    Pour un filtre aussi nommé dans `veinage`, par-dessus sa copie, un calque de veinage par essence rendue
+    (`<rendu>-grain-<essence>.jpg`), sous le même masque : la page ne montre que celui de l'essence choisie
+    (`data-g="<id>:<essence>"`, voir `_filtres` de gabarit.py). `marque` : attribut placé avant `src` (` data-si="…"`)."""
     calques = ""
+    veines = veinage.split()
+    grains = sorted(p.stem.rsplit("-grain-", 1)[1] for p in r.fichier.parent.glob(r.fichier.stem + "-grain-*.jpg")) if veines else []
     for k, f in enumerate(filtre.split()):
         chemin = r.masque if k == 0 else r.masque[:-len(".png")] + f"-{f}.png"
         if not (r.masque_existe if k == 0 else (r.fichier.parent / Path(chemin).name).exists()):
@@ -202,16 +206,21 @@ def _calque(r, filtre, marque=""):
         masque = f"url({_ver(r, chemin)})"
         calques += (f'<img class="calque"{marque} src="{_ver(r, r.image)}" alt="" aria-hidden="true" draggable="false"'
                     f' style="filter:url(#filtre-{f});-webkit-mask-image:{masque};mask-image:{masque}">')
+        if f in veines:
+            for g in grains:
+                grain = _ver(r, r.image[:-len(".jpg")] + f"-grain-{g}.jpg")
+                calques += (f'<img class="calque grain" data-g="{f}:{g}"{marque} src="{grain}" alt="" aria-hidden="true"'
+                            f' draggable="false" style="-webkit-mask-image:{masque};mask-image:{masque}">')
     return calques
 
 
-def figure_rendu(r: Rendu, alt: str, filtre: str = "") -> str:
+def figure_rendu(r: Rendu, alt: str, filtre: str = "", veinage: str = "") -> str:
     """Le rendu et, si `filtre` et que son masque existe, par-dessus sa copie recolorée par `#filtre-<filtre>` à travers
     ce masque ; rien si le rendu n'existe pas."""
     if not r.existe:
         return ""
     return (f'<figure class="cadre rendu"><img src="{_ver(r, r.image)}" alt="{_e(alt)}" draggable="false">'
-            f'{_calque(r, filtre)}</figure>')
+            f'{_calque(r, filtre, veinage=veinage)}</figure>')
 
 
 def rendus_choix(dossier: Path, variante: str, cle: str, option: Option) -> dict[str, Rendu]:
@@ -227,7 +236,7 @@ def _exiger_choix(option: Option) -> None:
                          f" pas « {option.type} »")
 
 
-def figure_choix(rendus: Mapping[str, Rendu], option: Option, alt: str, filtre: str = "") -> str:
+def figure_choix(rendus: Mapping[str, Rendu], option: Option, alt: str, filtre: str = "", veinage: str = "") -> str:
     """Un cadre qui porte une image par valeur de `option` (`data-si`), et son calque comme `figure_rendu` si `filtre`
     et que le masque de l'image montrée existe ; une valeur sans image reprend celle d'origine, suivie après le cadre
     d'une note « <valeur> : pas encore rendu, image en <origine> ». Rien si le rendu d'origine n'existe pas. `alt` et
@@ -250,7 +259,7 @@ def figure_choix(rendus: Mapping[str, Rendu], option: Option, alt: str, filtre: 
                 notes.append(f'<p class="note-rendu"{marque}>{_e(v.nom)} : pas encore rendu,'
                              f' image en {_e(nom_origine)}</p>')
         a = alt if r is origine else f"{alt}, {v.nom}"
-        images.append(f'<img{marque} src="{_ver(r, r.image)}" alt="{_e(a)}" draggable="false">{_calque(r, filtre, marque)}')
+        images.append(f'<img{marque} src="{_ver(r, r.image)}" alt="{_e(a)}" draggable="false">{_calque(r, filtre, marque, veinage)}')
     return f'<figure class="cadre rendu">{"".join(images)}</figure>{"".join(notes)}'
 
 
@@ -265,7 +274,7 @@ def points_iso(enveloppe: tuple[float, float, float, float], marge: float = MARG
 
 def vue_iso(dossier: Path, variante: str, lieu: Lieu, points: Mapping[str, tuple],
             alts: Mapping[str, str] | None = None, filtre: str = "", vide: str = "Pas encore rendu",
-            option: Option | None = None) -> Vue:
+            option: Option | None = None, veinage: str = "") -> Vue:
     """Un élément par coin de `COINS`, inactif s'il n'est pas rendu ; aucun coin rendu : vue vide (onglet grisé).
     Avec `option` (« choix »), la scène d'un coin porte une image par valeur (`figure_choix`) ; le coin est actif si
     son rendu d'origine existe."""
@@ -278,9 +287,9 @@ def vue_iso(dossier: Path, variante: str, lieu: Lieu, points: Mapping[str, tuple
         r = rendu(dossier, variante, cle)
         alt = alts.get(cle, f"Vue isométrique, coin {k.upper()}")
         if option is None:
-            scene = figure_rendu(r, alt, filtre)
+            scene = figure_rendu(r, alt, filtre, veinage)
         else:
-            scene = figure_choix(rendus_choix(dossier, variante, cle, option), option, alt, filtre)
+            scene = figure_choix(rendus_choix(dossier, variante, cle, option), option, alt, filtre, veinage)
         elements.append(Element(k=k, nom=k.upper(), titre=f"Vue iso {k.upper()}", scene=scene, actif=r.existe))
     if not any(e.actif for e in elements):
         return Vue("iso", [], vide=vide)
@@ -300,7 +309,7 @@ def _optique(c):
 
 def vue_camera(dossier: Path, variante: str, lieu: Lieu, cameras: Sequence[Camera],
                alts: Mapping[str, str] | None = None, filtre: str = "", vide: str = "Pas encore rendu",
-               option: Option | None = None) -> Vue:
+               option: Option | None = None, veinage: str = "") -> Vue:
     """Un élément par caméra, dans l'ordre donné ; aucune caméra, ou aucune rendue : vue vide (onglet grisé).
     Avec `option` (« choix »), la scène d'une caméra porte une image par valeur (`figure_choix`) ; la caméra est
     active si son rendu d'origine existe."""
@@ -312,9 +321,9 @@ def vue_camera(dossier: Path, variante: str, lieu: Lieu, cameras: Sequence[Camer
         r = rendu(dossier, variante, c.id)
         alt = alts.get(c.id, c.nom)
         if option is None:
-            scene = figure_rendu(r, alt, filtre)
+            scene = figure_rendu(r, alt, filtre, veinage)
         else:
-            scene = figure_choix(rendus_choix(dossier, variante, c.id, option), option, alt, filtre)
+            scene = figure_choix(rendus_choix(dossier, variante, c.id, option), option, alt, filtre, veinage)
         elements.append(Element(k=c.id, nom=c.nom, titre=c.nom, scene=scene, fiche=_optique(c), actif=r.existe))
     if not any(e.actif for e in elements):
         return Vue("camera", [], vide=vide)

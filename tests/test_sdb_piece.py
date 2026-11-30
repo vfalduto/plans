@@ -16,7 +16,7 @@ def test_releves_comme_modele_py():
 def test_contour_de_l_accueil_inchange():
     (avant,) = [c for c in APPART if c.id == "sdb"]
     (apres,) = [c for c in contours() if c.id == "sdb"]
-    assert apres.p == avant.p and apres.cotes == avant.cotes == "alcôve 68 × 115"
+    assert apres.p == avant.p and apres.cotes == "3,4 m²"      # surface du contour (234 × 115 + 166 × 41)
     assert not hasattr(piece, "SURFACE") and piece.CAMERAS == ()
     assert piece.SOL == [(0, 0), (234, 0), (234, 115), (166, 115), (166, 156), (0, 156)]
 

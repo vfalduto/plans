@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chambre-bureau, rangements</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:26px;height:14px;flex:none}
+.tkm{stroke:var(--muted)}
+.room{fill:var(--line);fill-opacity:.18}
+.roomt{fill:var(--muted);font-size:9px;font-weight:600}
+.w{fill:var(--ink)}
+.appf{fill:var(--panel);stroke:var(--ink);stroke-width:.8}
+.baie{fill:var(--panel)}
+.win{fill:var(--glass);stroke:var(--ink);stroke-width:.7}
+.wleaf{stroke:var(--ink);stroke-width:1.2}
+.doorzone{fill:var(--tri);fill-opacity:.06;stroke:none}
+.doorarc{fill:none;stroke:var(--ink);stroke-width:.8}
+.doorleaf{stroke:var(--ink);stroke-width:3}
+.dim{stroke:var(--muted);stroke-width:.6;fill:none}
+.dimt{fill:var(--muted);font-size:8px}
+.lbl{font-size:9px;font-weight:600}
+.lbls{font-size:7px}
+.lblx{font-size:6px}
+.muted{fill:var(--muted)}
+.sec{stroke:var(--tri);stroke-opacity:.35;stroke-width:.9;stroke-dasharray:10 3 2 3;fill:none}
+
+.mat{fill:var(--panel);stroke:var(--ink);stroke-width:.6}
+.pil{fill:var(--panel);stroke:var(--ink);stroke-width:.6}
+.duvet{fill:var(--water);fill-opacity:.16;stroke:var(--water);stroke-width:.6}
+.head{fill:var(--wood);fill-opacity:.6;stroke:none}
+.cab{fill:var(--cab);stroke:var(--ink);stroke-width:.8}
+.chaise{fill:var(--tall);stroke:var(--ink);stroke-width:.6}
+.ghost{fill:none;stroke:var(--muted);stroke-width:.8;stroke-dasharray:4 3}
+.butee{stroke:var(--tri);stroke-width:2.5}
+.coupe{fill:var(--tri);font-weight:600}
+.pass{fill:none;stroke:var(--flow);stroke-width:.9}
+.passm{fill:var(--flow)}
+.passt{fill:var(--flow);font-size:7px;font-weight:600}
+
+:root{--paper:#EEF0EC;--panel:#FFFFFF;--ink:#1D2A33;--muted:#5E6B73;--line:#CCD3CE;--wood:#B07A45;--water:#2F7FB5;
+--tri:#C8412C;--flow:#2E8B57;--cab:#ECE6DA;--tall:#D8CFBD;--glass:#CFE4F2}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Fira Sans",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px}
+a{color:var(--ink)}
+h1{font-size:26px;margin:8px 0 4px}
+h2{font-size:20px;margin:0 0 6px}
+.chapo{max-width:780px}
+.alerte{border-left:4px solid var(--tri);background:var(--panel);padding:8px 12px;max-width:780px}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin:16px 0}
+.carte{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.carte.retenue{border:2px solid var(--flow)}
+.carte svg{width:100%;height:auto;display:block}
+.carte p{font-size:14.5px;margin:6px 0 0}
+table{border-collapse:collapse;background:var(--panel);font-size:14.5px;width:100%;max-width:980px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--paper)}
+.tableau{overflow-x:auto}
+
+.armoire{fill:var(--tall);stroke:var(--ink);stroke-width:.9}
+.swing{fill:var(--tri);fill-opacity:.05;stroke:var(--muted);stroke-width:.6;stroke-dasharray:3 2}
+.shelf{fill:var(--wood);fill-opacity:.35;stroke:var(--ink);stroke-width:.7}
+.ouvert{fill:var(--water);fill-opacity:.08;stroke:var(--water);stroke-width:.9;stroke-dasharray:5 3}
+.valise{fill:none;stroke:var(--muted);stroke-width:.8;stroke-dasharray:2 2}
+.trajet{fill:none;stroke:var(--flow);stroke-width:1.4;stroke-dasharray:1 3;stroke-linecap:round;opacity:.8}
+.flm{fill:var(--flow)}
+.conflit{fill:var(--tri);fill-opacity:.25;stroke:var(--tri);stroke-width:.8}
+.diag{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px;align-items:start;margin:12px 0 20px}
+.diag svg{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.diag ol{margin:0;padding-left:20px}
+.diag li{margin:0 0 8px}
+.ok{color:var(--flow);font-weight:600}
+.ko{color:var(--tri);font-weight:600}
+.av{color:#9A6A00;font-weight:600}
+.sources{font-size:13.5px;color:var(--muted)}
+@media (max-width:700px){.diag{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← Chambre-bureau</a> ·
+<a href="variantes.html">Propositions d'aménagement</a></p>
+<h1>Chambre-bureau : ranger sans gêner les déplacements</h1>
+<p class="chapo">La pièce sert tous les jours de bureau et quelques nuits par an de chambre d'amis. Le trajet de
+tous les jours, de la porte à la chaise, doit rester direct et libre ; ceux de l'invité (vers le lit, la penderie,
+la valise) passent ensuite, mais respectent les dégagements d'usage. Les rangements se placent là où ils ne coupent
+aucun de ces trajets.</p>
+<p class="alerte"><b>Mesures relevées le 20/11/2026</b> (pièce de 225,4 × 378 au lieu de 209,1 × 375,4) : les
+dessins et les passages en vert sont à jour ; les chiffres écrits dans les textes et la vérification datent du plan
+du logement et sont à revoir.</p>
+
+<h2>Diagnostic de la variante B</h2>
+<div class="diag"><svg class="plan" viewBox="-110 -80 440 500" role="img" aria-label="Diagnostic de la variante B"><rect class="room" x="235.4" y="-10" width="100" height="413"/><text class="roomt" x="311.4" y="300" text-anchor="middle">Couloir</text><rect class="room" x="-30" y="-70" width="265.4" height="60"/><text class="roomt" x="110" y="-40" text-anchor="middle">Cuisine</text><polygon class="w" points="-30,-10 235.4,-10 235.4,403 -48,403 -48,344 -90,344 -90,172 -30,172"/><polygon class="appf" points="0,0 225.4,0 225.4,378 -18,378 -18,314 -60,314 -60,202 0,202"/><rect class="baie" x="225.4" y="85" width="10" height="73"/><path class="doorzone" d="M225.4 158 L152.4 158 A73 73 0 0 1 225.4 85 Z"/><path class="doorarc" d="M152.4 158 A73 73 0 0 1 225.4 85"/><line class="doorleaf" x1="225.4" y1="158" x2="152.4" y2="158"/><text class="lblx muted" x="247.4" y="121.5" text-anchor="middle" transform="rotate(-90 247.4 121.5)">porte 73</text><rect class="win" x="-30" y="25" width="30" height="124"/><line class="wleaf" x1="-15" y1="25" x2="-15" y2="149"/><text class="lblx muted" x="-38" y="87" text-anchor="middle" transform="rotate(-90 -38 87)">fenêtre 124</text><rect class="mat" x="35.4" y="238" width="190" height="140" rx="4"/><rect class="pil" x="185.4" y="245" width="34" height="61" rx="6"/><rect class="pil" x="185.4" y="310" width="34" height="61" rx="6"/><rect class="duvet" x="39.4" y="241" width="136" height="134" rx="4"/><rect class="head" x="222.4" y="238" width="3" height="140"/><text class="lbl" x="105.4" y="308" text-anchor="middle">Lit 140 × 190</text><rect class="cab" x="0" y="21" width="75" height="130" rx="2"/><rect class="ghost" x="75" y="51" width="75" height="70"/><rect class="chaise" x="81" y="61" width="46" height="50" rx="8"/><text class="lbls" x="37.5" y="88" text-anchor="middle" transform="rotate(-90 37.5 86.0)">Bureau 130 × 75</text><rect class="conflit" x="152.4" y="85" width="-2.4" height="36"/><text class="lblx coupe" x="130" y="175" text-anchor="middle">la chaise reculée de 75</text><text class="lblx coupe" x="130" y="183" text-anchor="middle">entre dans le débattement de la porte</text></svg><ol>
+<li><b>La porte balaie 0,53 m² à l'entrée.</b> Elle s'ouvre dans la pièce : le carré de 73 × 73 qu'elle couvre ne
+peut rien recevoir, et c'est justement le coin libre de la pièce (l'angle nord-est).</li>
+<li><b>La chaise du bureau sous la fenêtre recule dans ce carré.</b> Avec les 75 cm de recul d'usage, elle bute sur
+la porte ; B la limitait à 60. Au mur nord, le bureau garde la lumière (de la gauche) et la chaise recule librement.</li>
+<li><b>Il manque un chevet.</b> Le lit touche deux murs : une tablette de 15 en tête de lit donne la surface pour
+le téléphone et la lampe sans prendre de passage.</li>
+<li><b>Le décroché est la place de la valise.</b> Au pied du lit, hors de tout trajet : 63 × 116 une fois le lit
+avancé de 15. Une armoire n'y tiendrait pas (rien pour ouvrir ses portes) ; des étagères y voleraient la place
+pour se tenir debout.</li>
+<li><b>Le dessous du lit est le rangement le moins cher en place</b> : un lit coffre relevable n'a besoin d'aucun
+dégagement pour s'ouvrir, au contraire des tiroirs (55 de plus dans le passage).</li>
+</ol></div>
+
+<h2>Trois propositions</h2>
+<p class="chapo">Trajets depuis la porte en pointillés verts, débattements des portes d'armoire en tireté, passages
+libres en vert (cm).</p>
+<div class="grille"><section class="carte" id="P1"><h2>P1. Sans travaux : bureau au nord, armoire peu profonde à l&#x27;entrée</h2><svg class="plan" viewBox="-110 -80 440 500" role="img" aria-label="P1 : Sans travaux : bureau au nord, armoire peu profonde à l&#x27;entrée"><defs><marker id="fl-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="flm" d="M0 0 L10 5 L0 10 Z"/></marker></defs><rect class="room" x="235.4" y="-10" width="100" height="413"/><text class="roomt" x="311.4" y="300" text-anchor="middle">Couloir</text><rect class="room" x="-30" y="-70" width="265.4" height="60"/><text class="roomt" x="110" y="-40" text-anchor="middle">Cuisine</text><polygon class="w" points="-30,-10 235.4,-10 235.4,403 -48,403 -48,344 -90,344 -90,172 -30,172"/><polygon class="appf" points="0,0 225.4,0 225.4,378 -18,378 -18,314 -60,314 -60,202 0,202"/><rect class="baie" x="225.4" y="85" width="10" height="73"/><path class="doorzone" d="M225.4 158 L152.4 158 A73 73 0 0 1 225.4 85 Z"/><path class="doorarc" d="M152.4 158 A73 73 0 0 1 225.4 85"/><line class="doorleaf" x1="225.4" y1="158" x2="152.4" y2="158"/><text class="lblx muted" x="247.4" y="121.5" text-anchor="middle" transform="rotate(-90 247.4 121.5)">porte 73</text><rect class="win" x="-30" y="25" width="30" height="124"/><line class="wleaf" x1="-15" y1="25" x2="-15" y2="149"/><text class="lblx muted" x="-38" y="87" text-anchor="middle" transform="rotate(-90 -38 87)">fenêtre 124</text><rect class="mat" x="20.4" y="238" width="190" height="140" rx="4"/><rect class="pil" x="170.4" y="245" width="34" height="61" rx="6"/><rect class="pil" x="170.4" y="310" width="34" height="61" rx="6"/><rect class="duvet" x="24.4" y="241" width="136" height="134" rx="4"/><rect class="head" x="207.4" y="238" width="3" height="140"/><text class="lbl" x="90.4" y="308" text-anchor="middle">Lit 140 × 190</text><text class="lblx muted" x="90.4" y="338" text-anchor="middle">coffre sous le sommier</text><rect class="shelf" x="210.4" y="238" width="15" height="140"/><text class="lblx" x="217.9" y="308" text-anchor="middle" transform="rotate(-90 217.9 308)">tête de lit-tablette</text><rect class="valise" x="-56" y="222" width="45" height="70" rx="3"/><text class="lblx muted" x="-33.5" y="257" text-anchor="middle" transform="rotate(-90 -33.5 257)">valise</text><rect class="cab" x="0" y="0" width="130" height="75" rx="2"/><rect class="ghost" x="30" y="75" width="70" height="75"/><rect class="chaise" x="40" y="81" width="50" height="46" rx="8"/><text class="lbls" x="65" y="39.5" text-anchor="middle">Bureau 130 × 75</text><rect class="armoire" x="150.4" y="0" width="75" height="35" rx="1"/><path class="swing" d="M150.4 35 L150.4 85.0 A50 50 0 0 0 200.4 35 Z"/><path class="swing" d="M225.4 35 L225.4 60.0 A25 25 0 0 1 200.4 35 Z"/><text class="lblx" x="187.9" y="18.5" text-anchor="middle">Armoire 75 × 35</text><polyline class="trajet" points="213.4,121.5 65.0,105.0" marker-end="url(#fl-r)"/><polyline class="trajet" points="213.4,121.5 150.0,181.5 110.0,213.0" marker-end="url(#fl-r)"/><polyline class="trajet" points="213.4,121.5 187.9,53.0" marker-end="url(#fl-r)"/><line class="pass" x1="100" y1="150" x2="100" y2="238"/><circle class="passm" cx="100" cy="150" r="1.3"/><circle class="passm" cx="100" cy="238" r="1.3"/><text class="passt" x="97" y="194" text-anchor="middle" transform="rotate(-90 97 194)">88</text><line class="pass" x1="172" y1="158" x2="172" y2="238"/><circle class="passm" cx="172" cy="158" r="1.3"/><circle class="passm" cx="172" cy="238" r="1.3"/><text class="passt" x="169" y="198" text-anchor="middle" transform="rotate(-90 169 198)">80</text><line class="pass" x1="172" y1="35" x2="172" y2="85"/><circle class="passm" cx="172" cy="35" r="1.3"/><circle class="passm" cx="172" cy="85" r="1.3"/><text class="passt" x="169" y="60" text-anchor="middle" transform="rotate(-90 169 60)">50</text><line class="pass" x1="-60" y1="300" x2="20.4" y2="300"/><circle class="passm" cx="-60" cy="300" r="1.3"/><circle class="passm" cx="20.4" cy="300" r="1.3"/><text class="passt" x="-19.8" y="297" text-anchor="middle">80,4</text></svg><p>Le bureau passe au mur nord : la fenêtre éclaire de la gauche et la chaise recule de 75 sans entrer dans le débattement de la porte, ce qui n'était pas le cas sous la fenêtre (60). Dans l'angle qui reste, une armoire de 75 × 35 seulement : plus profonde, sa façade et celle de la porte de la pièce se gêneraient. Le lit, en coffre, glisse de 15 vers l'ouest pour une tête de lit-tablette qui sert de chevet. Le décroché reste vide : c'est la place de la valise, au pied du lit.</p></section><section class="carte retenue" id="P2"><h2>P2. Porte coulissante : on récupère l&#x27;entrée pour une vraie armoire</h2><svg class="plan" viewBox="-110 -80 440 500" role="img" aria-label="P2 : Porte coulissante : on récupère l&#x27;entrée pour une vraie armoire"><defs><marker id="fl-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="flm" d="M0 0 L10 5 L0 10 Z"/></marker></defs><rect class="room" x="235.4" y="-10" width="100" height="413"/><text class="roomt" x="311.4" y="300" text-anchor="middle">Couloir</text><rect class="room" x="-30" y="-70" width="265.4" height="60"/><text class="roomt" x="110" y="-40" text-anchor="middle">Cuisine</text><polygon class="w" points="-30,-10 235.4,-10 235.4,403 -48,403 -48,344 -90,344 -90,172 -30,172"/><polygon class="appf" points="0,0 225.4,0 225.4,378 -18,378 -18,314 -60,314 -60,202 0,202"/><rect class="baie" x="225.4" y="85" width="10" height="73"/><rect class="ghost" x="220.4" y="82.5" width="3" height="78"/><line class="doorleaf" x1="221.9" y1="157.5" x2="221.9" y2="235.5"/><text class="lblx muted" x="247.4" y="121.5" text-anchor="middle" transform="rotate(-90 247.4 121.5)">porte 73</text><rect class="win" x="-30" y="25" width="30" height="124"/><line class="wleaf" x1="-15" y1="25" x2="-15" y2="149"/><text class="lblx muted" x="-38" y="87" text-anchor="middle" transform="rotate(-90 -38 87)">fenêtre 124</text><rect class="mat" x="20.4" y="238" width="190" height="140" rx="4"/><rect class="pil" x="170.4" y="245" width="34" height="61" rx="6"/><rect class="pil" x="170.4" y="310" width="34" height="61" rx="6"/><rect class="duvet" x="24.4" y="241" width="136" height="134" rx="4"/><rect class="head" x="207.4" y="238" width="3" height="140"/><text class="lbl" x="90.4" y="308" text-anchor="middle">Lit 140 × 190</text><text class="lblx muted" x="90.4" y="338" text-anchor="middle">coffre sous le sommier</text><rect class="shelf" x="210.4" y="238" width="15" height="140"/><text class="lblx" x="217.9" y="308" text-anchor="middle" transform="rotate(-90 217.9 308)">tête de lit-tablette</text><rect class="valise" x="-56" y="222" width="45" height="70" rx="3"/><text class="lblx muted" x="-33.5" y="257" text-anchor="middle" transform="rotate(-90 -33.5 257)">valise</text><rect class="cab" x="0" y="0" width="130" height="75" rx="2"/><rect class="ghost" x="30" y="75" width="70" height="75"/><rect class="chaise" x="40" y="81" width="50" height="46" rx="8"/><text class="lbls" x="65" y="39.5" text-anchor="middle">Bureau 130 × 75</text><rect class="armoire" x="150.4" y="0" width="75" height="58" rx="1"/><path class="swing" d="M150.4 58 L150.4 108.0 A50 50 0 0 0 200.4 58 Z"/><path class="swing" d="M225.4 58 L225.4 83.0 A25 25 0 0 1 200.4 58 Z"/><text class="lblx" x="187.9" y="30" text-anchor="middle">Armoire 75 × 58</text><polyline class="trajet" points="213.4,121.5 65.0,105.0" marker-end="url(#fl-r)"/><polyline class="trajet" points="213.4,121.5 150.0,181.5 110.0,213.0" marker-end="url(#fl-r)"/><polyline class="trajet" points="213.4,121.5 187.9,76.0" marker-end="url(#fl-r)"/><line class="pass" x1="172" y1="58" x2="172" y2="238"/><circle class="passm" cx="172" cy="58" r="1.3"/><circle class="passm" cx="172" cy="238" r="1.3"/><text class="passt" x="169" y="148" text-anchor="middle" transform="rotate(-90 169 148)">180</text><line class="pass" x1="100" y1="150" x2="100" y2="238"/><circle class="passm" cx="100" cy="150" r="1.3"/><circle class="passm" cx="100" cy="238" r="1.3"/><text class="passt" x="97" y="194" text-anchor="middle" transform="rotate(-90 97 194)">88</text><line class="pass" x1="-60" y1="300" x2="20.4" y2="300"/><circle class="passm" cx="-60" cy="300" r="1.3"/><circle class="passm" cx="20.4" cy="300" r="1.3"/><text class="passt" x="-19.8" y="297" text-anchor="middle">80,4</text></svg><p>Le vrai défaut de la pièce est la porte : elle balaie un carré de 73 cm juste à l'entrée, là où l'on circule et où l'on rangerait. Montée sur un rail en applique, côté pièce, elle glisse vers le sud le long du mur est, jusqu'à 2 cm de la tête de lit. L'angle nord-est reçoit alors une armoire de 58 de profondeur, avec 1,77 m libres devant elle. Pour le reste, comme P1 : bureau au nord, lit coffre et tête de lit-tablette, valise dans le décroché.</p></section><section class="carte" id="P3"><h2>P3. Lit escamotable : la pièce redevient un bureau dans la journée</h2><svg class="plan" viewBox="-110 -80 440 500" role="img" aria-label="P3 : Lit escamotable : la pièce redevient un bureau dans la journée"><defs><marker id="fl-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="flm" d="M0 0 L10 5 L0 10 Z"/></marker></defs><rect class="room" x="235.4" y="-10" width="100" height="413"/><text class="roomt" x="311.4" y="300" text-anchor="middle">Couloir</text><rect class="room" x="-30" y="-70" width="265.4" height="60"/><text class="roomt" x="110" y="-40" text-anchor="middle">Cuisine</text><polygon class="w" points="-30,-10 235.4,-10 235.4,403 -48,403 -48,344 -90,344 -90,172 -30,172"/><polygon class="appf" points="0,0 225.4,0 225.4,378 -18,378 -18,314 -60,314 -60,202 0,202"/><rect class="baie" x="225.4" y="85" width="10" height="73"/><path class="doorzone" d="M225.4 158 L152.4 158 A73 73 0 0 1 225.4 85 Z"/><path class="doorarc" d="M152.4 158 A73 73 0 0 1 225.4 85"/><line class="doorleaf" x1="225.4" y1="158" x2="152.4" y2="158"/><text class="lblx muted" x="247.4" y="121.5" text-anchor="middle" transform="rotate(-90 247.4 121.5)">porte 73</text><rect class="win" x="-30" y="25" width="30" height="124"/><line class="wleaf" x1="-15" y1="25" x2="-15" y2="149"/><text class="lblx muted" x="-38" y="87" text-anchor="middle" transform="rotate(-90 -38 87)">fenêtre 124</text><rect class="ouvert" x="77.4" y="167" width="140" height="176.5" rx="4"/><text class="lbls muted" x="147.4" y="255.2" text-anchor="middle">lit ouvert, la nuit</text><rect class="armoire" x="69.4" y="343.5" width="156" height="34.5" rx="1"/><text class="lblx" x="147.4" y="362.8" text-anchor="middle">lit escamotable 140 × 190, replié</text><rect class="cab" x="0" y="0" width="130" height="75" rx="2"/><rect class="ghost" x="30" y="75" width="70" height="75"/><rect class="chaise" x="40" y="81" width="50" height="46" rx="8"/><text class="lbls" x="65" y="39.5" text-anchor="middle">Bureau 130 × 75</text><rect class="armoire" x="150.4" y="0" width="75" height="35" rx="1"/><path class="swing" d="M150.4 35 L150.4 85.0 A50 50 0 0 0 200.4 35 Z"/><path class="swing" d="M225.4 35 L225.4 60.0 A25 25 0 0 1 200.4 35 Z"/><text class="lblx" x="187.9" y="18.5" text-anchor="middle">Armoire 75 × 35</text><polyline class="trajet" points="213.4,121.5 65.0,105.0" marker-end="url(#fl-r)"/><polyline class="trajet" points="213.4,121.5 30.0,151.5 52.4,280.0" marker-end="url(#fl-r)"/><polyline class="trajet" points="213.4,121.5 187.9,53.0" marker-end="url(#fl-r)"/><line class="pass" x1="0" y1="250" x2="77.4" y2="250"/><circle class="passm" cx="0" cy="250" r="1.3"/><circle class="passm" cx="77.4" cy="250" r="1.3"/><text class="passt" x="38.7" y="247" text-anchor="middle">77,4</text><line class="pass" x1="172" y1="158" x2="172" y2="167"/><circle class="passm" cx="172" cy="158" r="1.3"/><circle class="passm" cx="172" cy="167" r="1.3"/><text class="passt" x="169" y="162.5" text-anchor="middle" transform="rotate(-90 169 162.5)">9</text></svg><p>Pour quelques nuits par an, un lit fixe prend 2,7 m² tous les jours. Un lit escamotable vertical de 140 × 190 se replie dans un caisson de 35 contre le mur sud, le plus solide : le jour, il reste 1,9 m libres entre la chaise et le caisson. Ouvert, il arrive à 8 cm du vantail de la porte et se prend par le côté ouest (61) ; la chaise est alors rangée sous le bureau. Il n'y a pas de coffre ; le chevet dépend du modèle.</p></section></div>
+
+<h2>Vérification</h2>
+<p class="chapo"><span class="ok">✓</span> tenu, <span class="av">≈</span> tenu porte de la pièce fermée seulement.</p>
+<div class="tableau"><table><tr><th></th><th>P1</th><th>P2</th><th>P3</th></tr><tr><th>Passage le long du lit<br><small>60 cm au moins, 70 si l&#x27;on peut ; un seul côté suffit dans une petite chambre</small></th><td><span class="ok">✓</span> 79 côté nord</td><td><span class="ok">✓</span> 85 côté nord, sans porte qui balaie</td><td><span class="ok">✓</span> 61 côté ouest, lit ouvert</td></tr><tr><th>Recul de la chaise de bureau<br><small>75 cm derrière le bord du bureau</small></th><td><span class="ok">✓</span> 75, hors de la porte</td><td><span class="ok">✓</span> 75</td><td><span class="ok">✓</span> 75 (rangée la nuit)</td></tr><tr><th>Devant une armoire à portes battantes<br><small>60 à 70 cm pour ouvrir, environ 100 pour s&#x27;habiller</small></th><td><span class="av">≈</span> 48 porte de la pièce ouverte, 200 fermée</td><td><span class="ok">✓</span> 177 jusqu&#x27;au lit</td><td><span class="av">≈</span> 48 porte de la pièce ouverte, 200 fermée</td></tr><tr><th>Penderie</th><td>75 de tringle de face (35 de profondeur)</td><td>75 de tringle classique (58 de profondeur)</td><td>75 de tringle de face (35 de profondeur)</td></tr><tr><th>Travaux</th><td>aucun : armoire fixée au mur</td><td>porte sur rail en applique ; interrupteur et prises du mur est à vérifier</td><td>lit fixé au mur sud (maçonné, à vérifier), hauteur sous plafond ≥ 210</td></tr><tr><th>Volume de rangement</th><td>≈ 1 200 L</td><td>≈ 1 550 L</td><td>≈ 550 L</td></tr></table></div>
+
+<h2>Recommandation</h2>
+<p class="chapo"><b>P2.</b> C'est la seule où rien ne balaie l'entrée : on entre, on range, on s'assoit, sans
+croiser une porte. Elle donne une vraie armoire de 58 de profondeur et 1,77 m libres devant. Elle demande de
+remplacer la porte battante par une porte sur rail en applique et de vérifier que l'interrupteur n'est pas sur le
+mur où glisse le vantail (au sud de la porte). Sans travaux, <b>P1</b> tient toutes les règles tant que la porte de
+la pièce est fermée. <b>P3</b> si la pièce doit d'abord être un bureau : elle libère le plus de sol, au prix d'un
+lit à déplier à chaque visite et d'un mur sud à vérifier.</p>
+
+<h2>Sources</h2>
+<ul class="sources"><li><a href="https://www.lamaisonsaintgobain.fr/chambres/conseils/decoration-de-la-chambre/comment-amenager-sa-chambre">La Maison Saint-Gobain, aménager sa chambre</a></li><li><a href="https://www.letribunaldunet.fr/decoration/erreur-agencement-chambre-lit-colle-mur-agrandir.html">Le Tribunal du Net, lit collé au mur</a></li><li><a href="https://www.coohom.com/article/furniture-size-standards-for-small-bedrooms-what-the-industry-recommends">Coohom, standards des petites chambres</a></li><li><a href="https://lebontri.fr/blog/rangement/meilleure-armoire">LeBonTri, choisir son armoire</a></li><li><a href="https://www.coohom.com/article/how-to-choose-the-right-furniture-size-for-a-9x11-bedroom">Coohom, mobilier d&#x27;une petite chambre</a></li><li><a href="https://www.lamaisonsaintgobain.fr/chambres/conseils/amenagement-de-la-chambre-coucher/tout-savoir-pour-amenager-une-chambre-d-amis">La Maison Saint-Gobain, chambre d&#x27;amis</a></li><li><a href="https://www.lamaisonconvertible.fr/en/blogs/armoire-lit/transformer-bureau-chambre-ami">La Maison Convertible, bureau et chambre d&#x27;amis</a></li><li><a href="https://www.vente-unique.com/p/lit-escamotable-vertical-banila-couleur-chene-clair-140x190">vente-unique, lit escamotable Banila 140 × 190 (caisson 156 × 34,5 × 207, ouvert 211)</a></li><li><a href="https://www.ikea.com/ma/fr/p/pax-2-caissons-armoire-blanc-s49494745">IKEA, PAX en 35 de profondeur</a> et sa tringle de face KOMPLEMENT</li></ul>
+</main>
+</body>
+</html>

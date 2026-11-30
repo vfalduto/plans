@@ -1,7 +1,7 @@
 # Rendu Blender (Cycles) de l'entrée, une variante à la fois, construit directement depuis les données de
 # pieces/entree/ (pas de FreeCAD).
 #
-#   ENTREE_VARIANTE=principale|victor blender -b --python pieces/entree/amenagement/rendu.py -- [échantillons] [caméra ...]
+#   ENTREE_VARIANTE=principale|pax-couloir blender -b --python pieces/entree/amenagement/rendu.py -- [échantillons] [caméra ...]
 # Lancé par `just rendu entree/amenagement` (cache des empreintes : commun/rendu_cache.py) et `just rendu-apercu entree/amenagement`.
 # Caméras : celles de piece.CAMERAS ; la silhouette de chacune vient de HUMAINS (module de la variante), la position
 # des silhouettes de POSITIONS_HUMAINS (à défaut, POSITIONS_HUMAINS_DEFAUT ci-dessous).
@@ -33,7 +33,7 @@ _spec.loader.exec_module(R)
 
 # Variante : principale (document.py) ou victor (victor.py)
 VARIANTE = os.environ.get("ENTREE_VARIANTE", "principale")
-M = importlib.import_module("pieces.entree.amenagement." + {"principale": "document", "victor": "victor"}[VARIANTE])
+M = importlib.import_module("pieces.entree.amenagement." + {"principale": "document", "pax-couloir": "victor"}[VARIANTE])
 from pieces.entree import piece  # noqa: E402
 from pieces.entree.amenagement import plum  # noqa: E402
 
@@ -68,8 +68,17 @@ MUR_COULEUR = NEUTRE if INDIA_MODE == "neutre" else plum.PAR_CODE[M.MUR_TEINTE][
 COUSSIN_MATS = ("s_coussin",)
 _v = importlib.import_module("pieces.entree.amenagement.victor")
 COUSSIN_COULEUR = NEUTRE if INDIA_MODE == "neutre" else dict((c, h) for c, _, h in _v.COUSSIN_TEINTES)[_v.COUSSIN_DEFAUT]
+# Bois des meubles (V4.19) : gris neutre (le relief et la brillance de la texture du chêne gardés), sixième masque
+# (-masque-bois.png), recoloré par le sélecteur « bois » ; avec ENTREE_INDIA, le chêne miel texturé d'origine.
+BOIS_MATS = ("s_chene", "s_chene_v")
 MASQUES = (("-masque.png", INDIA_MATS), ("-masque-pax.png", PAX_MATS), ("-masque-plinthe.png", PLINTHE_MATS),
-           ("-masque-murs.png", MUR_MATS), ("-masque-coussin.png", COUSSIN_MATS))
+           ("-masque-murs.png", MUR_MATS), ("-masque-coussin.png", COUSSIN_MATS), ("-masque-bois.png", BOIS_MATS))
+# Veinage (V4.19) : une passe d'émission par texture de bois, <rendu>-grain-<texture>.jpg, gris 50 % hors veinage ; la
+# page la pose en lumière douce (soft-light) sur le bois et, si elle est en bois, sur la PAX, sous leurs masques.
+# GRAIN_CONTRASTE : écart de gris pour un écart type de clarté de la texture.
+GRAINS = ("chene", "noyer")
+GRAIN_MATS = BOIS_MATS + PAX_MATS
+GRAIN_CONTRASTE = 0.09
 
 # ------------------------------------------------------------------ matériaux
 R.ESSENCE = "chene"
@@ -82,7 +91,7 @@ R.MATS.update({
     "s_chene":   ("#A8743F", 0.5, CHENE),
     "s_chene_v": ("#A8743F", 0.5, dict(CHENE, sens="v")),
     "s_blanc":   (M.MUR_COULEUR, 0.45, {"laque": True}),      # laque blanche, couleur des murs
-    "s_pax":     (PAX_COULEUR, 0.45, {"laque": True}),          # penderie PAX (gris neutre recoloré dans la page)
+    "s_pax":     (PAX_COULEUR, 0.45, {"laque": True, "uv": "v"}),   # penderie PAX (gris neutre recoloré dans la page) ; uv : pour le veinage
     "s_plinthe": (PLINTHE_COULEUR, 0.6, {"laque": True}),   # plinthes (gris neutre recoloré dans la page)
     "s_miroir":  ("#F2F4F5", 0.02, {"metal": True}),
     "s_india":   (INDIA_COULEUR, 0.9, {"enduit": True}),   # India (ou gris neutre recoloré dans la page), entrée
@@ -157,6 +166,12 @@ _mats = {}
 def materiau(key):
     if key not in _mats:
         _mats[key] = carrelage() if key == "s_carrelage" else R.make_material(key)
+        if key in BOIS_MATS and INDIA_MODE == "neutre":
+            # bois en gris neutre : la couleur et le veinage viennent de la page ; relief et brillance restent
+            bsdf = _mats[key].node_tree.nodes["Principled BSDF"]
+            for lien in list(bsdf.inputs["Base Color"].links):
+                _mats[key].node_tree.links.remove(lien)
+            bsdf.inputs["Base Color"].default_value = R.hexrgb(NEUTRE)
     return _mats[key]
 
 
@@ -164,8 +179,8 @@ def habiller(o, key, sens=None):
     o.data.materials.clear()
     o.data.materials.append(materiau(key))
     opt = R.MATS.get(key, (None, None, {}))[2]
-    if opt.get("tex"):
-        R.make_uvs(o, sens or opt.get("sens", "h"), opt.get("echelle", 1.0))
+    if opt.get("tex") or opt.get("uv"):
+        R.make_uvs(o, sens or opt.get("sens") or opt.get("uv", "h"), opt.get("echelle", 1.0))
 
 
 # ------------------------------------------------------------------ primitives (cm du plan)
@@ -322,9 +337,13 @@ def poignees_v4():
                 boite(f"poignee__abattant_{k}_{z}__-", c["x0"] - 1.2, c["x0"], ym - 6, ym + 6, z - 8, z - 7, "noir")
     else:                     # V4.17 : deux portes, barres verticales en haut, de part et d'autre du joint
         yj = c["portes"][0][1]
+        zh = c["tiroir"][0] if "tiroir" in c else c["z1"]   # V4.20 : haut des portes, sous le tiroir
         for dy in (-5, 4):
-            boite(f"poignee__chaussures_{dy}__-", c["x0"] - 1.5, c["x0"], yj + dy, yj + dy + 1, c["z1"] - 15, c["z1"] - 3,
+            boite(f"poignee__chaussures_{dy}__-", c["x0"] - 1.5, c["x0"], yj + dy, yj + dy + 1, zh - 15, zh - 3,
                   "noir")
+        if "tiroir" in c:       # barre horizontale au milieu de la façade du tiroir
+            zt = (c["tiroir"][0] + c["tiroir"][1]) / 2
+            boite("poignee__tiroir__-", c["x0"] - 1.5, c["x0"], yj - 8, yj + 8, zt - 0.5, zt + 0.5, "noir")
     pe = M.PENDERIE
     xm = pe["x0"] + pe["portes"][0] if "portes" in pe else (pe["x0"] + pe["x1"]) / 2   # joint des portes
     for dx in (-6, 5):
@@ -531,6 +550,8 @@ def rendre(sc, name, v, fichier):
     if INDIA_MODE == "neutre":
         for suffixe, blancs in MASQUES:
             rendre_masque(sc, fichier.replace(".png", suffixe), blancs)
+        for tex in GRAINS:
+            rendre_grain(sc, fichier.replace(".png", f"-grain-{tex}.jpg"), tex)
 
 
 def _mat_masque(nom, blanc=0.0, miroir=False, alpha=1.0):
@@ -560,12 +581,9 @@ def _mat_masque(nom, blanc=0.0, miroir=False, alpha=1.0):
     return m
 
 
-def rendre_masque(sc, fichier, blancs=INDIA_MATS):
-    """Masque des surfaces aux matériaux `blancs` (blanc = surface recolorée, noir ailleurs), vu par la même caméra : sert à recolorer le rendu
-    neutre dans la page. Émission seule, sans lumière ni ciel ; le miroir reste un miroir (il recolore aussi le reflet
-    des murs India) ; la silhouette garde sa transparence."""
-    mats = {"blanc": _mat_masque("masque_blanc", 1.0), "noir": _mat_masque("masque_noir"),
-            "miroir": _mat_masque("masque_miroir", miroir=True), "humain": _mat_masque("masque_humain", alpha=0.45)}
+def _passe(sc, chemin, choisir, fond=0.0):
+    """Rend la vue courante en émission seule, sans lumière ni ciel (fond gris `fond`), chaque emplacement de matériau
+    remplacé par choisir(nom du matériau) ; un objet sans matériau prend choisir(""). Remet la scène en état."""
     gardes, ajouts, lumieres = [], [], []
     for o in sc.objects:
         if o.type == "LIGHT" and not o.hide_render:
@@ -574,25 +592,45 @@ def rendre_masque(sc, fichier, blancs=INDIA_MATS):
         if o.type != "MESH":
             continue
         if not o.material_slots:
-            o.data.materials.append(mats["noir"])
+            o.data.materials.append(choisir(""))
             ajouts.append(o)
             continue
         for s in o.material_slots:
-            n = s.material.name if s.material else ""
             gardes.append((s, s.material))
-            s.material = mats["blanc" if n.split(".")[0] in blancs else "miroir" if n.startswith("s_miroir")
-                              else "humain" if n.startswith("humain") else "noir"]
+            s.material = choisir(s.material.name if s.material else "")
     vs, cy, monde = sc.view_settings, sc.cycles, sc.world
     reglages = (vs.view_transform, vs.look, vs.exposure, cy.samples, cy.use_denoising, cy.use_adaptive_sampling)
-    noir = bpy.data.worlds.new("masque_monde")
-    noir.use_nodes = True
-    noir.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.0
-    sc.world = noir
+    fond_monde = bpy.data.worlds.new("passe_monde")
+    fond_monde.use_nodes = True
+    bg = fond_monde.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (fond, fond, fond, 1)
+    bg.inputs["Strength"].default_value = 1.0 if fond else 0.0
+    sc.world = fond_monde
     vs.view_transform, vs.look, vs.exposure = "Standard", "None", 0.0
     cy.samples, cy.use_denoising, cy.use_adaptive_sampling = 64, False, False
-    chemin = os.path.join(OUT, fichier)
     sc.render.filepath = chemin
-    bpy.ops.render.render(write_still=True)
+    try:
+        bpy.ops.render.render(write_still=True)
+    finally:
+        vs.view_transform, vs.look, vs.exposure, cy.samples, cy.use_denoising, cy.use_adaptive_sampling = reglages
+        sc.world = monde
+        for s, m in gardes:
+            s.material = m
+        for o in ajouts:
+            o.data.materials.clear()
+        for o in lumieres:
+            o.hide_render = False
+
+
+def rendre_masque(sc, fichier, blancs=INDIA_MATS):
+    """Masque des surfaces aux matériaux `blancs` (blanc = surface recolorée, noir ailleurs), vu par la même caméra : sert à recolorer le rendu
+    neutre dans la page. Émission seule, sans lumière ni ciel ; le miroir reste un miroir (il recolore aussi le reflet
+    des murs India) ; la silhouette garde sa transparence."""
+    mats = {"blanc": _mat_masque("masque_blanc", 1.0), "noir": _mat_masque("masque_noir"),
+            "miroir": _mat_masque("masque_miroir", miroir=True), "humain": _mat_masque("masque_humain", alpha=0.45)}
+    chemin = os.path.join(OUT, fichier)
+    _passe(sc, chemin, lambda n: mats["blanc" if n.split(".")[0] in blancs else "miroir" if n.startswith("s_miroir")
+                                      else "humain" if n.startswith("humain") else "noir"])
     # PNG blanc dont l'alpha est le masque (mask-image de la page, lu sur l'alpha par tous les navigateurs)
     im = bpy.data.images.load(chemin)
     px = np.empty(len(im.pixels), dtype=np.float32)
@@ -608,14 +646,78 @@ def rendre_masque(sc, fichier, blancs=INDIA_MATS):
     im.save()
     bpy.data.images.remove(im)
     print("Masque :", chemin)
-    vs.view_transform, vs.look, vs.exposure, cy.samples, cy.use_denoising, cy.use_adaptive_sampling = reglages
-    sc.world = monde
-    for s, m in gardes:
-        s.material = m
-    for o in ajouts:
-        o.data.materials.clear()
-    for o in lumieres:
-        o.hide_render = False
+
+
+_grains = {}
+
+
+def _mat_grain(tex):
+    if tex not in _grains:
+        _grains[tex] = _creer_mat_grain(tex)
+    return _grains[tex]
+
+
+def _creer_mat_grain(tex):
+    """Émission du veinage de la texture `tex` (3d/textures/<tex>_diff.jpg), plaquée comme le bois des rendus (mêmes
+    UV) : gris 50 % à la clarté moyenne de la texture, ± GRAIN_CONTRASTE par écart type. Le noyer a son fil le long
+    de u, le chêne le long de v : le noyer est tourné d'un quart de tour pour suivre le fil du chêne des rendus."""
+    img = bpy.data.images.load(os.path.join(R.TEX, f"{tex}_diff.jpg"), check_existing=False)
+    img.colorspace_settings.name = "Non-Color"      # valeurs du fichier, celles des statistiques ci-dessous
+    px = np.empty(len(img.pixels), dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(-1, 4)
+    clarte = px[:, 0] * 0.2126 + px[:, 1] * 0.7152 + px[:, 2] * 0.0722
+    moy, ecart = float(clarte.mean()), float(clarte.std())
+    m = bpy.data.materials.new(f"grain_{tex}")
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    vec = nt.nodes.new("ShaderNodeTexCoord").outputs["UV"]
+    if R.BOIS[tex][3] != R.BOIS[R.ESSENCE][3]:
+        mp = nt.nodes.new("ShaderNodeMapping")
+        mp.inputs["Rotation"].default_value = (0, 0, math.pi / 2)
+        nt.links.new(vec, mp.inputs["Vector"])
+        vec = mp.outputs["Vector"]
+    t = nt.nodes.new("ShaderNodeTexImage")
+    t.image = img
+    nt.links.new(vec, t.inputs["Vector"])
+    bw = nt.nodes.new("ShaderNodeRGBToBW")
+    nt.links.new(t.outputs["Color"], bw.inputs["Color"])
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.clamp = True
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = moy - ecart, moy + ecart
+    mr.inputs["To Min"].default_value = 0.5 - GRAIN_CONTRASTE
+    mr.inputs["To Max"].default_value = 0.5 + GRAIN_CONTRASTE
+    nt.links.new(bw.outputs["Val"], mr.inputs["Value"])
+    # le gris visé est une valeur d'écran : la vue « Standard » l'encode en sRGB, on la linéarise avant
+    lin = nt.nodes.new("ShaderNodeMath")
+    lin.operation = "POWER"
+    lin.inputs[1].default_value = 2.2
+    nt.links.new(mr.outputs["Result"], lin.inputs[0])
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(lin.outputs["Value"], em.inputs["Strength"])
+    em.inputs["Color"].default_value = (1, 1, 1, 1)
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    return m
+
+
+def rendre_grain(sc, fichier, tex):
+    """Calque de veinage de la texture `tex`, vu par la même caméra : veinage sur le bois et la PAX (GRAIN_MATS), gris
+    50 % (sans effet en lumière douce) ailleurs ; miroir et silhouette comme pour les masques. JPEG en niveaux de gris."""
+    gris = (0.5 ** 2.2)
+    mats = {"grain": _mat_grain(tex), "neutre": _mat_masque("grain_neutre", gris),
+            "miroir": _mat_masque("masque_miroir", miroir=True), "humain": _mat_masque("grain_humain", gris, alpha=0.45)}
+    chemin = os.path.join(OUT, fichier)
+    reglage = sc.render.image_settings
+    avant = (reglage.file_format, reglage.color_mode, reglage.quality)
+    reglage.file_format, reglage.color_mode, reglage.quality = "JPEG", "BW", 85
+    try:
+        _passe(sc, chemin, lambda n: mats["grain" if n.split(".")[0] in GRAIN_MATS else "miroir" if n.startswith("s_miroir")
+                                          else "humain" if n.startswith("humain") else "neutre"], fond=gris)
+    finally:
+        reglage.file_format, reglage.color_mode, reglage.quality = avant
+    print("Veinage :", chemin)
 
 
 if __name__ == "__main__":
@@ -629,6 +731,7 @@ if __name__ == "__main__":
     # un rendu qui n'a pas écrit son fichier fait échouer le lancement (la recette ne note rien)
     attendus = [f"{PREFIXE}-{n}{suffixe}.png" for n in vues
                 for suffixe in ("", *(m[:-4] for m, _ in MASQUES)) if suffixe == "" or INDIA_MODE == "neutre"]   # sans masque si ENTREE_INDIA
+    attendus += [f"{PREFIXE}-{n}-grain-{t}.jpg" for n in vues for t in GRAINS if INDIA_MODE == "neutre"]
     manquants = [f for f in attendus if not os.path.exists(os.path.join(OUT, f))]
     if manquants:
         raise SystemExit(f"rendus manquants : {', '.join(manquants)}")

@@ -263,8 +263,9 @@ def _png(cache: CacheRendu, dossier: Path, variante: str, camera: str, suffixe: 
 
 
 def _masques(png: Path) -> list[Path]:
-    """Les masques écrits à côté du rendu : <png>-masque.png et, un par surface recolorable en plus, <png>-masque-<id>.png."""
-    return sorted(png.parent.glob(png.stem + "-masque*.png"))
+    """Les masques écrits à côté du rendu : <png>-masque.png et, un par surface recolorable en plus, <png>-masque-<id>.png ;
+    les calques de veinage <png>-grain-<texture>.jpg."""
+    return sorted([*png.parent.glob(png.stem + "-masque*.png"), *png.parent.glob(png.stem + "-grain-*.jpg")])
 
 
 def rendre(document: str, echantillons: str = "64", vues: list[str] | None = None) -> None:
@@ -316,7 +317,7 @@ def rendre(document: str, echantillons: str = "64", vues: list[str] | None = Non
                                 str(destination / f"{nom}.jpg")], check=True, capture_output=True)
                 if cache.masque:
                     for m in _masques(source):
-                        shutil.copy(m, destination / (nom + m.stem[len(source.stem):] + ".png"))
+                        shutil.copy(m, destination / (nom + m.stem[len(source.stem):] + m.suffix))
         for c in cles:
             noter(_cle(document, variante, c), emps[c], FICHIER)
     if fait:

@@ -300,7 +300,7 @@ def test_documents_declares(construit):
 
     module = charger_site()
     site = module.SITE
-    assert [p.id for p in site.pieces] == ["cuisine", "sdb", "entree", "salon", "chambre"]
+    assert [p.id for p in site.pieces] == ["cuisine", "sdb", "entree", "salon", "chambre", "bureau"]
     # l'entrée est migrée (tâche 16) : son document, à sa place dans le menu
     (entree,) = [p for p in site.pieces if p.id == "entree"]
     assert entree.documents == (document.DOCUMENT,)
@@ -329,7 +329,7 @@ def test_documents_declares(construit):
 
 
 # documents nés sans ancienne page (« <piece>/<document> ») : dispensés d'une Redirection
-SANS_ANCIENNE_PAGE = set()
+SANS_ANCIENNE_PAGE = {"bureau/amenagement"}
 
 
 def _modules_documents():
@@ -419,7 +419,7 @@ def test_historique_de_l_entree(construit):
     historique = _lire(construit.sortie / "entree/amenagement/historique.html")
     table = construit.sortie / "archives/figees.json"   # test_figer y écrit les variantes d'essai, rien de l'entrée
     assert not table.exists() or not any(c.startswith("entree/") for c in json.loads(_lire(table)))
-    assert re.findall(r"<h2[^>]*>(.*?)</h2>", historique) == ["Principale", "Victor"]
+    assert re.findall(r"<h2[^>]*>(.*?)</h2>", historique) == ["Principale", "PAX couloir"]
     figees = re.findall(r'<ul class="figees">(.*?)</ul>', historique, re.S)
     assert len(figees) == 1, "seule la principale a des versions figées"
     for version, chemin in document.FIGEES_ANCIENNES:

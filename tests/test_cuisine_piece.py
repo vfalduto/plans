@@ -72,6 +72,15 @@ def test_sol_et_cellier():
     assert aire(piece.SOL_ET_CELLIER) == aire(SOL) + aire([(x - dx, y - dy) for x, y in cellier.p])
 
 
+def test_surface_de_l_accueil_avec_le_cellier():
+    """Sur le plan de l'accueil, la cuisine affiche sa surface et celle du cellier réunies ; le cellier, son nom seul."""
+    from commun import appartement
+    zones = {c.id: c for c in appartement.contours()}
+    assert aire(piece.SOL_ET_CELLIER) / 1e4 == pytest.approx(10.38, abs=0.01)     # 8,94 + 1,43
+    assert zones["cuisine"].cotes == "10,4 m²"
+    assert zones["cellier"].cotes == ""
+
+
 def test_portes_tirees_du_modele():
     entree, cellier = piece.PORTES
     assert (entree["a"], entree["b"]) == (228, 306)

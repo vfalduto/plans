@@ -304,6 +304,7 @@ def _tete(titre: str, depuis: str, vues: list[str], dessins: bool = False, optio
     return (
         '<!doctype html>\n<html lang="fr" class="sans-js"'
         + (f' data-options="{_e(etat)}"' if etat else '')
+        + (f' data-grains="{_e(_etat_grains(options))}"' if _etat_grains(options) else '')
         + '>\n<head>\n<meta charset="utf-8">\n'
         f'<script>{TETE_JS}({_json(vues)})</script>\n'
         + (f'<script>{_script_choix(options, cle)}</script>\n' if etat else '')
@@ -317,6 +318,7 @@ def _tete(titre: str, depuis: str, vues: list[str], dessins: bool = False, optio
         + ('<link rel="stylesheet" href="dessins.css">\n' if dessins else '')
         + f'<link rel="stylesheet" href="{relatif("commun/site.css", depuis)}">\n'
         + (f'<style>{_regles_choix(options)}</style>\n' if etat else '')
+        + (f'<style>{_regles_grains(options)}</style>\n' if _regles_grains(options) else '')
         + f'<script src="{relatif("commun/site.js", depuis)}" defer></script>\n'
         '</head>\n'
     )
@@ -340,6 +342,18 @@ def _filtres(options: list[dict]) -> str:
         filtres += (f'<filter id="filtre-{_e(o["id"])}" color-interpolation-filters="sRGB">'
                     f'<feComponentTransfer>{pentes}</feComponentTransfer></filter>')
     return f'<svg width="0" height="0" style="position:absolute" aria-hidden="true">{filtres}</svg>\n' if filtres else ""
+
+
+def _regles_grains(options: list[dict]) -> str:
+    """Veinage : montrer le calque de l'essence de la valeur choisie (html[data-grains] porte <id>:<code>, site.js le suit)."""
+    return "".join(f'html[data-grains~="{_e(o["id"])}:{_e(v["code"])}"] .rendu .grain[data-g="{_e(o["id"])}:{_e(v["grain"])}"]'
+                   '{display:block}' for o in options if o["filtre"] for v in o["valeurs"] if v.get("grain"))
+
+
+def _etat_grains(options: list[dict]) -> str:
+    """Valeurs d'origine des options à veinage, en jetons <id>:<code> (html[data-grains]) ; site.js les suit."""
+    return " ".join(f'{o["id"]}:{o["defaut"]}' for o in options
+                    if o["filtre"] and any(v.get("grain") for v in o["valeurs"]))
 
 
 def _panneau(options: list[dict]) -> str:
@@ -370,6 +384,8 @@ def _options_json(options: Sequence[Option]) -> list[dict]:
         for v in o["valeurs"]:
             if v["rendue"]:
                 del v["rendue"]
+            if not v["grain"]:
+                del v["grain"]
     return donnees
 
 

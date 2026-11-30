@@ -129,7 +129,7 @@ def blender(monkeypatch):
     monkeypatch.setattr(rendu_cache, "_version_blender", lambda: VERSION_BLENDER)
 
 
-@pytest.mark.parametrize("variante,module", [("principale", document), ("victor", victor)])
+@pytest.mark.parametrize("variante,module", [("principale", document), ("pax-couloir", victor)])
 def test_entree_memes_empreintes_que_l_ancienne_formule(blender, variante, module):
     # ancienne formule, câblée sur l'entrée : pièce puis module de la variante, rendu.py de l'entrée puis 3d/rendu.py
     code = (RACINE / "pieces/entree/amenagement/rendu.py").read_text() + (RACINE / "3d/rendu.py").read_text()
@@ -142,7 +142,7 @@ _EMPREINTES_DECLAREES = """
 import json
 from commun import rendu_cache
 rendu_cache._version_blender = lambda: "Blender 5.2.2"
-print(json.dumps({v: rendu_cache.empreintes("entree/amenagement", v, "64") for v in ("principale", "victor")}))
+print(json.dumps({v: rendu_cache.empreintes("entree/amenagement", v, "64") for v in ("principale", "pax-couloir")}))
 """
 
 
@@ -154,7 +154,7 @@ def test_empreintes_declarees_stables_d_un_processus_a_l_autre():
                            text=True)
         assert r.returncode == 0, r.stderr
         sorties.append(json.loads(r.stdout))
-    assert set(sorties[0]["victor"]) == {c.id for c in piece.CAMERAS}
+    assert set(sorties[0]["pax-couloir"]) == {c.id for c in piece.CAMERAS}
     assert sorties[0] == sorties[1]
 
 

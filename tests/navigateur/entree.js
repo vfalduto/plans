@@ -9,7 +9,7 @@
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/entree/amenagement/`;
-  const VARIANTES = {principale: DOC, victor: DOC + "victor.html"};
+  const VARIANTES = {principale: DOC, victor: DOC + "pax-couloir.html"};
   const VUES = ["plan", "coupes", "iso", "camera", "explication"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
   const echecs = [], erreurs = [];
@@ -134,11 +134,11 @@ async page => {
     await page.setViewportSize({width: 1440, height: 900});
     await ouvrir(page, DOC + "#plan");
     const b = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, BANC);
-    await ouvrir(page, DOC + "#plan?c=victor");
+    await ouvrir(page, DOC + "#plan?c=pax-couloir");
     await comparee(page, "plan", "plan en comparaison : pas d'étiquettes");
     await page.mouse.click(b[0], b[1]);
     let f = await fiche();
-    verifier(f.hash === "#plan?c=victor" && f.ici === 0 && f.corps.includes("Touchez un meuble"),
+    verifier(f.hash === "#plan?c=pax-couloir" && f.ici === 0 && f.corps.includes("Touchez un meuble"),
              `plan en comparaison, toucher le banc : ${JSON.stringify(f)}`);
   });
 
@@ -178,16 +178,16 @@ async page => {
     await ouvrir(page, VARIANTES.victor + "#coupes?k=D&c=principale");
     await comparee(page, "coupes", "coupe D : pas d'étiquettes");
     let et = await etiquettes(page, "coupes");
-    verifier(egal(et, ["Victor", "Principale : pas d'équivalent"]), `coupe D comparée à la principale : ${JSON.stringify(et)}`);
+    verifier(egal(et, ["PAX couloir", "Principale : pas d'équivalent"]), `coupe D comparée à la principale : ${JSON.stringify(et)}`);
 
     for (const [vue, k] of [["iso", "so"], ["camera", "banc"]]) {
-      await ouvrir(page, `${DOC}#${vue}?k=${k}&c=victor`);
+      await ouvrir(page, `${DOC}#${vue}?k=${k}&c=pax-couloir`);
       await comparee(page, vue, `${vue} ${k} comparé : pas d'étiquettes`);
       et = await etiquettes(page, vue);
       const rendus = await page.evaluate(v => [...document.querySelectorAll(`section[data-vue="${v}"] .scene > .element img:not(.calque)`)]
         .filter(i => i.checkVisibility()).map(i => i.getAttribute("src")), vue);
-      verifier(egal(et, ["Principale", "Victor"]) && egal(rendus, [`rendus/principale-${vue === "iso" ? "iso_" : ""}${k}.jpg`,
-                                                                  `rendus/victor-${vue === "iso" ? "iso_" : ""}${k}.jpg`]),
+      verifier(egal(et, ["Principale", "PAX couloir"]) && egal(rendus, [`rendus/principale-${vue === "iso" ? "iso_" : ""}${k}.jpg`,
+                                                                  `rendus/pax-couloir-${vue === "iso" ? "iso_" : ""}${k}.jpg`]),
                `${vue} ${k} comparé à Victor : étiquettes ${JSON.stringify(et)}, rendus ${JSON.stringify(rendus)}`);
       await imagesChargees(page, vue);
     }
@@ -265,6 +265,41 @@ async page => {
     await page.evaluate(() => localStorage.clear());
   });
 
+  // ------------------------------------------------------------------ bois (V4.19) : essence des meubles, PAX en bois
+  await partie("bois", async () => {
+    const etat = () => page.evaluate(() => {
+      const visibles = [...document.querySelectorAll('section[data-vue="iso"] img.grain')].filter(i => i.checkVisibility());
+      return {bois: getComputedStyle(document.documentElement).getPropertyValue("--bois").trim().toLowerCase(),
+              pax: getComputedStyle(document.documentElement).getPropertyValue("--pax").trim().toLowerCase(),
+              pente: +document.querySelector("#filtre-bois feFuncR").getAttribute("slope"),
+              grains: visibles.map(i => i.dataset.g).sort(), etat: document.documentElement.dataset.grains,
+              charges: visibles.every(i => i.complete && i.naturalWidth > 0),
+              fusion: visibles.every(i => getComputedStyle(i).mixBlendMode === "soft-light")};
+    });
+    await ouvrir(page, DOC + "#iso?k=so");
+    await page.evaluate(() => localStorage.clear());
+    await ouvrir(page, DOC + "#iso?k=so");
+    let b = await etat();
+    verifier(egal(b.grains, ["bois:chene"]) && b.charges && b.fusion && b.etat.includes("bois:bois_chene_miel"),
+             `bois d'origine : veinage du chêne seul ${JSON.stringify(b)}`);
+    await page.click("#c-options");
+    await attendre(page, () => document.querySelector("#panneau-options").checkVisibility(), null, "bois : le panneau ne s'ouvre pas");
+    await page.click('#panneau-options section[data-o="bois"] .teinte');
+    await page.click('#panneau-options section[data-o="bois"] [data-v="bois_noyer"]');
+    await page.click('#panneau-options section[data-o="pax"] .teinte');
+    await page.click('#panneau-options section[data-o="pax"] [data-v="bois_chene"]');
+    b = await etat();
+    verifier(b.bois === "#6e5240" && Math.abs(b.pente - 0x6e / 255 / 0.8) < 0.001, `noyer : --bois ${b.bois}, pente ${b.pente}`);
+    verifier(b.pax === "#cdb08c" && egal(b.grains, ["bois:noyer", "pax:chene"]) && b.charges && b.fusion,
+             `noyer + PAX en chêne : veinages ${JSON.stringify(b)}`);
+    await page.click('#panneau-options section[data-o="pax"] .teinte');
+    await page.click('#panneau-options section[data-o="pax"] [data-v="color_blanc_pur"]');
+    b = await etat();
+    verifier(egal(b.grains, ["bois:noyer"]), `PAX laquée : plus de veinage sur la PAX ${JSON.stringify(b)}`);
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => localStorage.clear());
+  });
+
   // ------------------------------------------------------------------ anciennes adresses
   await partie("anciennes adresses", async () => {
     const suivre = async (entree, chemin) => {
@@ -276,11 +311,11 @@ async page => {
     };
     let r = await suivre("/entree-amenagement.html#coupe-b-b-mur-de-la-salle-de-bain", "/entree/amenagement/");
     verifier(r.hash === "#coupes?k=B" && egal(r.vues, ["coupes"]), `ancienne coupe B : ${JSON.stringify(r)}`);
-    r = await suivre("/entree-amenagement-victor.html", "/entree/amenagement/victor.html");
+    r = await suivre("/entree-amenagement-victor.html", "/entree/amenagement/pax-couloir.html");
     verifier(r.hash === "" && egal(r.vues, ["plan"]), `ancienne page de Victor : ${JSON.stringify(r)}`);
-    r = await suivre("/entree-amenagement-victor.html#coupe-d-d-mur-ouest-de-l-entree", "/entree/amenagement/victor.html");
+    r = await suivre("/entree-amenagement-victor.html#coupe-d-d-mur-ouest-de-l-entree", "/entree/amenagement/pax-couloir.html");
     verifier(r.hash === "#coupes?k=D", `ancienne coupe D de Victor : ${JSON.stringify(r)}`);
-    r = await suivre("/entree-amenagement-victor.html#differences-avec-la-v4-3", "/entree/amenagement/victor.html");
+    r = await suivre("/entree-amenagement-victor.html#differences-avec-la-v4-3", "/entree/amenagement/pax-couloir.html");
     verifier(r.hash === "#explication" && egal(r.vues, ["explication"]), `ancienne ancre « différences avec la V4.3 » : ${JSON.stringify(r)}`);
     r = await suivre("/entree-amenagement.html#points-a-verifier", "/entree/amenagement/");
     verifier(r.hash === "#explication" && egal(r.vues, ["explication"]), `ancienne ancre « points à vérifier » : ${JSON.stringify(r)}`);
@@ -297,7 +332,7 @@ async page => {
       liens: [...document.querySelectorAll("ul.figees a")].map(a => a.href),
       journaux: [...document.querySelectorAll("ol.fil")].map(o => o.children.length),
     }));
-    verifier(egal(h.variantes, ["Principale", "Victor"]), `historique : variantes ${JSON.stringify(h.variantes)}`);
+    verifier(egal(h.variantes, ["Principale", "PAX couloir"]), `historique : variantes ${JSON.stringify(h.variantes)}`);
     verifier(egal(h.figees, ["V3.3 1 octobre 2026", "V2 1 octobre 2026", "V1 1 octobre 2026"]), `historique : versions figées ${JSON.stringify(h.figees)}`);
     verifier(h.journaux.length === 2 && h.journaux.every(n => n > 0), `historique : journaux ${JSON.stringify(h.journaux)}`);
     const statuts = await page.evaluate(liens => Promise.all(liens.map(l => fetch(l).then(x => x.status))), h.liens);

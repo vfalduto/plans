@@ -17,7 +17,7 @@ from pieces.entree import piece
 from pieces.entree.amenagement import dessin_principale, dessin_victor, document, victor
 
 # (module de variante, module de dessin)
-VARIANTES = {"principale": (document, dessin_principale), "victor": (victor, dessin_victor)}
+VARIANTES = {"principale": (document, dessin_principale), "pax-couloir": (victor, dessin_victor)}   # module victor.py : ancien nom de la variante
 
 RENDUS_SITE = Path(__file__).resolve().parents[3] / "site" / "entree" / "amenagement" / "rendus"
 CAMERAS_PRISES = ("banc", "couloir")
@@ -27,7 +27,8 @@ LIEU = Lieu(piece.SOL, piece.PORTES, "Position dans l'entrée")
 TRAITS = {"A": ("h", -6, 270), "B": ("v", -6, 380), "C": ("h", -6, 360), "D": ("v", -6, 380)}
 SAILLIE_PORTE = 14                 # cm : la zone d'une porte déborde de l'ouverture dans le couloir (maquette)
 # surfaces recolorées dans les rendus, chacune à travers son masque (le premier : <rendu>-masque.png, puis -masque-<id>.png)
-FILTRES = "teinte pax plinthe murs coussin"
+FILTRES = "teinte pax plinthe murs coussin bois"
+VEINAGE = "pax bois"   # filtres dont une valeur est un bois : calque de veinage de l'essence choisie (rendu.GRAINS)
 
 
 def _e(texte):
@@ -89,13 +90,13 @@ def _vue_coupes(M, D):
 def _vue_iso(variante, M):
     enveloppe = (min(b.x0 for b in piece.MURS), min(b.y0 for b in piece.MURS),
                  max(b.x1 for b in piece.MURS), max(b.y1 for b in piece.MURS))
-    return vue_iso(RENDUS_SITE, variante, LIEU, points_iso(enveloppe), alts=dict(M.RENDUS), filtre=FILTRES)
+    return vue_iso(RENDUS_SITE, variante, LIEU, points_iso(enveloppe), alts=dict(M.RENDUS), filtre=FILTRES, veinage=VEINAGE)
 
 
 def _vue_camera(variante, M):
     cameras = {c.id: c for c in piece.CAMERAS}
     return vue_camera(RENDUS_SITE, variante, LIEU, [cameras[k] for k in CAMERAS_PRISES], alts=dict(M.RENDUS),
-                      filtre=FILTRES)
+                      filtre=FILTRES, veinage=VEINAGE)
 
 
 # ------------------------------------------------------------------ Explication
@@ -124,7 +125,8 @@ def _portes_caisson(M, note):
 def _article(M, D, cle, chapo, stats, achats, matieres, verifier, source, avant=""):
     # le premier rendu du coin sud-ouest, quand il existe, ouvre la page ; son texte est l'alt
     figure = figure_rendu(rendu(RENDUS_SITE, cle, "iso_so"),
-                          dict(M.RENDUS).get("iso_so", "Vue isométrique depuis le sud-ouest"), filtre=FILTRES)
+                          dict(M.RENDUS).get("iso_so", "Vue isométrique depuis le sud-ouest"), filtre=FILTRES,
+                          veinage=VEINAGE)
     return (tete(chapo, [("#plan", "Ouvrir le plan"), ("#iso", "Voir en iso")], figure)
             + chiffres(stats) + avant + principes(_cartes(M, D)) + achats + materiaux(matieres)
             + a_verifier(verifier, titre="Points à vérifier")
@@ -156,10 +158,16 @@ def _explication_principale(M, D):
                  f"plus proche du blanc chaud de la cuisine et du salon, {M.MUR_COULEUR}) ; l'entrée, au sud du nu de la "
                  f'penderie : murs, plafond, porte et flanc ouest de la penderie en {M.INDIA["nom"]} ({M.INDIA["couleur"]}, '
                  "valeur affichée par plum-living.com ; à voir sur échantillon)."),
-        ("Meubles", "Proposition des rendus : banc, meuble à chaussures, angle arrondi et plateau en chêne miel (comme "
-                    "le salon) ; meuble haut en chêne au-dessus, portes de placard ; penderie PAX blanche (FORSAND) par défaut, teinte Plum Living au choix dans « Personnaliser » ; "
+        ("Meubles", "Proposition des rendus : meuble à chaussures, colonne technique, plateau et meuble haut en chêne "
+                    "miel (comme le salon), essence au choix dans « Personnaliser » (chêne, chêne miel, noyer) ; penderie "
+                    "PAX blanche (FORSAND) par défaut, laque Plum Living ou bois au choix dans « Personnaliser » ; "
                     "son flanc ouest, dans l'entrée, en India. À choisir.")]
     verifier = [
+        "<b>Portes de la PAX</b> : elles sont dessinées 4 cm plus bas que le montage IKEA (portes de 229 centrées sur le "
+        "caisson de 236), pour partir de la plinthe. Les embases des charnières KOMPLEMENT se vissent dans les montants du "
+        "caisson et leur réglage en hauteur ne fait que quelques millimètres : vérifier sur la notice des charnières "
+        "(positions imprimées sur le sachet) si un perçage plus bas est possible avant de l'adopter ; sinon, garder le "
+        "montage d'origine (4 cm de caisson sous les portes).",
         "<b>Tableau électrique</b> : encastré entre la cuisine et le WC (indiqué par le client) ; sa position et sa "
         "hauteur sont à relever. Si ses commandes les plus basses sont sous 1 m, le banc gêne l'accès : le raccourcir ou "
         "le décaler.",
@@ -172,9 +180,11 @@ def _explication_principale(M, D):
         "de la salle de bain (vérifier la nature de la cloison). Hauteur sous plafond d'au moins 237 pour le monter debout.",
         f'<b>Prise fibre</b> : dessinée sur la cloison de la salle de bain à {M.PRISE_FIBRE["axe"]} du sol, '
         f'{M.PRISE_FIBRE["y0"] - 208} cm au sud du coin de la salle de bain : relever sa position exacte pour placer la '
-        "passe-câble ; la colonne technique de l'angle fait 34 × 22 × 108 à l'intérieur : vérifier que la box et les "
-        "futures box domotique y tiennent, faire poser une prise de courant (multiprise) dans la colonne, et garder "
-        "l'aération (plinthe en retrait, fentes sous le plateau).",
+        "coffre (20 × 23 × 26) ; la colonne technique du meuble haut fait environ 24 × 21 × 62 à l'intérieur : vérifier "
+        "que la box et les futures box domotique y tiennent, y faire poser une prise de courant (multiprise) et des "
+        "fentes d'aération. Emplacement de la box à décider (coffre, plateau ou colonne du haut) ; pour la colonne du "
+        "haut, câble à travers la PAX : passe-câbles dans son flanc ouest, en bas et en haut, gaine le long de l'angle "
+        "arrière.",
         "<b>Chaussures</b> : deux de vos chaussures les plus larges posées côte à côte doivent tenir dans 22 cm (sinon "
         "tête-bêche) ; régler les tablettes selon les paires réelles du foyer.",
         f'<b>Cadres et miroir</b> : galerie de {M.CADRES["colonnes"] * M.CADRES["rangs"]} cadres {M.CADRES["l"]} × '
@@ -228,7 +238,8 @@ def _explication_victor(M, D):
         ("Sol", f'Carrelage {M.CARRELAGE["nom"]}, comme la {M.BASE}.'),
         ("Murs", "Couloir : teinte Plum Living au choix dans « Personnaliser », Galet par défaut ; l'entrée en "
                  f'{M.INDIA["nom"]} ({M.INDIA["couleur"]}).'),
-        ("Meubles", "Proposition des rendus : banc à chaussures, étagère, meuble haut et console en chêne miel ; coussin "
+        ("Meubles", "Proposition des rendus : banc à chaussures, étagère, meuble haut et console en chêne miel, essence "
+                    "au choix dans « Personnaliser » (chêne, chêne miel, noyer) ; coussin "
                     "en tissu, teinte au choix dans « Personnaliser » ; penderie PAX (caisson, portes FORSAND, bandeau) "
                     "peinte en India comme les murs ; cadres noirs fins, passe-partout blanc. À choisir.")]
     verifier = [
@@ -271,8 +282,8 @@ def _explication_victor(M, D):
         ("Passage le plus étroit", "85 (devant le meuble à chaussures)", f'{pe["x0"]} (devant la penderie)')]
     lignes = "".join(f"<tr><td>{_e(a)}</td><td>{_e(x)}</td><td>{_e(y)}</td></tr>" for a, x, y in diff)
     avant = (f'<h2>Différences avec la {M.BASE}</h2><div class="defile"><table><thead><tr><th>Élément</th>'
-             f'<th>{M.BASE}</th><th>Version Victor</th></tr></thead><tbody>{lignes}</tbody></table></div>')
-    return _article(M, D, "victor", chapo, stats, achats, matieres, verifier,
+             f'<th>{M.BASE}</th><th>Version PAX couloir</th></tr></thead><tbody>{lignes}</tbody></table></div>')
+    return _article(M, D, "pax-couloir", chapo, stats, achats, matieres, verifier,
                     "Dimensions : pieces/entree/amenagement/victor.py.", avant)
 
 

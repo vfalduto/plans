@@ -483,3 +483,19 @@ def test_si_chaines_vides():
     assert si("", "") == ""
     assert si("a:x", "") == ' data-si="a:x"'
     assert si("", "a:x", "b:y") == ' data-si="a:x b:y"'
+
+
+def test_calque_veinage(tmp_path):
+    """V4.19 : un filtre nommé dans `veinage` porte, sous son masque, un calque par essence rendue (<rendu>-grain-<tex>.jpg)."""
+    for nom in ("p-iso_se.jpg", "p-iso_se-masque.png", "p-iso_se-masque-bois.png", "p-iso_se-grain-chene.jpg",
+                "p-iso_se-grain-noyer.jpg"):
+        (tmp_path / nom).write_bytes(b"")
+    r = rendu(tmp_path, "p", "iso_se")
+    html = figure_rendu(r, "Vue", "teinte bois", veinage="bois")
+    grains = balises(html, "img", classe="grain")
+    assert [g["data-g"] for g in grains] == ["bois:chene", "bois:noyer"]
+    assert all(g["src"].startswith(f'rendus/p-iso_se-grain-{g["data-g"][5:]}.jpg') for g in grains)
+    assert all("p-iso_se-masque-bois.png" in g["style"] for g in grains)
+    # sans veinage nommé, ou pour un filtre qui n'y est pas : pas de calque de veinage
+    assert not balises(figure_rendu(r, "Vue", "teinte bois"), "img", classe="grain")
+    assert not balises(figure_rendu(r, "Vue", "teinte bois", veinage="pax"), "img", classe="grain")

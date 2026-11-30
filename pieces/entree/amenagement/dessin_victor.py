@@ -25,7 +25,7 @@ COUPE_D = 60     # x, regard vers l'ouest : mur ouest de l'entrée, cadres, miro
 
 
 # ------------------------------------------------------------------ plan vu de dessus
-def plan_svg(M, aria="Plan de l'entrée, version Victor", zones=""):
+def plan_svg(M, aria="Plan de l'entrée, version PAX couloir", zones=""):
     b, pe, mi, et, cd, co, mh = M.CHAUSSURES, M.PENDERIE, M.MIROIR, M.ETAGERES, M.CADRES, M.CONSOLE, M.MEUBLE_HAUT
     o = []
     for x0, y0, x1, y1, nom, tx, ty in ((-140, -120, 90, -10, "Cuisine", -25, -60), (150, -120, 274, -10, "WC", 212, -60),

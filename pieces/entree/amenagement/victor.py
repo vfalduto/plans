@@ -23,7 +23,7 @@ from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, S
 from pieces.entree.amenagement.document import (CARRELAGE, INDIA, INTERPHONE, MUR_COULEUR, MUR_TEINTE,  # noqa: F401
                                                 PATERE, PATERES, TABLEAU)
 
-VERSION = "V2.0"
+VERSION = "V2.2"
 BASE = "V4.3"           # version de la page principale dont cette variante est tirée
 
 # ------------------------------------------------------------------ ③ penderie IKEA PAX (V1.2)
@@ -188,7 +188,7 @@ MEUBLES += [
     Bloc("india", "india_sud_e", 77, 110, 373.7, 374, 0, H, mur="s"),
     Bloc("india", "india_sud_linteau", 2, 77, 373.7, 374, H_PORTE, H, mur="s"),
     Bloc("india_plafond", "india_plafond", 0, 110, _y, 374, H - 0.3, H, mur="p"),
-]
+] + document.EMBRASURE_ENTREE    # V2.2 : embrasure de la porte d'entrée peinte, comme la principale
 
 # poignées (rendu) : barres verticales de part et d'autre du joint des portes de la penderie et du meuble haut (en bas
 # des portes, à portée de main), barre sous le chant haut des abattants
@@ -241,6 +241,10 @@ RENDUS = [("iso_no", "Isométrique depuis le nord-ouest : banc à chaussures ave
                       "penderie PAX sur plinthe")]
 
 CHANGEMENTS = [
+    ("V2.2", "30/11/2026", "Embrasure de la porte d'entrée (tableaux et dessous du linteau) peinte comme l'entrée, "
+     "comme dans la principale : plus de bande claire à côté de la porte dans les vues iso."),
+    ("V2.1", "30/11/2026", "Essence du bois au choix dans « Personnaliser » : chêne, chêne miel (d'origine) ou noyer, "
+     "pour le banc, l'étagère, le meuble haut, son fileur et la console. Coupes et rendus suivent à la volée."),
     ("V2.0", "17/11/2026", "Meuble haut arrêté au haut du caisson de la PAX (244) au lieu du plafond, avec au-dessus un "
      "fileur de chêne de 6 jusqu'au plafond, en retrait de l'épaisseur des portes comme le bandeau de la PAX."),
     ("V1.9", "17/11/2026", "Compte des paires corrigé : il prend aussi le fond de la PAX, sous les manteaux (≈ 3 "

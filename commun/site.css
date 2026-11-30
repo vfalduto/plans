@@ -171,6 +171,7 @@ a.b-case[aria-current="page"] > .ico{color:inherit}
 .rendu{position:absolute;inset:0;margin:auto}   /* figure.cadre.rendu : un seul élément, centré dans la scène */
 .rendu img{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rendu .calque{-webkit-mask-size:100% 100%;mask-size:100% 100%;pointer-events:none}
+.rendu .grain{display:none;mix-blend-mode:soft-light}   /* veinage d'une essence de bois, montré par html[data-grains] */
 
 /* fiche : panneau latéral (ordinateur) ou feuille basse repliable (mobile) */
 .fiche{border-left:1px solid var(--line);background:var(--paper);overflow-y:auto;min-height:0;display:flex;flex-direction:column}
@@ -375,6 +376,7 @@ a:hover>.pl-piece,a:focus-visible>.pl-piece{fill:color-mix(in srgb,var(--repere)
 .pl-cote{font:500 18px var(--ui);font-variant-numeric:tabular-nums;fill:var(--muted);text-anchor:middle;pointer-events:none}
 .pl-cote.serre{font-size:16px}
 .pl-petit{font:500 17px var(--ui);fill:var(--muted);text-anchor:middle;pointer-events:none}
+.pl-m2{font-size:14px;font-variant-numeric:tabular-nums}
 .pl-nord{fill:none;stroke:var(--muted);stroke-width:1.4;vector-effect:non-scaling-stroke}
 
 /* Explication, repris de la maquette : chapô, chiffres clés, tableaux, points à vérifier */

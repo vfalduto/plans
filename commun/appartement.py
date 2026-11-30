@@ -3,11 +3,12 @@
 Repère : cm, x vers l'est depuis le mur ouest du couloir, y vers le sud depuis son mur nord (celui de
 pieces/entree/piece.py). Les contours, massifs, baies et vitres sont repris de la maquette validée
 (plans/maquette/app.html : APPART, MASSIFS, BAIES, VITRES). Chaque pièce y est posée avec les cotes de sa page ; la
-pièce ouest et la place de chaque pièce viennent du plan du logement, dont les cotes sont moins justes. La chambre est
+place de chaque pièce vient du plan du logement, dont les cotes sont moins justes. La chambre est
 posée sur sa porte (y 115 → 186 dans le modèle de l'entrée, branche est de 90 × 104).
 
 Une pièce qui a son pieces/<id>/piece.py y prend son contour (SOL, tourné puis décalé de POSITION) et, si le module
-la donne, sa surface (SURFACE) : c'est le cas de l'entrée.
+la donne, sa surface (SURFACE : relevé de l'entrée, calcul sur le contour ailleurs). Les autres pièces ont la surface
+de leur contour. La cuisine compte le cellier (`avec`), qui n'affiche que son nom.
 """
 import importlib
 import math
@@ -23,7 +24,7 @@ class Contour:
     id: str
     nom: str
     p: tuple                # sommets (x, y)
-    cotes: str = ""         # sous le nom ; remplacées par la surface de piece.py quand elle existe
+    cotes: str = ""         # ignorées : la surface (m²) est écrite sous le nom de chaque pièce
     c: tuple | None = None  # place du nom, sinon le centre du cadre
     court: str = ""         # nom affiché s'il est trop long
     vers: str = ""          # pièce du site ouverte au toucher, si ce n'est pas `id`
@@ -31,11 +32,12 @@ class Contour:
     petit: bool = False     # nom seul, en petit
     muet: bool = False      # sans nom
     serre: bool = False     # cotes plus petites
+    avec: tuple = ()        # pièces comptées dans la surface de celle-ci (le cellier dans la cuisine), sans la leur
 
 
 APPART = (
     Contour("cuisine", "Cuisine", ((-220, -262), (107, -262), (107, -147), (162, -147), (162, -22), (121, -22),
-                                   (121, -10), (-220, -10)), cotes="325 × 252", c=(-60, -128)),
+                                   (121, -10), (-220, -10)), cotes="325 × 252", c=(-60, -128), avec=("cellier",)),
     Contour("cellier", "Cellier", ((107, -262), (214, -262), (214, -218), (264, -218), (264, -162), (162, -162),
                                    (162, -147), (107, -147)), vers="cuisine", petit=True),
     Contour("wc", "WC", ((172, -152), (264, -152), (264, -10), (172, -10)), c=(218, -122), inerte=True),
@@ -48,8 +50,8 @@ APPART = (
     Contour("chambre", "Chambre", ((364, 112), (792, 112), (792, 122), (805, 122), (805, 363), (411, 363), (411, 192),
                                    (364, 192)), cotes="441 × 251", c=(608, 233)),
     Contour("placard", "Placard", ((364, 199), (411, 199), (411, 363), (364, 363)), inerte=True, muet=True),
-    Contour("ouest", "Pièce ouest", ((-220, 0), (-10, 0), (-10, 374), (-251, 374), (-251, 331), (-278, 331),
-                                     (-278, 215), (-220, 215)), c=(-118, 186), inerte=True),
+    Contour("bureau", "Chambre-bureau", ((-220, 0), (-10, 0), (-10, 374), (-251, 374), (-251, 331), (-278, 331),
+                                         (-278, 215), (-220, 215)), c=(-118, 186), court="Bureau"),
 )
 
 # angle du cellier, gaine de la salle de bain, façade de la chambre (+ 25 de trait) : x0, y0, x1, y1
@@ -63,11 +65,11 @@ BAIES = (
     ((354, 115, 364, 186), ((364, 115), (364, 186), (435, 115))),             # chambre (modèle de l'entrée)
     ((200, 208, 276, 218), ((276, 218), (200, 218), (276, 294))),             # salle de bain
     ((2, 374, 77, 399), ((77, 374), (2, 374), (77, 299))),                    # porte d'entrée
-    ((-10, 83, 0, 160), ((0, 160), (0, 83), (77, 160))),                      # pièce ouest
+    ((-10, 83, 0, 160), ((-10, 160), (-10, 83), (-87, 160))),                 # pièce ouest, vers la pièce (entrée V4.14)
     ((107, -214, 107, -149), None),                                           # cellier, porte pliante
 )
 
-VITRES = ((-245, -204, -220, -62), (-245, 24, -220, 148), (821, -190, 846, 14), (805, 202, 830, 344))
+VITRES = ((-245, -204, -220, -62), (-244, 24, -219, 148), (821, -190, 846, 14), (805, 202, 830, 344))
 
 MARGE = 62
 
@@ -102,17 +104,24 @@ def _surface(m2) -> str:
     return f"{m2:.1f}".replace(".", ",") + " m²"
 
 
+def _aire(p) -> float:
+    """m², formule du lacet sur des sommets en cm."""
+    return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]))) / 2 / 1e4
+
+
 def contours() -> list[Contour]:
-    """APPART, avec le contour et la surface des pièces qui ont leur piece.py."""
-    res = []
+    """APPART, avec le contour des pièces qui ont leur piece.py et la surface de chaque pièce dans `cotes`
+    (celle des pièces de `avec` ajoutée ; ces pièces-là n'ont pas de surface à elles)."""
+    poses, m2 = [], {}
     for r in APPART:
         module = _module_piece(r.id)
         if module is not None:
-            p = _pose(module.SOL, getattr(module, "POSITION", (0, 0, 0)))
-            cotes = _surface(module.SURFACE) if hasattr(module, "SURFACE") else r.cotes
-            r = replace(r, p=p, cotes=cotes)
-        res.append(r)
-    return res
+            r = replace(r, p=_pose(module.SOL, getattr(module, "POSITION", (0, 0, 0))))
+        m2[r.id] = getattr(module, "SURFACE", None) or _aire(r.p)
+        poses.append(r)
+    comptees = {i for r in poses for i in r.avec}
+    return [r if r.muet or r.id in comptees else replace(r, cotes=_surface(m2[r.id] + sum(m2[i] for i in r.avec)))
+            for r in poses]
 
 
 def _centre(p):
@@ -166,6 +175,8 @@ def plan_appartement(site: Site) -> str:
         cx, cy = r.c or _centre(r.p)
         if r.inerte or r.petit:
             o.append(f'<text class="pl-petit" x="{_n(cx)}" y="{_n(cy + 5)}">{_e(r.nom)}</text>')
+            if r.cotes:
+                o.append(f'<text class="pl-petit pl-m2" x="{_n(cx)}" y="{_n(cy + 23)}">{_e(r.cotes)}</text>')
         else:
             o.append(f'<text class="pl-nom" x="{_n(cx)}" y="{_n(cy)}">{_e(r.court or r.nom)}</text>'
                      f'<text class="pl-cote{" serre" if r.serre else ""}" x="{_n(cx)}" y="{_n(cy + 24)}">'

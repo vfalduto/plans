@@ -64,6 +64,7 @@ class Valeur:
     note: str = ""
     lien: str = ""
     rendue: bool = True  # False : les rendus ne montrent pas cette valeur
+    grain: str = ""  # nuancier à filtre : veinage posé sur la teinte dans les rendus (essence : chene, noyer)
 
 
 TYPES_OPTION = ("nuancier", "choix")
@@ -102,6 +103,9 @@ class Option:
                 if not COULEUR.fullmatch(v.couleur):
                     raise ValueError(f"option « {self.id} » : couleur « {v.couleur} » de la valeur « {v.code} »"
                                      " hors du format #rrggbb")
+                if v.grain and (not self.filtre or not CODE_CHOIX.fullmatch(v.grain)):
+                    raise ValueError(f"option « {self.id} » : veinage « {v.grain} » de la valeur « {v.code} » sans"
+                                     f" filtre ou hors du motif {CODE_CHOIX.pattern}")
             return
         if not ID_CHOIX.fullmatch(self.id):
             raise ValueError(f"option « {self.id} » : identifiant hors du motif {ID_CHOIX.pattern}")

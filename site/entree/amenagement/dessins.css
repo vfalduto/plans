@@ -11,9 +11,10 @@
 .d-entree .app{stroke:var(--ink);stroke-width:.8;fill:none}
 .d-entree .cab{fill:var(--cab);stroke:var(--ink);stroke-width:.7}
 .d-entree .tall{fill:var(--pax,var(--tall));stroke:var(--ink);stroke-width:.8}
-.d-entree .fac{fill:var(--wood);fill-opacity:.35;stroke:var(--ink);stroke-width:.5}
+.d-entree .fac{fill:var(--bois,var(--wood));fill-opacity:.35;stroke:var(--ink);stroke-width:.5}
 .d-entree .facp{fill:var(--panel);stroke:var(--ink);stroke-width:.6}
-.d-entree .tbl{fill:var(--wood);fill-opacity:.6;stroke:var(--ink);stroke-width:.6}
+.d-entree .facpx{fill:var(--pax,var(--panel));stroke:var(--ink);stroke-width:.6}
+.d-entree .tbl{fill:var(--bois,var(--wood));fill-opacity:.6;stroke:var(--ink);stroke-width:.6}
 .d-entree .tech{fill:var(--tech);stroke:var(--ink);stroke-width:.7;stroke-dasharray:3 2}
 .d-entree .dark{fill:var(--ink)}
 .d-entree .mirror{fill:var(--glass);stroke:var(--ink);stroke-width:.6}

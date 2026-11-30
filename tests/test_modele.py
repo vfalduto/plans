@@ -160,3 +160,11 @@ def test_verifier_deux_jetons_d_une_option():
     vues["coupes"] = Vue("coupes", [], fiche="<p data-si='siege:chil siege:chil'>x</p>")
     with pytest.raises(ValueError, match="siege:chil siege:chil"):
         verifier(doc, vues)
+
+
+def test_veinage_exige_un_filtre():
+    with pytest.raises(ValueError, match="veinage"):
+        Option("bois", "Bois", ("meubles",), "nuancier", "a", (Valeur("a", "A", "#112233", grain="chene"),), "")
+    with pytest.raises(ValueError, match="veinage"):
+        Option("bois", "Bois", ("meubles",), "nuancier", "a", (Valeur("a", "A", "#112233", grain="Chêne"),), "", filtre=True)
+    Option("bois", "Bois", ("meubles",), "nuancier", "a", (Valeur("a", "A", "#112233", grain="chene"),), "", filtre=True)

@@ -10,9 +10,9 @@ def test_piece():
 
 
 def test_versions():
-    assert document.VERSION == "V4.18"
-    assert victor.VERSION == "V2.0"
-    assert victor.CHANGEMENTS[0][0] == "V2.0"
+    assert document.VERSION == "V4.23"
+    assert victor.VERSION == "V2.2"
+    assert victor.CHANGEMENTS[0][0] == "V2.2"
 
 
 def test_cameras_communes():
@@ -45,7 +45,7 @@ from tests.outils import sans_version, RACINE, balises  # noqa: E402
 FIXTURES = RACINE / "tests" / "fixtures" / "entree"
 DESSINS = {
     "principale": (document, dessin_principale, ("plan", "coupe_a", "coupe_b", "coupe_c", "coupe_d")),
-    "victor": (victor, dessin_victor, ("plan", "coupe_a", "coupe_b", "coupe_c", "coupe_d")),
+    "pax-couloir": (victor, dessin_victor, ("plan", "coupe_a", "coupe_b", "coupe_c", "coupe_d")),
 }
 
 
@@ -77,7 +77,7 @@ def test_dessins_sans_point_median(variante):
 
 def test_coupes():
     assert [e.k for e in vues.vues("principale")["coupes"].elements] == ["A", "B", "C", "D"]
-    assert [e.k for e in vues.vues("victor")["coupes"].elements] == ["A", "B", "C", "D"]
+    assert [e.k for e in vues.vues("pax-couloir")["coupes"].elements] == ["A", "B", "C", "D"]
     premier = vues.vues("principale")["coupes"].elements[0]
     assert premier.nom == "A mur nord"
     assert premier.titre == "Coupe A-A : mur nord"
@@ -99,7 +99,7 @@ def test_plan_zones():
     for z in balises(e.scene, "rect", classe="zone"):
         assert {"data-meuble", "tabindex", "role", "aria-label"} <= set(z)
     assert [z["data-meuble"] for z in balises(e.scene, "rect", classe="zone")] == [m["data-meuble"] for m in modeles]
-    assert len(balises(_plan("victor")[1].scene, "rect", classe="zone")) == 4
+    assert len(balises(_plan("pax-couloir")[1].scene, "rect", classe="zone")) == 4
     assert v.outils == ("zoom", "mesure")
 
 
@@ -126,7 +126,7 @@ def _zones_lues(variante):
 ZONES_ATTENDUES = {
     "principale": [((92, 0, 187, 38), "95 × 38, h 45 cm"), ((85, 170, 110, 291), "121 × 25, h 123 cm"),
                    ((110, 170, 185, 208), "75 × 35, h 244 cm")],
-    "victor": [((73, 171, 194, 208), "121 × 37, h 53 cm"), ((73, 208, 110, 283), "75 × 35, h 244 cm"),
+    "pax-couloir": [((73, 171, 194, 208), "121 × 37, h 53 cm"), ((73, 208, 110, 283), "75 × 35, h 244 cm"),
                ((95, 0, 185, 30), "90 × 30, h 80 cm"), ((0, 215, 9, 350), "mur ouest de l'entrée")],
 }
 
@@ -153,7 +153,7 @@ def test_zone_confrontee_a_son_meuble(variante):
 
 
 @pytest.mark.parametrize("variante,meuble,bord", [("principale", "BANC", "x1"), ("principale", "PENDERIE", "x1"),
-                                                  ("victor", "CONSOLE", "x1"), ("victor", "CHAUSSURES", "z1")])
+                                                  ("pax-couloir", "CONSOLE", "x1"), ("pax-couloir", "CHAUSSURES", "z1")])
 def test_zone_suit_son_meuble(monkeypatch, variante, meuble, bord):
     # un meuble retouché : sa zone et les cotes de sa fiche suivent, sans rien recopier
     M = DESSINS[variante][0]
@@ -197,11 +197,11 @@ def test_coupes_fiche_position():
     assert "Position" in v.fiche
     traits = balises(v.fiche, "line", classe="sec")
     assert [t["data-k"] for t in traits] == ["A", "B", "C", "D"]
-    assert [t["data-k"] for t in balises(vues.vues("victor")["coupes"].fiche, "line", classe="sec")] == ["A", "B", "C", "D"]
+    assert [t["data-k"] for t in balises(vues.vues("pax-couloir")["coupes"].fiche, "line", classe="sec")] == ["A", "B", "C", "D"]
 
 
 def test_vues_de_lecture_et_dessinees():
-    for variante in ("principale", "victor"):
+    for variante in ("principale", "pax-couloir"):
         v = vues.vues(variante)
         assert list(v) == list(modele.VUES["amenagement"])
         for cle in ("iso", "camera", "explication"):
@@ -211,16 +211,21 @@ def test_vues_de_lecture_et_dessinees():
 def test_document():
     d = document.DOCUMENT
     assert (d.piece, d.id, d.nom, d.type) == ("entree", "amenagement", "Aménagement", "amenagement")
-    assert [x.id for x in d.variantes] == ["principale", "victor"]
-    assert d.variantes[0].version == "V4.18" and d.variantes[1].version == "V2.0"
-    teinte, pax, plinthe, murs, coussin = d.options
+    assert [x.id for x in d.variantes] == ["principale", "pax-couloir"]
+    assert d.variantes[0].version == "V4.23" and d.variantes[1].version == "V2.2"
+    teinte, pax, bois, plinthe, murs, coussin = d.options
+    # V4.19 : essence du bois des meubles, et bois au choix pour la PAX (groupe « Bois » à la fin des laques)
+    assert (bois.id, bois.css, bois.filtre, bois.defaut) == ("bois", "--bois", True, "bois_chene_miel")
+    assert [(x.nom, x.grain) for x in bois.valeurs] == [("Chêne", "chene"), ("Chêne miel", "chene"), ("Noyer", "noyer")]
+    assert [x.code for x in pax.valeurs if x.groupe == "Bois"] == [x.code for x in bois.valeurs]
+    assert all(not x.grain for x in pax.valeurs if x.groupe != "Bois")
     assert (coussin.id, coussin.css, coussin.filtre, coussin.defaut) == ("coussin", "--coussin", True, victor.COUSSIN_DEFAUT)
     assert len(coussin.valeurs) == len(victor.COUSSIN_TEINTES)
     assert (plinthe.id, plinthe.css, plinthe.defaut) == ("plinthe", "--plinthe", document.PLINTHE_TEINTE)
     assert (murs.id, murs.css, murs.filtre, murs.defaut) == ("murs", "--mur", True, document.MUR_TEINTE)
     assert len(murs.valeurs) == 52
     assert (pax.id, pax.css, pax.filtre, pax.defaut) == ("pax", "--pax", True, document.PAX_TEINTE)
-    assert all(x.groupe != "Peinture murale seulement" for x in pax.valeurs) and len(pax.valeurs) == 40
+    assert all(x.groupe != "Peinture murale seulement" for x in pax.valeurs) and len(pax.valeurs) == 43
     assert (teinte.id, teinte.css, teinte.filtre, teinte.defaut) == ("teinte", "--india", True, plum.DEFAUT)
     assert len(teinte.valeurs) == 52
     india = next(x for x in teinte.valeurs if x.code == "color_india")
@@ -233,7 +238,7 @@ def test_document():
 
 
 def test_plan_role_group():
-    for variante, n in (("principale", 3), ("victor", 4)):
+    for variante, n in (("principale", 3), ("pax-couloir", 4)):
         _, e = _plan(variante)
         (svg,) = balises(e.scene, "svg")
         assert svg["role"] == "group" and svg["aria-label"]
@@ -247,7 +252,7 @@ RENDUS_SITE = RACINE / "site" / "entree" / "amenagement" / "rendus"
 
 
 def test_iso():
-    for variante in ("principale", "victor"):
+    for variante in ("principale", "pax-couloir"):
         v = vues.vues(variante)["iso"]
         assert [e.k for e in v.elements] == ["no", "ne", "so", "se"]
         actifs = {e.k: e.actif for e in v.elements}
@@ -277,7 +282,7 @@ def test_iso_alt_est_le_texte_des_rendus():
 
 
 def test_camera_communes():
-    for variante in ("principale", "victor"):
+    for variante in ("principale", "pax-couloir"):
         v = vues.vues(variante)["camera"]
         assert [e.k for e in v.elements] == ["banc", "couloir"]
         assert all(e.actif for e in v.elements)
@@ -301,22 +306,22 @@ def test_explication_complete():
     total = round(sum(q * p for _, _, q, p in document.IKEA))
     assert re.search(rf"Total.*?≈ {total},00 €", scene, re.S)
     (liste,) = re.findall(r'<ul class="liste">(.*?)</ul>', scene, re.S)
-    assert liste.count("<li>") == 15
+    assert liste.count("<li>") == 16   # V4.22 : portes de la PAX
     assert "Portes pour ce caisson" in scene
-    for variante in ("principale", "victor"):
+    for variante in ("principale", "pax-couloir"):
         texte = _explication(variante)
         assert 'type="checkbox"' not in texte
         for interdit in ("Copier la liste", "À venir", "Vues 3D", "·"):
             assert interdit not in texte
         assert "Repère : x vers l'est" in texte
     victor_total = sum(q * p for _, _, q, p in victor.IKEA)
-    assert re.search("Total.*?" + f"{victor_total:.2f}".replace(".", ",") + " €", _explication("victor"), re.S)
-    (liste,) = re.findall(r'<ul class="liste">(.*?)</ul>', _explication("victor"), re.S)
+    assert re.search("Total.*?" + f"{victor_total:.2f}".replace(".", ",") + " €", _explication("pax-couloir"), re.S)
+    (liste,) = re.findall(r'<ul class="liste">(.*?)</ul>', _explication("pax-couloir"), re.S)
     assert liste.count("<li>") == 9
 
 
 def test_alt_sans_texte_visible():
-    for variante, M in (("principale", document), ("victor", victor)):
+    for variante, M in (("principale", document), ("pax-couloir", victor)):
         v = vues.vues(variante)
         for cle in ("iso", "camera", "explication"):
             for e in v[cle].elements:
@@ -333,21 +338,21 @@ def test_explication_liens_et_differences():
     zones = [z["data-meuble"] for z in balises(vues.vues("principale")["plan"].elements[0].scene, "rect", classe="zone")]
     for k in re.findall(r'href="#plan\?k=(\d+)"', scene):
         assert k in zones
-    v = _explication("victor")
-    assert f"Différences avec la {victor.BASE}" in v and "Version Victor" in v
+    v = _explication("pax-couloir")
+    assert f"Différences avec la {victor.BASE}" in v and "Version PAX couloir" in v
 
 
 def test_liens_internes_connus():
-    """Aucun lien relatif ne vise une page que rien ne génère (principale.html) : seulement `./` ou victor.html."""
-    for variante in ("principale", "victor"):
+    """Aucun lien relatif ne vise une page que rien ne génère (principale.html) : seulement `./` ou pax-couloir.html."""
+    for variante in ("principale", "pax-couloir"):
         for cle, v in vues.vues(variante).items():
             for e in v.elements:
                 for a in balises(e.scene + e.fiche + v.fiche, "a"):
                     href = a.get("href", "")
                     if href.startswith("#") or href.startswith("rendus/"):
                         continue
-                    assert href in ("./", "victor.html"), (variante, cle, href)
-    assert 'href="./"' in _explication("victor")
+                    assert href in ("./", "pax-couloir.html"), (variante, cle, href)
+    assert 'href="./"' in _explication("pax-couloir")
 
 
 def _a_une_regle(classe, css):

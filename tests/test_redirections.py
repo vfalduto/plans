@@ -90,7 +90,7 @@ def test_redirections_de_l_entree():
     par_ancienne = {r.ancienne: r for r in charger_site().REDIRECTIONS}
     principale, victor = par_ancienne["entree-amenagement.html"], par_ancienne["entree-amenagement-victor.html"]
     assert (principale.ancienne, principale.cible) == ("entree-amenagement.html", "entree/amenagement/")
-    assert (victor.ancienne, victor.cible) == ("entree-amenagement-victor.html", "entree/amenagement/victor.html")
+    assert (victor.ancienne, victor.cible) == ("entree-amenagement-victor.html", "entree/amenagement/pax-couloir.html")
     explication = ("principe", "achats-ikea-penderie", "materiaux", "points-a-verifier")
     ancres = {"plan": "plan", "vues-3d": "iso", **dict.fromkeys(explication, "explication")}
     assert principale.ancres == ancres

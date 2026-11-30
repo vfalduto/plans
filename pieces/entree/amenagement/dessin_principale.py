@@ -144,11 +144,12 @@ def plan_svg(M, aria="Plan de l'entrée aménagée", zones=""):
     o.append(text(127, 345, "← 4 patères, sol libre dessous", "lblx muted", "start"))
     for y in M.PATERES:
         o.append(f'<circle class="hook" cx="108" cy="{y}" r="1.6"/>')
-    o.append(text(79, 218, "2 portes, 6 niveaux", "lblx muted", "end"))
-    o.append(text(79, 225, "angle : colonne technique", "lblx muted", "end"))
+    o.append(text(79, 218, "2 portes et tiroir, 5 niveaux", "lblx muted", "end"))
+    o.append(text(79, 225, "coffre de la prise fibre en bas", "lblx muted", "end"))
     mh = M.MEUBLE_HAUT    # même emprise que le meuble à chaussures : seulement nommé
     o.append(text(79, 240, "meuble haut au-dessus,", "lblx muted", "end"))
     o.append(text(79, 247, f'{mh["z0"]} → {mh["z1"]} + fileur, 2 portes', "lblx muted", "end"))
+    o.append(text(79, 254, "et colonne technique", "lblx muted", "end"))
     o.append(text(127, c["yb"] - 6, f'← plinthe {c["socle"]} en retrait de {rt} (tireté)', "lblx muted", "start"))
     it = M.INTERPHONE
     o.append(rect(0, it["y0"], 3, it["y1"], "facp"))
@@ -199,7 +200,7 @@ def plan_svg(M, aria="Plan de l'entrée aménagée", zones=""):
 COUPE_CLS = {"mur": ("bgwall", "w"), "linteau": ("wallv", "w"), "porte": ("porte", "portec"), "tableau": ("tech", "tech"),
              "banc": ("cab", "cabc"), "angle": ("cab", "cabc"), "caisson": ("cab", "cabc"), "plateau": ("tbl", "tbl"),
              "tall": ("tall", "tallc"), "socle": ("plv", "plc"), "miroir": ("mirror", "mirror"),
-             "applique": ("lamp", "lamp"), "patere": ("tbl", "tbl"), "facade": ("fac", "fac"), "facade_p": ("facp", "facp"),
+             "applique": ("lamp", "lamp"), "patere": ("tbl", "tbl"), "facade": ("fac", "fac"), "facade_p": ("facpx", "facpx"),
              "india": ("india", "india"),
              "india_plafond": ("india", "india"), "india_l": ("india", "india"), "interphone": ("facp", "facp"), "cadre_mur": ("dark", "dark"),
              "coussin": ("coussin", "coussin")}
@@ -279,16 +280,18 @@ def coupe_b(M, aria=None):
              cote_h(c["ya"], c["yb"], 12, f'2 portes {c["yb"] - c["ya"]}'),
              *[f'<line class="inner" x1="{c["ya"] + 2}" y1="{-z}" x2="{c["yb"] - 2}" y2="{-z}"/>' for z in c["tablettes"]],
              text((c["ya"] + c["yb"]) / 2, -c["tablettes"][-1] - 3, "tablettes, chaussures en long", "lblx muted"),
-             text((an["y0"] + an["y1"]) / 2, -c["z1"] + 10, "colonne", "lblx muted"),
-             text((an["y0"] + an["y1"]) / 2, -c["z1"] + 16, "technique", "lblx muted"),
-             text((an["y0"] + an["y1"]) / 2, -c["z1"] + 22, "(box)", "lblx muted"),
+             text((c["ya"] + c["yb"]) / 2, -(c["tiroir"][0] + c["tiroir"][1]) / 2 + 3, "tiroir", "lblx muted"),
+             text(sum(M.MEUBLE_HAUT["tech"]) / 2, -M.MEUBLE_HAUT["z1"] + 10, "colonne", "lblx muted"),
+             text(sum(M.MEUBLE_HAUT["tech"]) / 2, -M.MEUBLE_HAUT["z1"] + 16, "technique", "lblx muted"),
+             text(sum(M.MEUBLE_HAUT["tech"]) / 2, -M.MEUBLE_HAUT["z1"] + 22, "(box)", "lblx muted"),
+             rect(c["coffre"]["y0"], -c["coffre"]["z1"], c["coffre"]["y1"], -c["coffre"]["z0"], "tech"),
              cote_h(c["y0"], c["y1"], 22, f'meuble {c["y1"] - c["y0"]}'),
              text((M.PATERES[0] + M.PATERES[-1]) / 2, -M.PATERE["z"] - 6, f'4 patères en bois h {M.PATERE["z"]}', "lblx muted"),
              text(M.APPLIQUE["y"] + 10, -M.APPLIQUE["z"] + 2, "applique", "lblx muted", "start"),
              text((c["y0"] + c["y1"]) / 2, -c["z1"] - 6, f'plateau vide-poche h {c["z1"] + c["plateau"]}', "lblx muted"),
              text((c["y0"] + c["y1"]) / 2, -M.MEUBLE_HAUT["z0"] + 6, "2 portes de placard", "lblx muted"),
              rect(pf["y0"], -pf["z1"], pf["y1"], -pf["z0"], "tech"),
-             text(pf["y1"] + 3, -pf["z1"] - 2, f'prise fibre h {pf["axe"]}, derrière → colonne technique', "lblx", "start"),
+             text(pf["y1"] + 3, -pf["z1"] - 2, f'prise fibre h {pf["axe"]}, dans son coffre', "lblx", "start"),
              text(c["yb"] + 3, -2, f'plinthe {c["socle"]}, retrait {c["retrait"]}', "lblx muted", "start")]
         return r
 
@@ -351,9 +354,10 @@ svg text{font-family:Archivo,system-ui,sans-serif;fill:var(--ink)}
 .cabc{fill:var(--tall);stroke:var(--ink);stroke-width:1.2}
 .tall{fill:var(--pax,var(--tall));stroke:var(--ink);stroke-width:.8}
 .tallc{fill:var(--pax,var(--tall));stroke:var(--ink);stroke-width:1.4}
-.fac{fill:var(--wood);fill-opacity:.35;stroke:var(--ink);stroke-width:.5}
+.fac{fill:var(--bois,var(--wood));fill-opacity:.35;stroke:var(--ink);stroke-width:.5}
 .facp{fill:var(--panel);stroke:var(--ink);stroke-width:.6}
-.tbl{fill:var(--wood);fill-opacity:.6;stroke:var(--ink);stroke-width:.6}
+.facpx{fill:var(--pax,var(--panel));stroke:var(--ink);stroke-width:.6}
+.tbl{fill:var(--bois,var(--wood));fill-opacity:.6;stroke:var(--ink);stroke-width:.6}
 .tech{fill:var(--tech);stroke:var(--ink);stroke-width:.7;stroke-dasharray:3 2}
 .dark{fill:var(--ink)}
 .mirror{fill:var(--glass);stroke:var(--ink);stroke-width:.6}
@@ -426,9 +430,9 @@ def legendes(M):
               f"du trumeau, de {M.TABLEAU['z0']} à {M.TABLEAU['z1']} : position et taille à relever. À droite, le linteau "
               f"du passage vers le salon."),
         "B": (f"Coupe à x {COUPE_B}, regard vers l'est : le nord est à gauche. Le banc au fond à gauche, puis le flanc de "
-              f"la penderie, la colonne technique de l'angle arrondi (box), le meuble à chaussures (un module de "
-              f"{c['yb'] - c['ya']} à deux portes, tablettes en tireté, sur une plinthe de {c['socle']}), sous un plateau "
-              f"vide-poche à {c['z1'] + c['plateau']} ; la prise fibre, derrière le bas du module, câble vers la colonne. Puis le sol libre sous "
+              f"la penderie, l'angle arrondi plein, le meuble à chaussures (un module de "
+              f"{c['yb'] - c['ya']} à deux portes sous un tiroir, tablettes en tireté, sur une plinthe de {c['socle']}), sous un plateau "
+              f"vide-poche à {c['z1'] + c['plateau']} ; la prise fibre dans son coffre, au bas du module côté nord. Puis le sol libre sous "
               f"les quatre patères en bois et leur applique. Au-dessus du meuble, de {M.MEUBLE_HAUT['z0']} à {M.MEUBLE_HAUT['z1']} puis un fileur jusqu'au plafond, le meuble "
               f"haut de même forme, à deux portes de placard. En jaune, la peinture India de l'entrée. Coupées : la porte coulissante de la cuisine à gauche, la "
               f"porte d'entrée à droite."),
@@ -457,21 +461,24 @@ def principes(M):
          "assoit pour se chausser, face au meuble à chaussures."),
         ("② Meuble à chaussures dans la branche d'entrée",
          f'Le long de la cloison de la salle de bain, {lc} cm de long angle compris et {pc} de profondeur seulement '
-         f'pour garder {c["x0"]} cm de passage. Un module de {c["yb"] - c["ya"]} fermé par deux portes battantes, avec '
+         f'pour garder {c["x0"]} cm de passage. Un module de {c["yb"] - c["ya"]} fermé par deux portes battantes sous un tiroir '
+         f'de toute la largeur ({c["tiroir"][1] - c["tiroir"][0]} de haut : clés, gants, masques), avec '
          f'{len(c["tablettes"])} tablettes réglables : les chaussures y sont posées en long, la paire côte à côte dans '
-         f'les 22 de profondeur, 2 à 3 paires par niveau et les bottines en bas (environ {M.PAIRES_MEUBLE} paires ; des '
-         'abattants n\'en prendraient qu\'une rangée à cette profondeur), {c["z1"]} de haut, plateau vide-poche à {c["z1"] + c["plateau"]} pour les clés, sur une '
+         f'les 22 de profondeur, 3 à 4 paires par niveau et les bottines en bas (environ {M.PAIRES_MEUBLE} paires ; des '
+         f'abattants n\'en prendraient qu\'une rangée à cette profondeur), {c["z1"]} de haut, plateau vide-poche à {c["z1"] + c["plateau"]} pour les clés, sur une '
          f'plinthe de {c["socle"]} en retrait de {c["retrait"]} peinte comme le mur : le meuble flotte. L\'angle arrondi, '
-         'au nord, est une colonne technique fermée (porte de 26 à poussoir) pour les box ; au sud, le meuble s\'arrête net pour laisser la porte d\'entrée s\'ouvrir : '
+         'au nord, est plein ; portes et tiroir partent juste après lui. Au sud, le meuble s\'arrête net pour laisser la porte d\'entrée s\'ouvrir : '
          f'à 90°, sa béquille passe à {M.OUVERTURE["jeu_meuble"]:.0f} cm du bout du meuble, et la porte va jusqu\'à '
          f'{M.OUVERTURE["max"]:.0f}°, où {M.OUVERTURE["cause"]} (butoir de sol à {M.OUVERTURE["butoir"]}°). Au-dessus, '
          f'de {M.MEUBLE_HAUT["z0"]} ({M.MEUBLE_HAUT["z0"] - c["z1"] - c["plateau"]} au-dessus du plateau) à {M.MEUBLE_HAUT["z1"]}, '
          'aligné sur le caisson de la PAX et surmonté d\'un fileur jusqu\'au plafond comme elle, un '
-         'meuble haut de la même forme, angle plein compris, fermé par deux portes de placard battantes (bonnets, gants, '
-         f'sacs). La prise fibre ({M.PRISE_FIBRE["axe"]} du sol, sur la cloison) est derrière '
-         'le bas du module, côté nord : un passe-câble dans la joue mène la fibre à la colonne technique de l\'angle, '
-         'où vont la box internet et, à terme, les box domotique (aération par la plinthe en retrait et sous le '
-         'plateau ; prévoir une prise de courant dans la colonne). '
+         'meuble haut de la même forme, fermé par deux portes de placard battantes (bonnets, gants, sacs) ; après '
+         f'son arrondi plein, une colonne technique de {M.MEUBLE_HAUT["tech"][1] - M.MEUBLE_HAUT["tech"][0]} '
+         '(porte à poussoir) pour la box internet et, à terme, les box domotique (prévoir une prise de courant et '
+         f'des fentes d\'aération). La prise fibre ({M.PRISE_FIBRE["axe"]} du sol, sur la cloison) est au bas du '
+         'module, côté nord, dans un coffre fermé sous la première tablette : les chaussures ne la heurtent pas. '
+         'Emplacement de la box à décider (coffre, plateau ou colonne du haut) ; pour la colonne du haut, le câble '
+         'peut monter à travers la PAX, voisine de la colonne. '
          f'Côté porte, le sol reste libre sous {len(M.PATERES)} patères en bois (chevilles de chêne Ø '
          f'{virg(M.PATERE["d"])}, à {M.PATERE["z"]}) et leur applique : 110 de passage pour entrer avec un sac.'),
         ("③ Penderie PAX et angle arrondi",

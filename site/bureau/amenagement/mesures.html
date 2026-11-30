@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chambre-bureau, mesures</title>
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;margin:6px 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:26px;height:14px;flex:none}
+.tkm{stroke:var(--muted)}
+.room{fill:var(--line);fill-opacity:.18}
+.roomt{fill:var(--muted);font-size:9px;font-weight:600}
+.w{fill:var(--ink)}
+.appf{fill:var(--panel);stroke:var(--ink);stroke-width:.8}
+.baie{fill:var(--panel)}
+.win{fill:var(--glass);stroke:var(--ink);stroke-width:.7}
+.wleaf{stroke:var(--ink);stroke-width:1.2}
+.doorzone{fill:var(--tri);fill-opacity:.06;stroke:none}
+.doorarc{fill:none;stroke:var(--ink);stroke-width:.8}
+.doorleaf{stroke:var(--ink);stroke-width:3}
+.dim{stroke:var(--muted);stroke-width:.6;fill:none}
+.dimt{fill:var(--muted);font-size:8px}
+.lbl{font-size:9px;font-weight:600}
+.lbls{font-size:7px}
+.lblx{font-size:6px}
+.muted{fill:var(--muted)}
+.sec{stroke:var(--tri);stroke-opacity:.35;stroke-width:.9;stroke-dasharray:10 3 2 3;fill:none}
+
+:root{--paper:#EEF0EC;--panel:#FFFFFF;--ink:#1D2A33;--muted:#5E6B73;--line:#CCD3CE;--tri:#C8412C;--flow:#2E8B57;
+--mark:#2F5FB5}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 "Fira Sans",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:16px}
+a{color:var(--ink)}
+h1{font-size:26px;margin:8px 0 4px}
+h2{font-size:20px;margin:18px 0 6px}
+.chapo{max-width:780px}
+.alerte{border-left:4px solid var(--tri);background:var(--panel);padding:8px 12px;max-width:780px}
+.deux{display:grid;grid-template-columns:minmax(320px,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.deux{grid-template-columns:1fr}}
+.carte{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.carte svg{width:100%;height:auto;display:block}
+.plan-carte{position:sticky;top:8px}
+.pastille circle{fill:var(--mark)}
+.pastille text{fill:#fff;font:700 9px "Fira Sans",sans-serif;text-anchor:middle;dominant-baseline:central}
+.pastille{cursor:pointer}
+.pastille.vue circle{fill:var(--tri)}
+.mes{stroke:var(--mark);stroke-width:.8}
+.diag{stroke:var(--mark);stroke-width:.7;stroke-dasharray:4 3}
+.actif .mes,.actif.diag{stroke:var(--tri);stroke-width:1.6}
+table{border-collapse:collapse;background:var(--panel);font-size:14.5px;width:100%}
+th,td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:middle}
+th{background:var(--paper)}
+td.l{font-weight:700;color:var(--mark);text-align:center;width:28px}
+td.n{text-align:right;white-space:nowrap}
+tr.change td{background:#FFF6E0}
+tr.actif td{outline:2px solid var(--tri);outline-offset:-2px}
+input{font:inherit;width:86px;padding:3px 6px;border:1px solid var(--line);border-radius:4px;text-align:right}
+input.note{width:100%;min-width:80px;box-sizing:border-box;text-align:left}
+.ok{color:var(--flow);font-weight:600}.ko{color:var(--tri);font-weight:600}
+textarea{width:100%;min-height:150px;font:13px/1.4 ui-monospace,monospace;box-sizing:border-box}
+button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:#fff;
+cursor:pointer}
+button.second{background:var(--panel);color:var(--ink)}
+.tableau{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← Chambre-bureau, plan</a></p>
+<h1>Chambre-bureau : relevé des mesures</h1>
+<p class="chapo">Chaque mesure porte une lettre sur le plan. La colonne « Plan » donne la valeur lue sur le plan du
+logement ; saisissez à côté la mesure prise sur place (en cm, virgule acceptée), ou laissez vide si elle est juste.
+Cliquez une pastille pour aller à sa ligne. Le texte en bas se remplit tout seul : copiez-le et collez-le dans la
+conversation pour que les cotes soient reportées.</p>
+<p class="alerte"><b>Pourquoi re-mesurer :</b> le DPE annonce 9,20 m², le plan en
+donne 9,31. Mesurez au ras du sol, plinthe comprise, et les diagonales M et N d'angle
+à angle : elles disent si la pièce est d'équerre.</p>
+<div class="deux">
+<div class="carte plan-carte"><svg class="plan" viewBox="-130 -80 460 520" role="group" aria-label="Plan des mesures lettrées"><defs><marker id="tk-plan" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tkm" d="M2 8 L8 2" stroke-width="1.4"/></marker></defs><rect class="room" x="235.4" y="-10" width="100" height="413"/><text class="roomt" x="311.4" y="300" text-anchor="middle">Couloir</text><rect class="room" x="-30" y="-70" width="265.4" height="60"/><text class="roomt" x="110" y="-40" text-anchor="middle">Cuisine</text><polygon class="w" points="-30,-10 235.4,-10 235.4,403 -48,403 -48,344 -90,344 -90,172 -30,172"/><polygon class="appf" points="0,0 225.4,0 225.4,378 -18,378 -18,314 -60,314 -60,202 0,202"/><rect class="baie" x="225.4" y="85" width="10" height="73"/><path class="doorzone" d="M225.4 158 L152.4 158 A73 73 0 0 1 225.4 85 Z"/><path class="doorarc" d="M152.4 158 A73 73 0 0 1 225.4 85"/><line class="doorleaf" x1="225.4" y1="158" x2="152.4" y2="158"/><text class="lblx muted" x="247.4" y="121.5" text-anchor="middle" transform="rotate(-90 247.4 121.5)">porte 73</text><rect class="win" x="-30" y="25" width="30" height="124"/><line class="wleaf" x1="-15" y1="25" x2="-15" y2="149"/><text class="lblx muted" x="-38" y="87" text-anchor="middle" transform="rotate(-90 -38 87)">fenêtre 124</text><text class="lbl" x="117.7" y="186" text-anchor="middle">Chambre-bureau</text><g data-m="A"><path class="dim mes" d="M0 -22 L225.4 -22" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-A" class="dimt" x="112.7" y="-24.5" text-anchor="middle">225,4</text></g><g data-m="B"><path class="dim mes" d="M267.4 0 L267.4 85" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-B" class="dimt" x="264.9" y="42.5" text-anchor="middle" transform="rotate(-90 264.9 42.5)">85</text></g><g data-m="C"><path class="dim mes" d="M267.4 85 L267.4 158" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-C" class="dimt" x="264.9" y="121.5" text-anchor="middle" transform="rotate(-90 264.9 121.5)">73</text></g><g data-m="D"><path class="dim mes" d="M267.4 158 L267.4 378" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-D" class="dimt" x="264.9" y="268" text-anchor="middle" transform="rotate(-90 264.9 268)">220</text></g><g data-m="E"><path class="dim mes" d="M-18 415 L225.4 415" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-E" class="dimt" x="103.7" y="412.5" text-anchor="middle">243,4</text></g><g data-m="F"><path class="dim mes" d="M-8 314 L-8 378" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-F" class="dimt" x="-10.5" y="346" text-anchor="middle" transform="rotate(-90 -10.5 346)">64</text></g><g data-m="G"><path class="dim mes" d="M-60 304 L-18 304" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-G" class="dimt" x="-39" y="301.5" text-anchor="middle">42</text></g><g data-m="H"><path class="dim mes" d="M-50 202 L-50 314" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-H" class="dimt" x="-52.5" y="258" text-anchor="middle" transform="rotate(-90 -52.5 258)">112</text></g><g data-m="I"><path class="dim mes" d="M-60 214 L0 214" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-I" class="dimt" x="-30" y="211.5" text-anchor="middle">60</text></g><g data-m="J"><path class="dim mes" d="M-50 149 L-50 202" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-J" class="dimt" x="-52.5" y="175.5" text-anchor="middle" transform="rotate(-90 -52.5 175.5)">53</text></g><g data-m="K"><path class="dim mes" d="M-50 25 L-50 149" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-K" class="dimt" x="-52.5" y="87" text-anchor="middle" transform="rotate(-90 -52.5 87)">124</text></g><g data-m="L"><path class="dim mes" d="M-50 0 L-50 25" marker-start="url(#tk-plan)" marker-end="url(#tk-plan)"/><text id="v-L" class="dimt" x="-52.5" y="12.5" text-anchor="middle" transform="rotate(-90 -52.5 12.5)">25</text></g><line class="diag" data-m="M" x1="0" y1="0" x2="225.4" y2="378"/><text id="v-M" class="dimt" x="132.7" y="163" text-anchor="middle">440,1</text><g class="pastille" data-m="M" role="button" aria-label="Mesure M"><circle cx="132.7" cy="149" r="6.5"/><text x="132.7" y="149">M</text></g><line class="diag" data-m="N" x1="225.4" y1="0" x2="-18" y2="378"/><text id="v-N" class="dimt" x="123.7" y="253" text-anchor="middle">449,6</text><g class="pastille" data-m="N" role="button" aria-label="Mesure N"><circle cx="123.7" cy="239" r="6.5"/><text x="123.7" y="239">N</text></g><g class="pastille" data-m="A" role="button" aria-label="Mesure A"><circle cx="136.7" cy="-25" r="6.5"/><text x="136.7" y="-25">A</text></g><g class="pastille" data-m="B" role="button" aria-label="Mesure B"><circle cx="279.4" cy="42.5" r="6.5"/><text x="279.4" y="42.5">B</text></g><g class="pastille" data-m="C" role="button" aria-label="Mesure C"><circle cx="279.4" cy="121.5" r="6.5"/><text x="279.4" y="121.5">C</text></g><g class="pastille" data-m="D" role="button" aria-label="Mesure D"><circle cx="279.4" cy="268" r="6.5"/><text x="279.4" y="268">D</text></g><g class="pastille" data-m="E" role="button" aria-label="Mesure E"><circle cx="129.7" cy="412.5" r="6.5"/><text x="129.7" y="412.5">E</text></g><g class="pastille" data-m="F" role="button" aria-label="Mesure F"><circle cx="8" cy="346" r="6.5"/><text x="8" y="346">F</text></g><g class="pastille" data-m="G" role="button" aria-label="Mesure G"><circle cx="-39" cy="292" r="6.5"/><text x="-39" y="292">G</text></g><g class="pastille" data-m="H" role="button" aria-label="Mesure H"><circle cx="-34" cy="258" r="6.5"/><text x="-34" y="258">H</text></g><g class="pastille" data-m="I" role="button" aria-label="Mesure I"><circle cx="-30" cy="228" r="6.5"/><text x="-30" y="228">I</text></g><g class="pastille" data-m="J" role="button" aria-label="Mesure J"><circle cx="-40" cy="175.5" r="6.5"/><text x="-40" y="175.5">J</text></g><g class="pastille" data-m="K" role="button" aria-label="Mesure K"><circle cx="-40" cy="57" r="6.5"/><text x="-40" y="57">K</text></g><g class="pastille" data-m="L" role="button" aria-label="Mesure L"><circle cx="-68" cy="12.5" r="6.5"/><text x="-68" y="12.5">L</text></g></svg></div>
+<div>
+<div class="tableau"><table>
+<tr><th></th><th>Mesure</th><th>Plan</th><th>Relevée (cm)</th><th>Note (texte)</th></tr>
+<tr data-k="A" data-nom="Mur nord (cuisine), d&#x27;un angle à l&#x27;autre"><td class="l">A</td><td>Mur nord (cuisine), d&#x27;un angle à l&#x27;autre</td><td class="n">225,4</td><td><input data-k="A" inputmode="decimal" aria-label="Mesure A relevée" placeholder="cm"></td><td><input class="note" aria-label="Note A"></td></tr><tr data-k="B" data-nom="Mur est, angle nord → porte"><td class="l">B</td><td>Mur est, angle nord → porte</td><td class="n">85</td><td><input data-k="B" inputmode="decimal" aria-label="Mesure B relevée" placeholder="cm"></td><td><input class="note" aria-label="Note B"></td></tr><tr data-k="C" data-nom="Porte, passage (tableau à tableau)"><td class="l">C</td><td>Porte, passage (tableau à tableau)</td><td class="n">73</td><td><input data-k="C" inputmode="decimal" aria-label="Mesure C relevée" placeholder="cm"></td><td><input class="note" aria-label="Note C"></td></tr><tr data-k="D" data-nom="Mur est, porte → angle sud"><td class="l">D</td><td>Mur est, porte → angle sud</td><td class="n">220</td><td><input data-k="D" inputmode="decimal" aria-label="Mesure D relevée" placeholder="cm"></td><td><input class="note" aria-label="Note D"></td></tr><tr data-k="E" data-nom="Mur sud, d&#x27;un angle à l&#x27;autre"><td class="l">E</td><td>Mur sud, d&#x27;un angle à l&#x27;autre</td><td class="n">243,4</td><td><input data-k="E" inputmode="decimal" aria-label="Mesure E relevée" placeholder="cm"></td><td><input class="note" aria-label="Note E"></td></tr><tr data-k="F" data-nom="Décroché, retour sud (angle sud → ressaut)"><td class="l">F</td><td>Décroché, retour sud (angle sud → ressaut)</td><td class="n">64</td><td><input data-k="F" inputmode="decimal" aria-label="Mesure F relevée" placeholder="cm"></td><td><input class="note" aria-label="Note F"></td></tr><tr data-k="G" data-nom="Décroché, ressaut (largeur de la marche)"><td class="l">G</td><td>Décroché, ressaut (largeur de la marche)</td><td class="n">42</td><td><input data-k="G" inputmode="decimal" aria-label="Mesure G relevée" placeholder="cm"></td><td><input class="note" aria-label="Note G"></td></tr><tr data-k="H" data-nom="Décroché, fond (mur de façade)"><td class="l">H</td><td>Décroché, fond (mur de façade)</td><td class="n">112</td><td><input data-k="H" inputmode="decimal" aria-label="Mesure H relevée" placeholder="cm"></td><td><input class="note" aria-label="Note H"></td></tr><tr data-k="I" data-nom="Décroché, profondeur (retour nord)"><td class="l">I</td><td>Décroché, profondeur (retour nord)</td><td class="n">60</td><td><input data-k="I" inputmode="decimal" aria-label="Mesure I relevée" placeholder="cm"></td><td><input class="note" aria-label="Note I"></td></tr><tr data-k="J" data-nom="Mur ouest, fenêtre → décroché"><td class="l">J</td><td>Mur ouest, fenêtre → décroché</td><td class="n">53</td><td><input data-k="J" inputmode="decimal" aria-label="Mesure J relevée" placeholder="cm"></td><td><input class="note" aria-label="Note J"></td></tr><tr data-k="K" data-nom="Fenêtre, largeur du tableau"><td class="l">K</td><td>Fenêtre, largeur du tableau</td><td class="n">124</td><td><input data-k="K" inputmode="decimal" aria-label="Mesure K relevée" placeholder="cm"></td><td><input class="note" aria-label="Note K"></td></tr><tr data-k="L" data-nom="Mur ouest, angle nord → fenêtre"><td class="l">L</td><td>Mur ouest, angle nord → fenêtre</td><td class="n">25</td><td><input data-k="L" inputmode="decimal" aria-label="Mesure L relevée" placeholder="cm"></td><td><input class="note" aria-label="Note L"></td></tr><tr data-k="M" data-nom="Diagonale, angle nord-ouest → angle sud-est"><td class="l">M</td><td>Diagonale, angle nord-ouest → angle sud-est</td><td class="n">440,1</td><td><input data-k="M" inputmode="decimal" aria-label="Mesure M relevée" placeholder="cm"></td><td><input class="note" aria-label="Note M"></td></tr><tr data-k="N" data-nom="Diagonale, angle nord-est → angle sud-ouest"><td class="l">N</td><td>Diagonale, angle nord-est → angle sud-ouest</td><td class="n">449,6</td><td><input data-k="N" inputmode="decimal" aria-label="Mesure N relevée" placeholder="cm"></td><td><input class="note" aria-label="Note N"></td></tr><tr data-k="O" data-nom="Hauteur sous plafond"><td class="l">O</td><td>Hauteur sous plafond <span class="muted">(hors plan)</span></td><td class="n"><span class=muted>non relevée</span></td><td><input data-k="O" inputmode="decimal" aria-label="Mesure O relevée" placeholder="cm"></td><td><input class="note" aria-label="Note O"></td></tr><tr data-k="P" data-nom="Fenêtre, allège (sol → appui)"><td class="l">P</td><td>Fenêtre, allège (sol → appui) <span class="muted">(hors plan)</span></td><td class="n"><span class=muted>non relevée</span></td><td><input data-k="P" inputmode="decimal" aria-label="Mesure P relevée" placeholder="cm"></td><td><input class="note" aria-label="Note P"></td></tr><tr data-k="Q" data-nom="Fenêtre, hauteur du tableau"><td class="l">Q</td><td>Fenêtre, hauteur du tableau <span class="muted">(hors plan)</span></td><td class="n"><span class=muted>non relevée</span></td><td><input data-k="Q" inputmode="decimal" aria-label="Mesure Q relevée" placeholder="cm"></td><td><input class="note" aria-label="Note Q"></td></tr><tr data-k="R" data-nom="Porte, hauteur de passage"><td class="l">R</td><td>Porte, hauteur de passage <span class="muted">(hors plan)</span></td><td class="n"><span class=muted>non relevée</span></td><td><input data-k="R" inputmode="decimal" aria-label="Mesure R relevée" placeholder="cm"></td><td><input class="note" aria-label="Note R"></td></tr><tr data-k="S" data-nom="Mur ouest, épaisseur au tableau de la fenêtre"><td class="l">S</td><td>Mur ouest, épaisseur au tableau de la fenêtre <span class="muted">(hors plan)</span></td><td class="n">30</td><td><input data-k="S" inputmode="decimal" aria-label="Mesure S relevée" placeholder="cm"></td><td><input class="note" aria-label="Note S"></td></tr>
+</table></div>
+<h2>Contrôles</h2>
+<div class="tableau"><table>
+<tr><th></th><th>Mesuré</th><th>Attendu</th><th>Écart</th></tr>
+<tbody id="controles"></tbody>
+</table></div>
+<p class="muted">Écart en vert jusqu'à 1 cm (0,1 m² pour la surface). Les valeurs non saisies reprennent celles du
+plan.</p>
+</div>
+</div>
+<h2>À recopier</h2>
+<textarea id="sortie" readonly placeholder="Rien n'a changé pour l'instant."></textarea>
+<p><button id="copier">Copier</button> <button id="vider" class="second">Tout effacer</button>
+<span class="muted">Les saisies restent dans ce navigateur si vous fermez la page.</span></p>
+</main>
+<script type="application/json" id="donnees">{"A": 225.4, "B": 85, "C": 73, "D": 220, "E": 243.4, "F": 64, "G": 42, "H": 112, "I": 60, "J": 53, "K": 124, "L": 25, "M": 440.1, "N": 449.6, "O": null, "P": null, "Q": null, "R": null, "S": 30, "_dpe": 9.2}</script>
+<script>
+const M = JSON.parse(document.getElementById('donnees').textContent);
+const CLE = 'bureau-mesures';
+const lire = s => { if (s == null) return null; s = String(s).trim().replace(',', '.'); if (!s) return null;
+  const v = Number(s); return isFinite(v) ? v : null; };
+const ecrire = v => v == null ? '–' : (Math.round(v * 10) / 10).toString().replace('.', ',');
+const m2 = v => v.toFixed(2).replace('.', ',');
+let brouillon = {};
+try { brouillon = JSON.parse(localStorage.getItem(CLE) || '{}'); } catch (e) {}
+for (const [k, v] of Object.entries(brouillon)) {
+  const i = document.querySelector(`[data-k="${k}"]`); if (i) i.value = v;
+}
+const val = k => { const i = document.querySelector(`input[data-k="${k}"]`); const s = lire(i && i.value);
+  return s != null ? s : M[k]; };
+function maj() {
+  const etat = {};
+  document.querySelectorAll('input[data-k]').forEach(i => { if (i.value.trim()) etat[i.dataset.k] = i.value; });
+  try { localStorage.setItem(CLE, JSON.stringify(etat)); } catch (e) {}
+  const lignes = [];
+  document.querySelectorAll('tr[data-k]').forEach(tr => {
+    const k = tr.dataset.k, i = tr.querySelector('input[data-k]'), n = tr.querySelector('input.note');
+    const v = lire(i.value), note = n.value.trim();
+    const change = v != null && (M[k] == null || Math.abs(v - M[k]) > 0.05);
+    tr.classList.toggle('change', change || !!note);
+    const t = document.getElementById('v-' + k); if (t) t.textContent = ecrire(val(k));
+    if (change || note) lignes.push(`${k} (${tr.dataset.nom}) : ${ecrire(M[k])} → ${v != null ? ecrire(v) : ecrire(M[k])}`
+      + (note ? `  [${note}]` : ''));
+  });
+  const est = val('B') + val('C') + val('D'), ouest = val('L') + val('K') + val('J') + val('H') + val('F');
+  const sud = val('A') + val('I') - val('G');
+  const dM = Math.hypot(val('A'), est), dN = Math.hypot(val('E'), est);
+  const surf = (val('A') * est + val('I') * val('H') + (val('I') - val('G')) * val('F')) / 1e4;
+  const ctrl = [
+    ['Côté est (B + C + D) / côté ouest (L + K + J + H + F)', est, ouest],
+    ['Mur sud E / A + I − G', val('E'), sud],
+    ['Diagonale M / calculée (angles droits)', val('M'), dM],
+    ['Diagonale N / calculée (angles droits)', val('N'), dN],
+  ];
+  document.getElementById('controles').innerHTML = ctrl.map(([nom, a, b]) => {
+    const e = a - b, bon = Math.abs(e) <= 1;
+    return `<tr><th>${nom}</th><td class="n">${ecrire(a)}</td><td class="n">${ecrire(b)}</td>`
+      + `<td class="n ${bon ? 'ok' : 'ko'}">${e >= 0 ? '+' : ''}${ecrire(e)}</td></tr>`;
+  }).join('') + `<tr><th>Surface (angles droits) / DPE, en m²</th><td class="n">${m2(surf)}</td>`
+    + `<td class="n">${m2(M._dpe)}</td><td class="n ${Math.abs(surf - M._dpe) <= 0.1 ? 'ok' : 'ko'}">`
+    + `${surf - M._dpe >= 0 ? '+' : ''}${m2(surf - M._dpe)}</td></tr>`;
+  document.getElementById('sortie').value = lignes.length
+    ? `Chambre-bureau, mesures corrigées (cm) :\n` + lignes.join('\n')
+      + `\n\nContrôles : est ${ecrire(est)} / ouest ${ecrire(ouest)} ; sud ${ecrire(val('E'))} / A + I − G ${ecrire(sud)} ; `
+      + `surface ${m2(surf)} m² (DPE ${m2(M._dpe)})`
+    : '';
+}
+document.addEventListener('input', maj);
+function montrer(k) {
+  document.querySelectorAll('.actif').forEach(e => e.classList.remove('actif'));
+  document.querySelectorAll(`[data-m="${k}"], tr[data-k="${k}"]`).forEach(e => e.classList.add('actif'));
+}
+document.querySelectorAll('.pastille').forEach(p => p.addEventListener('click', () => {
+  montrer(p.dataset.m); const i = document.querySelector(`input[data-k="${p.dataset.m}"]`); i.focus(); i.select();
+}));
+document.querySelectorAll('input[data-k], input.note').forEach(i => i.addEventListener('focus', () =>
+  montrer(i.closest('tr').dataset.k)));
+document.getElementById('copier').addEventListener('click', async () => {
+  const t = document.getElementById('sortie'); t.select();
+  try { await navigator.clipboard.writeText(t.value); } catch (e) { document.execCommand('copy'); }
+  const b = document.getElementById('copier'); b.textContent = 'Copié'; setTimeout(() => b.textContent = 'Copier', 1500);
+});
+document.getElementById('vider').addEventListener('click', () => {
+  if (!confirm('Effacer toutes les mesures saisies ?')) return;
+  document.querySelectorAll('input').forEach(i => i.value = ''); maj();
+});
+maj();
+</script>
+</body>
+</html>
