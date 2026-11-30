@@ -1,4 +1,5 @@
-"""Vues du salon/aménagement (une seule variante, d'id vide) : Plan, Coupes, Iso, Caméra, Explication.
+"""Vues du salon/aménagement (une seule variante, d'id vide) : Plan, Coupes, Iso, Caméra, Explication, Projection
+(projection.py : le plus grand écran du mur sud pour chaque position du vidéoprojecteur, avec le faisceau).
 
 `vues(variante)` rend le dictionnaire des vues du type « aménagement ». Plan et coupes viennent de dessins.py ; le
 paragraphe sous le plan de l'ancienne page est devenu les fiches des meubles (zones.py), les cartes « Principe » de
@@ -12,7 +13,7 @@ from pathlib import Path
 from commun.blocs import Coupe, Lieu, points_iso, vue_camera, vue_coupes, vue_iso, vue_lecture, vue_plan, zones_svg
 from commun.modele import Vue
 from pieces.salon import piece
-from pieces.salon.amenagement import dessins, explication, options, textes, zones
+from pieces.salon.amenagement import dessins, explication, options, projection, textes, zones
 
 RENDUS_SITE = Path(__file__).resolve().parents[3] / "site" / "salon" / "amenagement" / "rendus"
 LIEU = Lieu(piece.SOL, piece.PORTES, "Position dans le salon")
@@ -56,4 +57,5 @@ def vues(variante: str) -> dict[str, Vue]:
         "iso": _vue_iso(variante),
         "camera": vue_camera(RENDUS_SITE, variante, LIEU, []),
         "explication": vue_lecture("explication", explication.explication()),
+        "projection": projection.vue(LIEU),
     }

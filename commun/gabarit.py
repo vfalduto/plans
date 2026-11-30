@@ -13,7 +13,7 @@ import posixpath
 from collections.abc import Sequence
 from html import escape
 
-from commun.modele import LECTURE, NOMS_VUES, VUES, Document, Option, Site, Variante, Vue
+from commun.modele import LECTURE, NOMS_VUES, VUES, Document, Option, Site, Variante, Vue, vues_du_document
 
 POLICES = ("https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700"
            "&family=Fira+Sans+Condensed:wght@500;600;700&display=swap")
@@ -32,6 +32,7 @@ ICONES = {
     "plans": '<path d="M4 20V4l16 16zM8 16.5v-4l4 4z"/>',
     "decoupe": '<path d="M4 5h16v14H4zM4 11h10M14 5v14M14 15h6"/>',
     "montage": '<path d="M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7"/>',
+    "projection": '<path d="M3 9h7v6H3zM10 11l11-6v14l-11-6"/><circle cx="6.5" cy="12" r="1.3"/>',
     "achats": '<path d="M3 5h3l2 11h10l2-8H7"/><circle cx="9.5" cy="19.5" r="1.2"/>'
               '<circle cx="17" cy="19.5" r="1.2"/>',
     "historique": '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
@@ -189,7 +190,7 @@ def _barre_document(piece, doc: Document, variante: Variante, vues: dict[str, Vu
               f'{icone("historique")}<span class="num">{_e(variante.version)}</span></a>')
 
     onglets = []
-    for i, k in enumerate(VUES[doc.type]):
+    for i, k in enumerate(vues_du_document(doc.type, vues)):
         vue = vues[k]
         attrs = ' aria-current="page"' if i == 0 else ""
         if vue.elements:
@@ -385,10 +386,10 @@ def page_document(site: Site, doc: Document, variante: Variante, vues: dict[str,
         titre, depuis, corps_attrs, "app rail-reduit",
         menu(site, (doc.piece, doc.id), depuis),
         _barre_document(piece, doc, variante, vues, depuis),
-        "".join(_section(k, vues[k]) for k in VUES[doc.type]),
+        "".join(_section(k, vues[k]) for k in vues_du_document(doc.type, vues)),
         [[v.id, v.nom, relatif(adresse(doc, v.id), depuis)] for v in doc.variantes],
         _options_json(doc.options),
-        {k: NOMS_VUES[k] for k in VUES[doc.type]},
+        {k: NOMS_VUES[k] for k in vues_du_document(doc.type, vues)},
         doc.piece if doc.css else "",
         f"{doc.piece}/{doc.id}",
     )

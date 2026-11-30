@@ -238,21 +238,23 @@ def uv(b, axe):
     return (b.x0, b.x1, b.y0, b.y1) if axe == "y" else (b.y0, b.y1, b.x0, b.x1)
 
 
-def visibles(cut, regard, umin, umax):
-    """Les volumes vus d'une coupe, quel que soit l'état des options (chacun porte son jeton)."""
+def visibles(cut, regard, umin, umax, sauf=()):
+    """Les volumes vus d'une coupe, quel que soit l'état des options (chacun porte son jeton), sauf les rôles `sauf`."""
     axe, sens, _ = REGARDS[regard]
     r = []
     for b in M.ENVELOPPE + M.MEUBLES:
+        if b.role in sauf:
+            continue
         u0, u1, d0, d1 = uv(b, axe)
         if (d1 > cut if sens > 0 else d0 < cut) and u1 > umin and u0 < umax:
             r.append(b)
     return r
 
 
-def coupe_svg(cut, regard, umin, umax, hauteurs, aria, extra=None):
+def coupe_svg(cut, regard, umin, umax, hauteurs, aria, extra=None, sauf=()):
     axe, sens, miroir = REGARDS[regard]
     X = (lambda u: umin + umax - u) if miroir else (lambda u: u)
-    vus = visibles(cut, regard, umin, umax)
+    vus = visibles(cut, regard, umin, umax, sauf)
     vus.sort(key=lambda b: (uv(b, axe)[2] < cut < uv(b, axe)[3], -uv(b, axe)[2] if sens > 0 else uv(b, axe)[3]))
     o, etiq = [], {}
     for b in vus:

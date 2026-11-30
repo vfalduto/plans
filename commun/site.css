@@ -53,6 +53,7 @@ html[data-vue="plans"] .contenu > .vue[data-vue="plans"],
 html[data-vue="decoupe"] .contenu > .vue[data-vue="decoupe"],
 html[data-vue="montage"] .contenu > .vue[data-vue="montage"],
 html[data-vue="achats"] .contenu > .vue[data-vue="achats"],
+html[data-vue="projection"] .contenu > .vue[data-vue="projection"],
 html[data-vue="explication"] .contenu > .vue[data-vue="explication"]{display:block}
 .vue > .vide{display:grid;place-items:center;height:100%;margin:0;padding:24px;background:var(--panel);color:var(--muted);font:500 17px var(--ui);text-align:center}
 

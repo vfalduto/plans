@@ -53,3 +53,14 @@
 .d-salon .sect{fill:var(--tri);fill-opacity:.55;font-weight:800;font-size:11px}
 .d-salon .floorl{stroke:var(--ink);stroke-width:2}
 .d-salon .ceil{stroke:var(--muted);stroke-width:1;stroke-dasharray:6 4}
+.d-salon .faisc{fill:#F2C94C;fill-opacity:.16;stroke:none}
+.d-salon .rayon{stroke:#B8860B;stroke-width:.5;stroke-dasharray:3 2}
+.d-salon .cadreb{fill:none;stroke:#B8860B;stroke-width:.7;stroke-dasharray:5 2}
+.d-salon .ecr{fill:#FFFFFF;fill-opacity:.85;stroke:var(--water);stroke-width:1}
+.d-salon .projx{fill:var(--ink);fill-opacity:.25;stroke:var(--ink);stroke-width:.6;stroke-dasharray:2 1.5}
+.d-salon .lentille{fill:#B8860B}
+.d-salon .lblp{font-size:5.5px;fill:var(--ink)}
+.d-salon .lblt{font-size:6px;font-weight:600;fill:#B8860B;text-anchor:middle}
+.d-salon .lbla{font-size:6px;font-weight:600;fill:var(--water)}
+.d-salon .lblq{font-size:9px;font-weight:700;text-anchor:middle}
+.d-salon .lblr{font-size:5.5px;fill:var(--muted);text-anchor:middle}

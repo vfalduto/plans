@@ -17,7 +17,7 @@ from pieces.salon.etageres.document import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVR
 from pieces.salon.piece import (BAIE, CLIM, COFFRE, DECROCHE, ENVELOPPE, EP, PASSAGE, POUTRE, Bloc, Cyl, H,  # noqa: F401
                                 L, P)
 
-VERSION = "V4.27"
+VERSION = "V4.31"
 
 # versions figées de l'aménagement, déjà dans archives/ (une copie chacune) : (version affichée par la page, chemin
 # sous site/). La V3.1 est celle que la V4.0 a archivée.
@@ -404,6 +404,24 @@ RENDUS = [("Vue isométrique depuis le sud-est (murs sud et est coupés) : table
 COUPE_C = TABLE["cy"]  # y, regard vers le nord : à travers la table (plan.py)
 
 CHANGEMENTS = [
+    ("V4.31", "30/11/2026",
+     "Projection : le décalage vertical s'appuie sur le relevé d'un propriétaire (avis Reddit republié par XGIMI : "
+     "à plat, bas de l'image à peu près à la hauteur du projecteur) ; sensibilité donnée (±12 : 7 points de puce au "
+     "plus, même ordre des positions) ; perte de résolution de la correction et du zoom numérique sourcée."),
+    ("V4.30", "30/11/2026",
+     "Projection : tableau des distances recommandées par XGIMI (100″ à 150″), qui confirme le rapport 0,98 → 1,30 ; "
+     "la correction ±40° est retirée (elle venait d'une fiche de l'ancien Elfin Flip, pas du 4K) ; le manuel V1.0 "
+     "(guide de démarrage) ne donne pas le décalage vertical, qui reste à mesurer."),
+    ("V4.29", "30/11/2026",
+     "Projection : le faisceau part de l'objectif vers les quatre coins de l'image brute, le trapèze tireté est "
+     "nommé « avant correction », le rectangle « après correction ». La fiche sépare les faits sourcés (rapport, "
+     "lumens, montage au plafond à l'envers) de ce qui n'est publié nulle part (décalage vertical). "
+     "Aucune visée ne dépasse la correction de ±40°."),
+    ("V4.28", "30/11/2026",
+     "Onglet Projection, après l'Explication : pour le vidéoprojecteur XGIMI Elfin Flip 4K, sept positions (plafond "
+     "et tablette au-dessus du canapé, table d'appoint, enfilade, tablettes 122, 157 et 192), chacune avec le plus "
+     "grand écran du mur sud sur la coupe D-D, le faisceau, le cadre brut avant correction, la part de la puce "
+     "utilisée et la luminosité."),
     ("V4.27", "17/11/2026",
      "Rendus refaits avec le sol de l'entrée (carrelage effet travertin beige d'après photo, 60 × 60) et des plinthes "
      "visibles au pied des murs, 8 de haut, teinte Galet comme dans l'entrée."),
@@ -555,11 +573,11 @@ CACHE_RENDU = CacheRendu(variantes={"": ("pieces.salon.piece", "pieces.salon.eta
 # Construit à la demande : vues importe ce module.
 def _document():
     from commun.modele import Changement, Document, Variante
-    from pieces.salon.amenagement import dessins, options, vues
+    from pieces.salon.amenagement import dessins, options, projection, vues
     changements = tuple(Changement(v, d, t.replace(" · ", ", ")) for v, d, t in CHANGEMENTS)
     return Document("salon", "amenagement", "Aménagement", "amenagement",
                     (Variante("", "Principale", VERSION, changements, FIGEES_ANCIENNES),), vues.vues,
-                    options=options.OPTIONS, css=dessins.CSS_DESSINS)
+                    options=options.OPTIONS, css=dessins.CSS_DESSINS + projection.CSS)
 
 
 def __getattr__(nom):
