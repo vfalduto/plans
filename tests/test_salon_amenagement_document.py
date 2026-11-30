@@ -275,7 +275,7 @@ def test_changements_et_journal():
         assert (c.version, c.date, c.texte) == (version, date, texte.replace(" · ", ", "))
     site = Site((Piece("salon", "Salon", (DOC,)),))
     lignes = [e for e in entrees(site) if (e.piece, e.document) == ("Salon", "Aménagement")]
-    assert len(lignes) == 33 and all(e.variante is None for e in lignes)
+    assert len(lignes) == 34 and all(e.variante is None for e in lignes)
 
 
 def test_figees():
