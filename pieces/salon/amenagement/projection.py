@@ -23,6 +23,11 @@ from pieces.salon.meubles import cote
 # fiche ProjectorCentral (https://www.projectorcentral.com/xgimi-elfin_flip_4k.htm), lue le 30/11/2026
 PROJECTEUR = dict(nom="XGIMI Elfin Flip 4K", rapport=(0.98, 1.30), lumens=1600, l=24.5, h=25.4, p=7.8,
                   source="https://www.projectorcentral.com/xgimi-elfin_flip_4k.htm")
+# fiche Son-Vidéo (caractéristiques XGIMI en français), lue le 30/11/2026
+SON_VIDEO = "https://www.son-video.com/article/television-videoprojection-videoprojecteurs/xgimi/elfin-flip-laser-ultra-hd-4k"
+PRIX = (749, 999)                  # € : Black Friday, prix habituel
+LATERAL_MAX = 40                   # ° de projection latérale au plus pour la correction automatique du trapèze (note 3)
+DIAGONALE_CONSEILLEE = (60, 150)   # pouces : image de 40″ à 200″, qualité optimale de 60″ à 150″ (note 4)
 # Distances recommandées du centre d'aide XGIMI (« What is the recommended projection distance of the Elfin Flip 4K? »,
 # tableau en image, relevé par le client le 30/11/2026) : diagonale en pouces → (distance min, max) en m. Elles donnent
 # distance / largeur 16/9 = 0,985 → 1,30, le rapport de la fiche (test_salon_projection le vérifie).
@@ -41,8 +46,8 @@ _PLANTE = next(b for b in M.DECO if b.nom == "plante_sud")
 _e, _mo = M.ENFILADE, M.MONTANTS
 POSITIONS = (
     ("plafond", "Plafond", "Au plafond, au-dessus du canapé (position du plan)", (CENTRE, M.PROJECTEUR["cy"] + 12.5, BAS + LARGEUR_MAX * 9 / 16),
-     True, "Monté à l'envers, sans correction. La fiche ne dit pas que le projecteur accepte d'être suspendu : à "
-           "confirmer avant d'acheter. Le faisceau passe au-dessus des têtes, du canapé jusqu'au mur."),
+     True, "Monté à l'envers, sans correction. La fiche prévoit la projection « plafond avant » : il se suspend "
+           "par le pas de vis 1/4\" du pied. Le faisceau passe au-dessus des têtes, du canapé jusqu'au mur."),
     ("canape", "Tablette canapé", "Sur une tablette au-dessus du canapé, mur nord, à 127",
      (CENTRE, 12, 127 + OBJECTIF), False,
      "Tablette de 30 de profondeur à 127, 44 au-dessus du dossier. Au droit des têtes (≈ 30 du mur), le bas du "
@@ -223,14 +228,15 @@ def fiche(k: str) -> str:
     lignes = [
         ("Objectif", f'x {cote(o[0])}, y {cote(o[1])}, h {cote(o[2])}'),
         ("Distance au mur", cote(c["distance"])),
-        ("Image", f'{c["largeur"]} × {cote(c["hauteur"])} (≈ {c["pouces"]:.0f}″), bas à {cote(BAS)}, haut à '
-                  f'{cote(BAS + c["hauteur"])}'),
+        ("Image", f'{c["largeur"]} × {cote(c["hauteur"])} (≈ {c["pouces"]:.0f}″, conseillé {DIAGONALE_CONSEILLEE[0]}″ '
+                  f'à {DIAGONALE_CONSEILLEE[1]}″), bas à {cote(BAS)}, haut à {cote(BAS + c["hauteur"])}'),
         ("Zoom optique", f'rapport {cote(c["rapport"], 2)} (plage {cote(PROJECTEUR["rapport"][0], 2)} → '
                          f'{cote(PROJECTEUR["rapport"][1], 2)})'),
-        ("Visée", f'biais {abs(c["lacet"]):.0f}°, inclinaison {abs(c["tangage"]):.0f}°'
+        ("Visée", f'biais {abs(c["lacet"]):.0f}° ({LATERAL_MAX}° au plus pour la correction automatique), '
+                  f'inclinaison {abs(c["tangage"]):.0f}°'
                   + (" vers le bas" if c["tangage"] < -0.5 else " vers le haut" if c["tangage"] > 0.5 else "")),
         ("Puce utilisée", f'{c["part"] * 100:.0f} % (≈ {8.3 * c["part"]:.1f} des 8,3 millions de pixels)'),
-        ("Luminosité", f'≈ {c["nits"]:.0f} nits sur un mur blanc mat'),
+        ("Luminosité", f'≈ {c["nits"]:.0f} nits sur un mur blanc mat, au plus (lumens mesurés en mode Performance)'),
     ]
     corps = "".join(f"<p><b>{a}</b> : {b}</p>" for a, b in lignes)
     return (f'<p class="cotes">Image {c["largeur"]} × {cote(c["hauteur"])}, {c["part"] * 100:.0f} % de la puce</p>'
@@ -248,25 +254,38 @@ FICHE = (
     '<h3>Faits sourcés</h3><ul>'
     f'<li>Rapport de projection {cote(PROJECTEUR["rapport"][0], 2)} à {cote(PROJECTEUR["rapport"][1], 2)}, zoom '
     f'optique 1,3× ; {PROJECTEUR["lumens"]} lumens ISO ; 3840 × 2160 ; 254 × 245 × 78 mm '
-    f'(<a href="{_PC}">ProjectorCentral</a>, <a href="{_BYOTHE}">byothe.fr</a>).</li>'
-    f'<li>Pied orientable sur 150° ; projection avant, arrière et plafond (<a href="{_BYOTHE}">byothe.fr</a>). Au '
-    f'plafond, il se monte à l\'envers par le seul pas de vis 1/4" du pied (<a href="{_XGIMI_UK}">blog XGIMI UK</a>).</li>'
+    f'(<a href="{_PC}">ProjectorCentral</a>, <a href="{_BYOTHE}">byothe.fr</a>, <a href="{SON_VIDEO}">Son-Vidéo</a>).'
+    '</li>'
+    '<li>Les 1600 lumens ISO sont mesurés en mode Performance (le plus lumineux, ventilateur plus bruyant) ; XGIMI '
+    'conseille un autre mode pour l\'usage courant : les nits donnés ici sont un plafond. Triple laser RGB, DLP '
+    '0,39″, contraste 20 000:1 (dynamique), ≤ 28 dB à 1 m, 1,55 kg, 120 W au plus, latence 1 ms en 1080p 120 Hz '
+    f'(<a href="{SON_VIDEO}">Son-Vidéo</a>).</li>'
+    '<li>Pied réglable jusqu\'à 150° ; projection avant, arrière, plafond avant et plafond arrière (<a href="'
+    f'{SON_VIDEO}">Son-Vidéo</a>). Au plafond, il se monte à l\'envers par le seul pas de vis 1/4" du pied '
+    f'(<a href="{_XGIMI_UK}">blog XGIMI UK</a>).</li>'
+    f'<li>Image de 40″ à 200″, qualité optimale de {DIAGONALE_CONSEILLEE[0]}″ à {DIAGONALE_CONSEILLEE[1]}″ ; la '
+    f'correction automatique du trapèze demande un angle de projection latérale de {LATERAL_MAX}° au plus (notes 3 '
+    f'et 4 de la fiche <a href="{SON_VIDEO}">Son-Vidéo</a>). Les sept positions restent dans ces limites.</li>'
+    f'<li>Prix : {PRIX[0]} € chez <a href="{SON_VIDEO}">Son-Vidéo</a> (Black Friday, {PRIX[1]} € d\'habitude), '
+    'relevé le 30/11/2026.</li>'
     '<li>Distances recommandées par XGIMI : '
     + " ; ".join(f'{d}″ de {cote(a, 2)} à {cote(b, 2)} m' for d, (a, b) in DISTANCES_XGIMI.items())
     + f' (<a href="{_AIDE}">centre d\'aide XGIMI</a>). Rapportées à la largeur de l\'image : 0,985 à 1,30, le '
-    'même rapport que la fiche.</li>'
+    f'même rapport que la fiche. Le tableau de <a href="{SON_VIDEO}">Son-Vidéo</a> (40″ à 200″, distance de '
+    'l\'optique à l\'image) donne les mêmes distances à 1 cm près.</li>'
     '<li>La correction et le zoom numérique dessinent l\'image sur une partie seulement de la puce : le reste du '
     'trapèze est noir, la résolution et la lumière baissent dans la même proportion (géométrie, pas une donnée du '
     'fabricant).</li></ul>'
-    '<h3>Décalage vertical</h3><p>Aucune fiche ne le chiffre (ProjectorCentral, manuel XGIMI V1.0, tableau des '
-    'distances). Le seul relevé est celui d\'un propriétaire (avis Reddit republié par XGIMI) : « posé à plat, le bas '
+    '<h3>Décalage vertical</h3><p>Aucune fiche ne le chiffre (ProjectorCentral, Son-Vidéo, manuel XGIMI V1.0, '
+    'tableau des distances). Le seul relevé est celui d\'un propriétaire (avis Reddit republié par XGIMI) : « posé à plat, le bas '
     'de l\'image est à peu près à la hauteur du projecteur », sans correction trapézoïdale nécessaire '
     f'(<a href="{_REDDIT}">XGIMI US</a>). Le calcul met le bas de l\'image à la hauteur de l\'objectif, objectif à '
     f'{OBJECTIF} au-dessus du support. Avec le bas de l\'image n\'importe où entre le bas et le haut du boîtier '
     '(±12), la part de la puce bouge de 7 points au plus et l\'ordre des positions ne change pas.</p>'
     '<p>Correction et zoom numérique : « réduisent la résolution utile et le détail » (<a href="'
     f'{_HKW}">heimkinowelten</a>) ; zoom numérique jusqu\'à ≈ 0,75×, « perte de détail évidente » (même avis '
-    'Reddit). L\'amplitude de la correction du 4K n\'est pas publiée.</p>'
+    'Reddit). L\'amplitude de la correction du 4K n\'est pas publiée ; seule la correction automatique est bornée, '
+    f'à {LATERAL_MAX}° de projection latérale.</p>'
     f'<h3>Écran</h3><p>Centré sur le canapé, bas à {cote(BAS)} (25 au-dessus du meuble bas), haut à {MARGE_POUTRE} '
     f'sous la poutre ({cote(piece.POUTRE["z0"])}) : {LARGEUR_MAX} de large au plus.</p>'
     f'<p>La grande plante de déco à droite du meuble bas (x {cote(_PLANTE.cx - _PLANTE.r)} → '

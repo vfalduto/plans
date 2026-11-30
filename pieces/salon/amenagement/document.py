@@ -17,7 +17,7 @@ from pieces.salon.etageres.document import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVR
 from pieces.salon.piece import (BAIE, CLIM, COFFRE, DECROCHE, ENVELOPPE, EP, PASSAGE, POUTRE, Bloc, Cyl, H,  # noqa: F401
                                 L, P)
 
-VERSION = "V4.31"
+VERSION = "V4.32"
 
 # versions figées de l'aménagement, déjà dans archives/ (une copie chacune) : (version affichée par la page, chemin
 # sous site/). La V3.1 est celle que la V4.0 a archivée.
@@ -404,6 +404,12 @@ RENDUS = [("Vue isométrique depuis le sud-est (murs sud et est coupés) : table
 COUPE_C = TABLE["cy"]  # y, regard vers le nord : à travers la table (plan.py)
 
 CHANGEMENTS = [
+    ("V4.32", "30/11/2026",
+     "Projection : fiche Son-Vidéo intégrée. Montage au plafond prévu par XGIMI (plafond avant et arrière) ; angle de "
+     "projection latérale de 40° au plus pour la correction automatique (note de la fiche 4K : les sept positions "
+     "restent sous 25°) ; image conseillée de 60″ à 150″ (≈ 118″ partout) ; 1600 lumens mesurés en mode "
+     "Performance, les nits sont un plafond ; contraste, bruit, poids, consommation et prix (749 € au Black "
+     "Friday, 999 € d'habitude)."),
     ("V4.31", "30/11/2026",
      "Projection : le décalage vertical s'appuie sur le relevé d'un propriétaire (avis Reddit republié par XGIMI : "
      "à plat, bas de l'image à peu près à la hauteur du projecteur) ; sensibilité donnée (±12 : 7 points de puce au "

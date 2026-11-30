@@ -55,3 +55,11 @@ def test_tableau_xgimi_donne_le_rapport_de_la_fiche():
         largeur = diag * 2.54 * 16 / math.hypot(16, 9) / 100
         assert abs(dmin / largeur - P.PROJECTEUR["rapport"][0]) < 0.01
         assert abs(dmax / largeur - P.PROJECTEUR["rapport"][1]) < 0.01
+
+
+def test_dans_les_limites_de_la_fiche_son_video():
+    """Biais sous l'angle latéral de la correction automatique, diagonale dans la plage conseillée (60″ à 150″)."""
+    for k, *_ in P.POSITIONS:
+        c = P.calcul(k)
+        assert abs(c["lacet"]) <= P.LATERAL_MAX
+        assert P.DIAGONALE_CONSEILLEE[0] <= c["pouces"] <= P.DIAGONALE_CONSEILLEE[1]
