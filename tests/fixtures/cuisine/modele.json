@@ -1011,6 +1011,43 @@
    "hublot ou réglette LED au plafond du cellier, sans détecteur : commandé par S2, à côté de la porte"
   ]
  ],
+ "LV": {
+  "alim": 165,
+  "amperes": 10,
+  "cordon": 175,
+  "couverts": 14,
+  "db": 44,
+  "evac": 190,
+  "h": 81.5,
+  "l": 59.8,
+  "niche_h": [
+   81.5,
+   87.5
+  ],
+  "niche_l": [
+   60,
+   60.8
+  ],
+  "niche_p": 55,
+  "nom": "Série 4 Serenity Silence Plus",
+  "ouvert_90": 115,
+  "p": 55,
+  "plinthe": [
+   9,
+   22
+  ],
+  "porte": [
+   65.5,
+   72.5
+  ],
+  "porte_kg": [
+   2.5,
+   8.5
+  ],
+  "ref": "Bosch SMV4EVX36F",
+  "watts": 2400
+ },
+ "LV_PORTE_Z0": 66,
  "LV_Z0": 56,
  "L_NORD": 103,
  "L_SUD": 0,
@@ -2120,7 +2157,7 @@
    "y0": 115,
    "y1": 175,
    "z0": 8,
-   "z1": 56
+   "z1": 66
   },
   {
    "arrondi": 0,
@@ -2134,7 +2171,7 @@
    "x1": 322,
    "y0": 115,
    "y1": 175,
-   "z0": 56,
+   "z0": 66,
    "z1": 138
   },
   {
@@ -2978,7 +3015,7 @@
    "abattant",
    "LV",
    [
-    262,
+    250,
     320,
     115,
     175

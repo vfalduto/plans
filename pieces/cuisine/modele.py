@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.31"
+VERSION = "V13.32"
 H = 250  # hauteur sous plafond
 
 
@@ -425,8 +425,18 @@ def colonne_est(nom, y0, largeur, facades, etiq):
 # tiroir h 15 → 56, LV h 56 → 138, micro-ondes h 138 → 176, porte haute h 176 → 243
 # V13.26 : tiroir h 8 → 56, porte haute h 176 → 228
 LV_Z0, MO_Z0, MO_Z1 = 56, 138, 176
+# V13.32 : lave-vaisselle acheté, Bosch SMV4EVX36F (fiche technique Bosch fr-FR, schéma d'encastrement) : appareil
+# 81,5 × 59,8 × 55, niche 81,5 → 87,5 × 60 → 60,8 × 55 (la niche de 82 convient), installation en colonne prévue,
+# porte de meuble 65,5 → 72,5 (2,5 à 8,5 kg) sans VarioHinge, plinthe 9 → 22 sous la porte, 115 de profondeur porte
+# ouverte à 90°, cordon 175, tuyau d'alimentation 165, d'évacuation 190, 2400 W, 10 A.
+LV = dict(ref="Bosch SMV4EVX36F", nom="Série 4 Serenity Silence Plus", h=81.5, l=59.8, p=55,
+          niche_h=(81.5, 87.5), niche_l=(60, 60.8), niche_p=55, porte=(65.5, 72.5), porte_kg=(2.5, 8.5),
+          plinthe=(9, 22), ouvert_90=115, cordon=175, alim=165, evac=190, watts=2400, amperes=10, couverts=14, db=44)
+# façade du LV de 72 (le maximum moins 0,5) sous le micro-ondes ; les 10 de plinthe de l'appareil (niche h 56 → 66)
+# sont cachés par la façade du tiroir, qui monte de 56 à 66 devant eux
+LV_PORTE_Z0 = MO_Z0 - 72
 colonne_est("c1", JOUE_C2, 60, [
-    ("facade_col", "tiroir_1", SOCLE_COL, LV_Z0), ("facade_col", "lv", LV_Z0, MO_Z0), ("micro_onde", "micro_onde", MO_Z0, MO_Z1),
+    ("facade_col", "tiroir_1", SOCLE_COL, LV_PORTE_Z0), ("facade_col", "lv", LV_PORTE_Z0, MO_Z0), ("micro_onde", "micro_onde", MO_Z0, MO_Z1),
     ("facade_col", "porte_haute", MO_Z1, COL_Z1)], "C1 LV + MO")
 # C2 : réfrigérateur intégrable (niche 178), porte de rangement au-dessus
 colonne_est("c2", COL_Y0, 60, [
@@ -658,7 +668,8 @@ PASSAGE_BALAIS = Y_BALAIS - 6 - RAYON_NORD["y1"]
 # abattant : emprise de la porte abattue (x0, x1, y0, y1) ; battant : charnière, bout fermé, bout ouvert à 90°.
 _pl = sur_bas(B_PLAQUE)
 OUVERTURES = [
-    ("abattant", "LV", (COL_X - 58, COL_X, JOUE_C2, JOUE_C2 + 60)),              # LV en hauteur (C1), porte à h 56 (V13.21)
+    # LV en hauteur (C1) : la porte abattue avance de la hauteur de sa façade (72), charnière au nu du caisson (V13.32)
+    ("abattant", "LV", (COL_X + FACADE - (MO_Z0 - LV_PORTE_Z0), COL_X, JOUE_C2, JOUE_C2 + 60)),
     ("abattant", "four", (_pl[0], _pl[1], P_CAISSON + FACADE, P_CAISSON + FACADE + 52)),   # four sous la plaque
     # frigo : charnières au sud (côté C1), la porte se rabat vers le sud, on accède par le nord (côté évier)
     ("battant", "frigo", ((COL_X, COL_Y0 + 60), (COL_X, COL_Y0), (COL_X - 60, COL_Y0 + 60))),
@@ -939,6 +950,12 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.32", "03/12/2026",
+     "Lave-vaisselle acheté : Bosch SMV4EVX36F (Série 4, Serenity, Silence Plus, 14 couverts, 44 dB), tout intégrable "
+     "60, installation en colonne prévue par Bosch. La niche de C1 (82, h 56 → 138) tient dans la plage de Bosch "
+     "(81,5 à 87,5). Façade du lave-vaisselle ramenée à 72 (h 66 → 138, la porte de meuble est limitée à 72,5) ; "
+     "la façade du tiroir monte à 66 (58 au lieu de 48) et cache la plinthe de l'appareil (10). Porte abattue redessinée : "
+     "elle avance de 70 devant C1 (58 avant). Fiche dans la légende : niche, façade, tuyaux et cordon."),
     ("V13.31", "14/11/2026",
      "Profondeurs METOD réelles (point 4 de la relecture) : rail de suspension de 1 compris, meubles bas et colonnes "
      "à 60 du mur (façade à 62 au lieu de 60), hauts et B6 à 37,6 (façade à 39,6 au lieu de 35 et 40), plan de "

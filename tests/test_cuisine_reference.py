@@ -23,8 +23,8 @@ def test_reference_complete():
     assert len(leg) == 22 and len(tab) == 9
     assert sorted(p.stem for p in (FIXTURES / "dessins").glob("*.svg")) == sorted(
         ["plan", "coupe-a", "hauteur-pt", "coupe-b", "coupe-c", "plan-elec", "elevation-elec"])
-    assert len(_texte(leg["plan"])) == 8487          # texte sans balises, entités décodées
-    assert tab["changements"].count("<tr") == 92     # en-tête + 91 changements
+    assert len(_texte(leg["plan"])) == 8871          # texte sans balises, entités décodées
+    assert tab["changements"].count("<tr") == 93     # en-tête + 92 changements
 
 
 def test_ancres():

@@ -503,7 +503,7 @@ def coupe_c(aria: str) -> str:
                 cote_h(X(M.BAIE_Y1 - M.PASSAGE_CELLIER), X(M.BAIE_Y1), -204 - 6, f"passage {f(M.PASSAGE_CELLIER)}")]
 
     svg = coupe_svg(COUPE_C, "est", -20, 262, [(cols, 22)],
-                    [M.SOCLE_COL, M.LV_Z0, M.MO_Z0, M.MO_Z1, M.FRIGO_Z1, M.COL_Z1], -50, cellier,
+                    [M.SOCLE_COL, M.LV_PORTE_Z0, M.MO_Z0, M.MO_Z1, M.FRIGO_Z1, M.COL_Z1], -50, cellier,
                     transparents=("cellier_pliante", "linteau_cellier"), aria=aria)
     return regle(svg, -20, 262)
 

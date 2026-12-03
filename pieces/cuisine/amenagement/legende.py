@@ -85,7 +85,15 @@ def morceaux() -> list[Morceau]:
               "en dessous (h 70 → 118), sur 81 de large (coupe B-B).", "tableau-noir"),
         carte("Équipements",
               f"<b>Équipements</b> : poubelles de tri sous l'évier (B{M.B_EVIER}), four sous la plaque "
-              f"(B{M.B_PLAQUE}), lave-vaisselle 60 tout intégrable en hauteur dans C1.",
+              f"(B{M.B_PLAQUE}), lave-vaisselle 60 tout intégrable en hauteur dans C1 : <b>{M.LV['ref']}</b> "
+              f"({M.LV['nom']}, {M.LV['couverts']} couverts, {M.LV['db']} dB). Appareil {virg(M.LV['h'])} × "
+              f"{virg(M.LV['l'])} × {M.LV['p']}, niche {virg(M.LV['niche_h'][0])} à {virg(M.LV['niche_h'][1])} "
+              f"(ici {M.MO_Z0 - M.LV_Z0}, h {M.LV_Z0} → {M.MO_Z0}) ; façade de {M.MO_Z0 - M.LV_PORTE_Z0} "
+              f"(h {M.LV_PORTE_Z0} → {M.MO_Z0}, {virg(M.LV['porte'][1])} au plus, {virg(M.LV['porte_kg'][0])} à "
+              f"{virg(M.LV['porte_kg'][1])} kg, pas de charnière coulissante) ; la façade du tiroir cache sa plinthe "
+              f"({M.LV_PORTE_Z0 - M.LV_Z0}, {M.LV['plinthe'][0]} au moins). Cordon {M.LV['cordon']}, tuyaux "
+              f"d'alimentation {M.LV['alim']} et d'évacuation {M.LV['evac']} ; {M.LV['watts']} W, {M.LV['amperes']} A "
+              f"(circuit spécialisé 20 A, P7).",
               nomme=(_bas(M.B_EVIER), _bas(M.B_PLAQUE), "c1")),
         carte("Triangle d'activité",
               f"<b>Triangle d'activité</b> (rouge ; centres de la plaque et de l'évier, milieu de la façade du frigo) : "
@@ -194,7 +202,7 @@ def morceaux() -> list[Morceau]:
               f"à h {f(M.ETAGERE_BANQ['z1'])}, avec l'enceinte audio (22 × 18 × 30) à l'est et la plante à l'ouest "
               f"(coupe B-B).", "etagere-banquette"),
         carte("Ouvertures",
-              f"<b>Ouvertures</b> : porte du LV abattue (C1, x {f(M.COL_X - 58)} → {f(M.COL_X)}, y {f(M.JOUE_C2)} → "
+              f"<b>Ouvertures</b> : porte du LV abattue (C1, x {f(M.OUVERTURES[0][2][0])} → {f(M.COL_X)}, y {f(M.JOUE_C2)} → "
               f"{f(M.JOUE_C2 + 60)}), porte du four abattue (sous la plaque), porte du frigo (dessinée à 90°), "
               f"charnières au sud : elle se rabat vers le sud, devant le fileur de C2 ({M.FILEUR_C2}), et on accède au "
               f"frigo par le nord, côté évier. Elle s'ouvre au plus à ≈ "

@@ -88,7 +88,7 @@ def legende_coupe_c() -> str:
             f"METOD {M.COL_Z1 - M.SOCLE_COL}, dessus à {M.COL_Z1} (les meubles hauts finissent à {M.HAUT_Z1}), fileur "
             f"de {M.H - M.COL_Z1} jusqu'au plafond : <b>C2</b> réfrigérateur intégrable (niche 178, porte h "
             f"{M.SOCLE_COL} → {M.FRIGO_Z1}), porte de rangement au-dessus ; <b>C1</b> un tiroir (h {M.SOCLE_COL} → "
-            f"{M.LV_Z0}), lave-vaisselle intégré en hauteur (h {M.LV_Z0} → {M.MO_Z0}), micro-ondes encastrable (niche "
+            f"{M.LV_PORTE_Z0}), lave-vaisselle {M.LV['ref']} intégré en hauteur (niche h {M.LV_Z0} → {M.MO_Z0}, façade h {M.LV_PORTE_Z0} → {M.MO_Z0}), micro-ondes encastrable (niche "
             f"38, h {M.MO_Z0} → {M.MO_Z1}), porte de rangement au-dessus ; à droite, le décroché et le mur sud coupé.")
 
 
