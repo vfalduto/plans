@@ -19,6 +19,7 @@ LIT = (140, 190)                 # matelas : largeur, longueur
 BUREAU = (130, 75)               # plateau : largeur, profondeur
 CHAISE = (50, 46)                # assise vue de dessus : largeur, profondeur
 RECUL = 70                       # place de la chaise reculée, depuis le bord du bureau
+RECUL_B = 75                     # variante B : 75 (l'usage) tient hors du débattement de la porte, à 2 cm près
 SURFACE_DPE = 9.20               # m², annoncée par le DPE
 RETENUE = "B"                    # choisie par le client le 20/11/2026 : c'est le plan du document
 
@@ -56,14 +57,14 @@ VARIANTES = [
                "vient du bon côté pour un droitier. Le décroché reste libre à côté du lit : valise, fauteuil, ou une "
                "penderie de 116 × 59 qui y tient tout juste."),
     dict(k="B", nom="Lit dans l'angle sud-est, tête à l'est ; bureau face à la fenêtre",
-         lit=_lit(M.L - LIT[1], M.P - LIT[0], "e"), bureau=_bureau(0, (M.FENETRE["y0"] + M.FENETRE["y1"] - BUREAU[0]) / 2, "o", recul=75),
+         lit=_lit(M.L - LIT[1], M.P - LIT[0], "e"), bureau=_bureau(0, (M.FENETRE["y0"] + M.FENETRE["y1"] - BUREAU[0]) / 2, "o", recul=RECUL_B),
          passages=[((40, (M.FENETRE["y0"] + M.FENETRE["y1"] + BUREAU[0]) / 2), (40, M.P - LIT[0]), None),
                    ((172, PORTE_Y1), (172, M.P - LIT[0]), None),
                    ((M.DECROCHE["x"], 290), (M.L - LIT[1], 290), None)],
          texte="Le lit, en long contre le mur sud, libère tout le milieu de la pièce : c'est la variante la plus "
                "dégagée. Il ne se prend que par son grand côté nord (79 cm devant la porte) ; à deux, celui du fond "
                "passe par-dessus. Le bureau est sous la fenêtre, centré sur elle, lumière de face et vue dehors ; "
-               "la chaise ne recule que de 60 pour ne pas gêner la porte. Le décroché fait un coin de 78 cm au pied "
+               f"la chaise recule de {RECUL_B}, juste avant le débattement de la porte. Le décroché fait un coin de 78 cm au pied "
                "du lit."),
     dict(k="C", nom="Lit tête au nord, sous la fenêtre ; bureau au mur sud",
          lit=_lit(0, 0, "n"), bureau=_bureau(M.L - BUREAU[0], M.P - BUREAU[1], "s"),
@@ -82,7 +83,7 @@ COMPARAISON = [
     ("Accès au lit", "un grand côté (69) et le pied", "un grand côté (79)", "un grand côté (69)"),
     ("Porte", "s'ouvre à 90°", "s'ouvre à 90°", "bute sur le lit vers 71°"),
     ("Bureau", "face au mur, fenêtre à gauche", "face à la fenêtre", "dos à la fenêtre, au fond"),
-    ("Chaise", "recule de 70", "recule de 60", "recule de 70"),
+    ("Chaise", f"recule de {RECUL}", f"recule de {RECUL_B}", f"recule de {RECUL}"),
     ("Décroché", "à côté du lit", "au pied du lit", "à côté du bureau"),
     ("Milieu de la pièce", "passage", "libre", "passage"),
 ]

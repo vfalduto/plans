@@ -6,9 +6,12 @@
 from commun.modele import Annexe, Changement, Document, Variante
 from pieces.bureau.amenagement import dessin, mesures, rangements, variantes
 
-VERSION = "V2.4"
+VERSION = "V2.5"
 
 CHANGEMENTS = [
+    ("V2.5", "22/12/2026", "Recul de la chaise : 75 partout pour la variante B. Les textes des pages Propositions et "
+     "Rangements disaient encore 60, un reste du plan du logement ; avec les mesures relevées sur place, la chaise "
+     "reculée de 75 s'arrête 2 cm avant la porte ouverte."),
     ("V2.4", "20/11/2026", "Mesures relevées sur place reportées : pièce de 225,4 × 378 (au lieu de 209,1 × 375,4), "
      "9,31 m² pour 9,20 au DPE ; porte à 85 du mur nord, fenêtre à 25, décroché de 60 × 112 commençant à 202, puis 18 "
      "jusqu'au mur sud. Côté est plus long de 2,4 que le côté ouest : le plan garde l'est. Variante B : bureau centré "

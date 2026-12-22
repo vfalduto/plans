@@ -22,6 +22,7 @@ DEPUIS = "bureau/amenagement/rangements.html"
 B = V.variante("B")
 PORTE_W = M.PORTE["b"] - M.PORTE["a"]
 PORTE_X = M.L - PORTE_W                  # bord ouest du débattement de la porte battante
+JEU_PORTE = f'{PORTE_X - B["bureau"]["x1"] - B["bureau"]["recul"]:.0f}'   # cm entre la chaise de B reculée et ce débattement
 RECUL = 75                               # recul de la chaise de bureau (REGLES)
 
 # ------------------------------------------------------------------ meubles
@@ -98,7 +99,7 @@ PROPOSITIONS = [
          penderie="75 de tringle de face (35 de profondeur)", travaux="aucun : armoire fixée au mur",
          volume=_litres(ARMOIRE_35, ARMOIRE_35["h"]) + _litres(LIT, COFFRE_H),
          texte="Le bureau passe au mur nord : la fenêtre éclaire de la gauche et la chaise recule de 75 sans entrer "
-               "dans le débattement de la porte, ce qui n'était pas le cas sous la fenêtre (60). Dans l'angle qui "
+               "dans le débattement de la porte. Dans l'angle qui "
                "reste, une armoire de 75 × 35 seulement : plus profonde, sa façade et celle de la porte de la pièce "
                "se gêneraient. Le lit, en coffre, glisse de 15 vers l'ouest pour une tête de lit-tablette qui sert "
                "de chevet. Le décroché reste vide : c'est la place de la valise, au pied du lit."),
@@ -213,15 +214,13 @@ def proposition_svg(p):
 
 
 def _diagnostic_svg():
-    """B tel qu'il est : la chaise sous la fenêtre recule dans le débattement de la porte (zone en rouge)."""
+    """B tel qu'il est : la chaise sous la fenêtre recule jusqu'au bord du débattement de la porte."""
     o = dessin.enveloppe()
     o.append(V._lit_svg(B["lit"]))
-    bu = V._bureau(0, 21, "o", recul=RECUL)
+    bu = B["bureau"]
     o.append(V._bureau_svg(bu))
-    x0, y0 = PORTE_X, (bu["y0"] + bu["y1"]) / 2 - 35
-    o.append(rect(x0, max(y0, M.PORTE["a"]), bu["x1"] + RECUL, (bu["y0"] + bu["y1"]) / 2 + 35, "conflit"))
-    o.append(text(130, 175, "la chaise reculée de 75", "lblx coupe"))
-    o.append(text(130, 183, "entre dans le débattement de la porte", "lblx coupe"))
+    o.append(text(130, 175, f"chaise reculée de {bu['recul']} :", "lblx"))
+    o.append(text(130, 183, f"il reste {JEU_PORTE} avant la porte ouverte", "lblx"))
     return (f'<svg class="plan" viewBox="-110 -80 440 500" role="img" aria-label="Diagnostic de la variante B">'
             f'{"".join(o)}</svg>')
 
@@ -234,7 +233,6 @@ CSS = V.CSS + """
 .valise{fill:none;stroke:var(--muted);stroke-width:.8;stroke-dasharray:2 2}
 .trajet{fill:none;stroke:var(--flow);stroke-width:1.4;stroke-dasharray:1 3;stroke-linecap:round;opacity:.8}
 .flm{fill:var(--flow)}
-.conflit{fill:var(--tri);fill-opacity:.25;stroke:var(--tri);stroke-width:.8}
 .diag{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px;align-items:start;margin:12px 0 20px}
 .diag svg{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .diag ol{margin:0;padding-left:20px}
@@ -313,8 +311,9 @@ du logement et sont à revoir.</p>
 <div class="diag">{_diagnostic_svg()}<ol>
 <li><b>La porte balaie 0,53 m² à l'entrée.</b> Elle s'ouvre dans la pièce : le carré de 73 × 73 qu'elle couvre ne
 peut rien recevoir, et c'est justement le coin libre de la pièce (l'angle nord-est).</li>
-<li><b>La chaise du bureau sous la fenêtre recule dans ce carré.</b> Avec les 75 cm de recul d'usage, elle bute sur
-la porte ; B la limitait à 60. Au mur nord, le bureau garde la lumière (de la gauche) et la chaise recule librement.</li>
+<li><b>La chaise du bureau sous la fenêtre recule jusqu'au bord de ce carré.</b> Avec les 75 cm de recul d'usage, il reste
+{JEU_PORTE} cm avant la porte ouverte : ça passe, mais tout juste (le plan du logement, plus étroit, n'en permettait que 60).
+Au mur nord, le bureau garde la lumière (de la gauche) et la chaise recule librement.</li>
 <li><b>Il manque un chevet.</b> Le lit touche deux murs : une tablette de 15 en tête de lit donne la surface pour
 le téléphone et la lampe sans prendre de passage.</li>
 <li><b>Le décroché est la place de la valise.</b> Au pied du lit, hors de tout trajet : 63 × 116 une fois le lit
