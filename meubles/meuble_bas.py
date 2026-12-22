@@ -22,7 +22,7 @@ from html import escape, unescape
 from commun.blocs import Achat, a_verifier, chiffres, nombre, note_source, tableau_achats, tete, vue_lecture
 from commun.blocs_construction import Colonne, DessinMeuble, Etape, etapes, tableau_debit, vues_plans
 from commun.meuble import Charge, Cotes, Meuble, Planche, Porte, Tiroir, chiffrage, debit, pieces
-from commun.meuble_controles import NIVEAUX, Alerte, Obstacle, controler
+from commun.meuble_controles import angle_libre, NIVEAUX, Alerte, Obstacle, controler
 from commun.meuble_pages import vue_3d, vue_controles
 from commun.modele import Vue
 from pieces.sdb import ancien, dessin_cotes as DC, iso, piece as P
@@ -47,7 +47,10 @@ LED_X = _HAUT.LED.x0                      # profil LED sous le meuble haut
 
 IKEA_BAC = "https://www.ikea.com/fr/fr/p/slibb-panier-a-linge-blanc-70612723/"
 IKEA_CHARNIERE = "https://www.ikea.com/fr/fr/p/utrusta-charn-a-amort-integre-cuisine-80524882/"
-CASTO_BUTEE = "https://www.castorama.fr/butee-30-x-hauteur-38-mm-caoutchouc-blanc/3454974770761_CAFR.prd"
+BLUM_LIMITEUR = "https://ea.blum.com/en/opening-angle-stops-for-110-and-107-hinges/"
+VENTE_LIMITEUR = "https://www.aucomptoirdelaquincaillerie.fr/limiteur-douverture-charniere-a14129.html"
+AVIS_LIMITEUR = "https://www.amazon.com/gp/customer-reviews/R115KMXFW3SW50"
+REPLI_BUTEE = "https://www.castorama.fr/butee-30-x-hauteur-38-mm-caoutchouc-blanc/3454974770761_CAFR.prd"
 IKEA_POIGNEE = "https://www.ikea.com/fr/fr/p/billsbro-poignee-blanc-50334303/"
 
 COTES = Cotes()   # COTES(nom, valeur, origine : mesurée, fiche, supposée ou choisie, détail) note la cote et rend sa valeur
@@ -65,8 +68,6 @@ COTES("Largeur de la porte d'entrée", P.PORTE["l"], "supposée",
 COTES("Profondeur de la salle de bain", P.SDB["p"], "supposée",
       f"{P.SDB['p']} sur le plan du meuble, {P.P_ACCUEIL} sur le plan de l'appartement : à mesurer", critique=True)
 EP_VANTAIL = COTES("Épaisseur du vantail de la porte d'entrée", 4, "supposée", "il s'ouvre du côté opposé au meuble")
-RETRAIT_VANTAIL = COTES("Porte d'entrée fermée, retrait derrière le mur nord", 0, "supposée",
-                        "dessinée au nu du mur : à mesurer, la butée de la porte du placard s'appuie dessus", critique=True)
 H_VANTAIL = COTES("Hauteur de la porte d'entrée", 204, "supposée", "dessinée, pas relevée")
 COTES("Machine, largeur", P.MACHINE["l"], "mesurée", "relevé client", critique=True)
 COTES("Machine, profondeur", P.MACHINE["p"], "mesurée", "relevé client", critique=True)
@@ -98,10 +99,14 @@ BAC = dict(l=COTES("Bac SLIBB, largeur", 40, "fiche", "fiche IKEA", url=IKEA_BAC
            nom="Panier à linge SLIBB blanc 38 L, 54 × 40 × 25 — IKEA")
 CHARNIERE = dict(angle=COTES("Charnières UTRUSTA, ouverture", 110, "fiche", "en degrés, fiche IKEA", url=IKEA_CHARNIERE), prix=10.00,
                  ref="805.248.82", nom="Charnières UTRUSTA 110° amorties, lot de 2 — IKEA")
-POIGNEE = dict(L=12, saillie=COTES("Poignée BILLSBRO, saillie", 3, "supposée", "non donnée par la fiche : à mesurer avant de poser la butée, "
-                                  "qui doit dépasser plus qu'elle", critique=True, url=IKEA_POIGNEE), prix=6.00, ref="503.343.03", nom="Poignées BILLSBRO blanc 120 mm, lot de 2 — IKEA")
-BUTEE = dict(d=3, h=COTES("Butée de la porte, hauteur", 3.8, "fiche", "fiche Castorama, lue le 22/12/2026", url=CASTO_BUTEE), z=48.5, prix=3.69,
-             ref="3454974770761", nom="Butée Ø 30 × 38 mm caoutchouc blanc Diall — Castorama Saint-Loup")   # z : son milieu
+# clip Blum glissé dans chaque charnière : il arrête la porte avant le mur carrelé (V8.9)
+LIMITEUR = dict(n=2, angle=COTES("Limiteur d'ouverture Blum 70T3553, angle", 86, "fiche", "en degrés, blog Blum ; un acheteur a mesuré "
+                                 "environ 87", url=BLUM_LIMITEUR), prix=1.19, ref="BLU997",
+                nom="Limiteur d'ouverture 86° Blum 70T3553 pour charnière 110° — Au Comptoir de la Quincaillerie, en ligne")
+COTES("Limiteur Blum dans la charnière UTRUSTA", "compatible", "supposée", "d'après un acheteur et des vendeurs, ni IKEA ni Blum ne "
+      "l'écrivent : l'essayer sur une charnière avant de percer la porte", critique=True, url=AVIS_LIMITEUR)
+POIGNEE = dict(L=12, saillie=COTES("Poignée BILLSBRO, saillie", 3, "supposée", "non donnée par la fiche : à mesurer, elle limite l'ouverture",
+                                  url=IKEA_POIGNEE), prix=6.00, ref="503.343.03", nom="Poignées BILLSBRO blanc 120 mm, lot de 2 — IKEA")
 PRISE = dict(prix=5.59, ref="3414971087187", plaque=COTES("Plaque de prise", 8, "supposée", "de côté, de mémoire : à mesurer"),
              nom="Prise 2P+T affleurante Legrand Dooxie blanc — Castorama Saint-Loup")
 BOITE = dict(prix=2.39, ref="3414972954365", d=COTES("Boîte d'encastrement, diamètre", 6.7, "fiche", "tenue dans 18 mm à essayer sur une chute"),
@@ -169,9 +174,7 @@ AXE_PORTE = COTES("Axe de la porte du placard", "coin avant", "supposée", "une 
                   f"{cm(PORTE_Y0 - P.Y0)}", critique=True, url=IKEA_CHARNIERE)
 POI_Y = PORTE_Y1 - MONTANT / 2            # axe de la poignée, dans le montant droit
 POI_Z0, POI_Z1 = 52, 52 + POIGNEE["L"]    # entre les deux découpes, à portée de main
-# la butée, sous la poignée et plus haute qu'elle : elle s'appuie sur la porte d'entrée fermée, au bout de la porte du placard
-_u = POI_Y - BUTEE["d"] / 2 - PORTE_Y0    # son bord le plus proche des charnières
-OUVERTURE = math.degrees(math.acos(-(PORTE_Y0 - P.Y0 + RETRAIT_VANTAIL) / math.hypot(_u, BUTEE["h"])) - math.atan2(BUTEE["h"], _u))   # 86°
+OUVERTURE = min(CHARNIERE["angle"], LIMITEUR["angle"])   # la porte du placard, arrêtée par ses limiteurs
 
 # colonne : un panneau en diagonale dans l'angle du fond et du mur nord, posé sur le plateau, sous le meuble haut. Chants biseautés à 45°.
 COL_H = Z_HAUT - Z_DESSUS - JEU_PORTE     # 2 mm de moins que l'écart, à recouper à la mesure réelle
@@ -205,7 +208,7 @@ BOUT_NORD = P.X1 - P.ALCOVE["nord"]
 BOUT_SUD = P.X1 - P.ALCOVE["sud"]
 DEVANT = MX0 - GONDS_X                    # entre la façade de la machine et le vantail ouvert à 90°
 DEVANT_PORTE = PORTE_X0 - GONDS_X         # entre la porte du placard fermée et le vantail ouvert à 90°
-ANGLE_VANTAIL = math.degrees(math.asin((DEVANT_PORTE - max(BUTEE["h"], POIGNEE["saillie"])) / (POI_Y - PORTE_Y0)))   # ouverture possible, vantail à 90°
+ANGLE_VANTAIL = math.degrees(math.asin((DEVANT_PORTE - POIGNEE["saillie"]) / (POI_Y - PORTE_Y0)))   # ouverture possible, vantail à 90°
 RESTE_NIV = Z_HAUT - Z_DESSUS           # entre le dessus du plateau et le dessous du meuble haut
 TX0, TX1 = MX1 + 0.5 - TAPIS["p"], MX1 + 0.5
 TY0, TY1 = (MY0 + MY1 - TAPIS["l"]) / 2, (MY0 + MY1 + TAPIS["l"]) / 2
@@ -304,8 +307,6 @@ def blocs():
     o.append(Bloc("chene", "plateau", PX0, PX1, PY0, PY1, Z_DESSOUS, Z_DESSUS, groupe="plateau", encoche=enc))
     o.append(Bloc("melamine", "porte", PORTE_X0, PORTE_X1, PORTE_Y0, PORTE_Y1, PORTE_Z0, PORTE_Z1, groupe="porte", fenetres=(contour(FENETRES[0]), contour(FENETRES[1], True))))
     o.append(Bloc("pied", "poignee", PORTE_X0 - POIGNEE["saillie"], PORTE_X0, POI_Y - 0.6, POI_Y + 0.6, POI_Z0, POI_Z1, groupe="porte"))
-    r = BUTEE["d"] / 2
-    o.append(Bloc("pied", "butee", PORTE_X0 - BUTEE["h"], PORTE_X0, POI_Y - r, POI_Y + r, BUTEE["z"] - r, BUTEE["z"] + r, groupe="porte"))
     zc = Z_DESSUS + COL_H
     o.append(Prisme("melamine", "colonne", COL_XY, Z_DESSUS, zc, groupe="colonne", decor=tuple(("idec", plaque_3d(z)) for z in PRISES_Z + (PRISE_LED_Z,))))
     o.append(Bloc("machine", "lave_linge", MX0, MX1, MY0, MY1, TAPIS["ep"], Z_MACH, groupe="machine"))
@@ -326,9 +327,9 @@ PIECES = {
     "colonne": ("G", "Colonne, biseautée", "colonne de prises", "T50", "z"),
 }
 # ce qui ne se coupe pas : nom, matière dessinée
-AUTRES = {"poignee": ("poignée", "acier"), "butee": ("butée de la porte", "melamine"), "bac_1": ("bac du bas", "melamine"), "bac_2": ("bac du haut", "melamine"),
+AUTRES = {"poignee": ("poignée", "acier"), "bac_1": ("bac du bas", "melamine"), "bac_2": ("bac du haut", "melamine"),
           "lave_linge": ("machine à laver", "acier"), "tapis": ("tapis", "noir")}
-MOBILES = {"porte": "porte", "poignee": "porte", "butee": "porte", "bac_1": "bac du bas", "bac_2": "bac du haut"}   # ce qui s'ouvre
+MOBILES = {"porte": "porte", "poignee": "porte", "bac_1": "bac du bas", "bac_2": "bac du haut"}   # ce qui s'ouvre
 COL_TRANCHES = 3        # les chants biseautés de la colonne, en marches : elles restent dans le bois
 
 
@@ -388,13 +389,13 @@ def planches():
 
 def mobiles():
     """Ce qui s'ouvre : la porte sur ses charnières au nord (AXE_PORTE), puis les deux bacs, sortis devant le plateau."""
-    return [Porte("porte", P.X1 - PORTE_X0, P.Y1 - PORTE_Y0, -1, CHARNIERE["angle"],
-                  tampon="butée de la porte", appui="porte d'entrée fermée")] + [
+    return [Porte("porte", P.X1 - PORTE_X0, P.Y1 - PORTE_Y0, -1, OUVERTURE)] + [
         Tiroir(nom, round(BX1 - PX0, 1), derriere="porte") for nom in ("bac du bas", "bac du haut")]
 
 
 # ================================================================== ③ panneaux, quincaillerie, prix
-MAGASINS = {"weldom": dict(nom="Weldom", url=""), "casto": dict(nom="Castorama Saint-Loup", url=""), "ikea": dict(nom="IKEA", url="")}
+MAGASINS = {"weldom": dict(nom="Weldom", url=""), "casto": dict(nom="Castorama Saint-Loup", url=""), "ikea": dict(nom="IKEA", url=""),
+            "comptoir": dict(nom="Au Comptoir de la Quincaillerie", url="")}
 # prix en ligne (dates : pieces/sdb/achats_communs.py) ; le mélaminé est celui du meuble haut, stock lu au Weldom
 FORMATS = {
     "chene": dict(L=200, l=60, ep=1.8, prix=66.90, stock=None, ref="82025610", mag="weldom", statut="relevé", url=None, matiere="chene",
@@ -442,7 +443,7 @@ def pot_vernis():
 def quincaillerie():
     """Ce qui s'achète en plus des panneaux, dans l'ordre de la liste."""
     v, prises = pot_vernis(), len(PRISES_Z) + 1
-    lignes = [(CHANT, rouleaux_chant(), "weldom"), (CHARNIERE, 1, "ikea"), (POIGNEE, 1, "ikea"), (BUTEE, 1, "casto"), (BAC, 2, "ikea"),
+    lignes = [(CHANT, rouleaux_chant(), "weldom"), (CHARNIERE, 1, "ikea"), (LIMITEUR, LIMITEUR["n"], "comptoir"), (POIGNEE, 1, "ikea"), (BAC, 2, "ikea"),
               (PRISE, prises, "casto"), (BOITE, prises, "casto"), (VERIN, VERIN["n"] * len(JOUES), "casto"), (COLLE, 1, "casto"),
               (v, 1, "weldom"), (TAPIS, 1, "weldom"),
               (dict(nom="Lot de 6 équerres galvanisées 50 × 50 × 35", ref="5605252", prix=5.95), math.ceil(N_EQUERRES / 6), "weldom"),
@@ -522,8 +523,7 @@ def obstacles():
         ici("tuyaux de la machine", *t["zone"]),
         ici("arrivée du robinet", P.X1 - 2, P.X1, r - 1, r + 1, t["arrivee_z"], P.ROBINET["z"]),
         ici("meuble haut", P.X1 - 45, P.X1, P.Y0, P.Y1, Z_HAUT, Z_HAUT1),
-        ici("porte d'entrée fermée", P.PORTE["x0"], GONDS_X, P.Y0 - RETRAIT_VANTAIL - EP_VANTAIL, P.Y0 - RETRAIT_VANTAIL, 0, z,
-            quand="porte d'entrée fermée"),
+        ici("porte d'entrée fermée", P.PORTE["x0"], GONDS_X, P.Y0 - EP_VANTAIL, P.Y0, 0, z, quand="porte d'entrée fermée"),
         ici("vantail de la porte d'entrée", GONDS_X - EP_VANTAIL, GONDS_X, P.Y0, P.PORTE["l"], 0, z, quand="porte d'entrée ouverte à 90°"),
     ]
 
@@ -546,6 +546,11 @@ def propres():
              f"Marge de × {cm(marge)} avec 100 kg posés sur le bord du plateau, meuble vide et sans fixation au mur.",
              "bloquant" if marge < 1 else "verifier"),
     ]
+    # la porte sans ses limiteurs, contre ce qui ne bouge pas : ils doivent l'arrêter avant, avec de la marge
+    seule = [replace(x, angle=CHARNIERE["angle"]) if isinstance(x, Porte) else x for x in mobiles()]
+    mur = angle_libre(replace(meuble(), mobiles=seule), "porte", [o for o in obstacles() if not o.quand])
+    sortie.append(juge(mur - OUVERTURE >= 3, f"Porte : ses limiteurs l'arrêtent à {OUVERTURE}°, avant le mur", "Porte : elle touche le mur, ou presque",
+                       f"Sans eux, elle le toucherait vers {mur}°. Un limiteur dans chaque charnière, jamais dans une seule.", "verifier"))
     portee, fl = SY0 - CY1, tenue()["fleche"] / 10
     sortie.append(juge(fl <= portee / 300, f"Plateau : fléchit de {cm(fl * 10)} mm sous 100 kg", f"Plateau : trop souple, {cm(fl * 10)} mm sous 100 kg",
                        f"100 kg au milieu de la portée de {cm(portee)}, au-dessus de la machine, soit l/{portee / fl:.0f}. Charge passagère : "
@@ -637,8 +642,6 @@ def vue_plan(label=ARIA["plan"]):
         o.append(rect(JX0, y0, JX1, y1, "omel cut"))
     o.append(rect(DX0, NY1, DX1, CY0, "omel cut"))
     o.append(rect(PORTE_X0, PORTE_Y0, PORTE_X1, PORTE_Y1, "omel cut"))
-    r = BUTEE["d"] / 2
-    o.append(rect(PORTE_X0 - BUTEE["h"], POI_Y - r, PORTE_X0, POI_Y + r, "omet"))
     o.append(rect(PORTE_X0 - POIGNEE["saillie"], POI_Y - 0.6, PORTE_X0, POI_Y + 0.6, "opoi"))
     o.append(rect(PX0, PY0, PX1, PY1, "oplanl"))
     o += [DC.poly(COL_XY, "omel cut"), DC.etiquette(COL_C[0], COL_C[1], COL_C[0] - 10, COL_C[1] + 7, "Colonne", "end")]
@@ -677,7 +680,6 @@ def vue_face(label=ARIA["elevation"]):
     o += [rect(NY1, -EZ1, CY0, -EZ0, "ocache"), rect(NY1, -BZ1, CY0, -BZ0, "ocache")]
     o += [rect(BY0, -(e + BAC["h"]), BY1, -e, "ocache") for e in ETAGES]
     o.append(rect(POI_Y - 0.6, -POI_Z1, POI_Y + 0.6, -POI_Z0, "opoi"))
-    o.append(f'<circle class="omet" cx="{DC.f(POI_Y)}" cy="{-BUTEE["z"]}" r="{BUTEE["d"] / 2}"/>')
     o.append(rect(PY0, -Z_DESSUS, PY1, -Z_DESSOUS, "oplan cut"))
     o += [rect(COL_YF, -(Z_DESSUS + COL_H), COL_B[1], -Z_DESSUS, "omel"), DC.etiquette(COL_B[1], -125, COL_B[1] + 10, -130, "Colonne")]
     o += [DC.cote_h(PORTE_Y0, PORTE_Y1, 11, ext=ep), DC.cote_h(MY0, MY1, 11, ext=ep),
@@ -695,8 +697,6 @@ def vue_porte(label=ARIA["porte"]):
     for z in CHARN_Z:
         o.append(f'<circle class="ocache" cx="{DC.f(y0 + CUV_RIVE - CUVETTE / 2)}" cy="{DC.f(-z)}" r="{CUVETTE / 2}"/>')
     o += [rect(POI_Y - 0.6, -POI_Z1, POI_Y + 0.6, -POI_Z0, "opoi"),
-          f'<circle class="omet" cx="{DC.f(POI_Y)}" cy="{-BUTEE["z"]}" r="{BUTEE["d"] / 2}"/>',
-          DC.etiquette(POI_Y, -BUTEE["z"], y1 - 16, -BUTEE["z"] - 3, "Butée", "end"),
                     DC.etiquette(y0 + CUV_RIVE - CUVETTE / 2, -CHARN_Z[0], y0 + 12, -CHARN_Z[0] - 5, "Charnière"),
           DC.etiquette(POI_Y, -(POI_Z0 + POI_Z1) / 2, y1 - 16, -(POI_Z0 + POI_Z1) / 2 - 5, "Poignée", "end"),
           DC.cote_h(y0, FEN_Y0, 6, ext=0, place="gauche"), DC.cote_h(FEN_Y0, FEN_Y1, 6, ext=0), DC.cote_h(FEN_Y1, y1, 6, ext=0, place="droite"),
@@ -717,7 +717,6 @@ def vue_placard(label=ARIA["placard"]):
     for a, b in zip(z_f[::2], z_f[1::2]):
         o.append(rect(PORTE_X0, -b, PORTE_X1, -a, "omel cut"))
     o.append(rect(PORTE_X0 - POIGNEE["saillie"], -POI_Z1, PORTE_X0, -POI_Z0, "opoi"))
-    o.append(rect(PORTE_X0 - BUTEE["h"], -BUTEE["z"] - BUTEE["d"] / 2, PORTE_X0, -BUTEE["z"] + BUTEE["d"] / 2, "omet"))
     for i, e in enumerate(ETAGES):
         o += [rect(BX0, -(e + BAC["h"]), BX1, -e, "olibre"),
               DC.text((BX0 + BX1) / 2, -e - BAC["h"] / 2 + 1, f'Bac {i + 1}', "lt", "middle"),
@@ -913,12 +912,12 @@ def _plans() -> dict[str, Vue]:
 # Étape (numéro de 1 à 13 dans etapes_montage(), vues.py) où chaque pièce de blocs() est posée. Les joues nord et du milieu
 # entrent avec le U (7), la joue sud ensuite (8) ; les vérins se posent avant (4), sur les joues encore à plat.
 POSE = {"joue_n": 7, "joue_c": 7, "joue_s": 8, "fond": 7, "bas": 7, "etagere": 7, "plateau": 9, "porte": 12,
-        "poignee": 12, "butee": 12, "bac_1": 12, "bac_2": 12, "lave_linge": 13, "tapis": 13,
+        "poignee": 12, "bac_1": 12, "bac_2": 12, "lave_linge": 13, "tapis": 13,
         **{f"verin_{k}{i}": 4 for k, _, _ in JOUES for i in range(len(VERINS_X))}}
 # Étape de la pose de la colonne (pose_colonne(), 1 à 5) où la colonne est glissée dans l'angle.
 POSE_COLONNE = {"colonne": 3}
 # Pièces mises en évidence à une étape où rien n'est posé, ou en avance sur leur pose : l'étape travaille dessus.
-ACCENT = {1: ("plateau",), 3: ("porte", "poignee", "butee"), 5: ("joue_n", "joue_c", "joue_s"), 6: ("joue_n", "etagere"),
+ACCENT = {1: ("plateau",), 3: ("porte", "poignee"), 5: ("joue_n", "joue_c", "joue_s"), 6: ("joue_n", "etagere"),
           10: ("plateau",), 11: ("verin_s0", "verin_s1")}
 # Pièces dessinées en gris à une étape, sans y être posées ni mises en évidence : celles qu'on travaille.
 CONTEXTE = {4: ("joue_n", "joue_c", "joue_s"), 6: ("joue_c", "joue_s")}
@@ -950,7 +949,7 @@ def etapes_montage() -> list[str]:
     return [
         f"""<b>Mesurer l'alcôve</b> devant et au fond. Recouper le plateau à la plus petite mesure, moins {cm(2 * JEU_MUR)} : les murs ne sont jamais parfaitement droits. Faire l'encoche et le trou de la colonne, vernir.""",
         """<b>Couper les panneaux</b> à la scie circulaire avec rail, la face visible dessous, puis plaquer les chants visibles.""",
-        f"""<b>Percer et découper la porte</b> : les 2 découpes, leur chant, les 2 cuvettes, les trous de la poignée. Visser la poignée et les charnières sur la porte. Poser la butée sur la face avant, sous la poignée, son milieu à {cm(BUTEE["z"] - PORTE_Z0)} du bas de la porte et à {cm(MONTANT / 2)} de son bord : la coller à la colle MS et, si elle a un trou, la visser aussi, la vis entrant de 1,2 dans la porte sans la traverser. Mesurer d'abord la poignée : la butée doit dépasser plus qu'elle.""",
+        f"""<b>Percer et découper la porte</b> : les 2 découpes, leur chant, les 2 cuvettes, les trous de la poignée. Visser la poignée et les charnières sur la porte. Charnières fermées, glisser un limiteur d'ouverture dans chacune des {LIMITEUR["n"]}, jamais dans une seule.""",
         f"""<b>Poser les vérins.</b> Faire un essai sur une chute. Percer Ø {cm(VERIN["perce"] * 10)} bien droit dans le chant du bas de chaque joue, garnir le trou de colle MS, enfoncer le vérin. Enduire de colle les chants du bas des joues, du fond et de la porte. Laisser prendre selon la cartouche.""",
         f"""<b>À plat, sur les joues</b> : visser les équerres sous le plateau, en 4 × 16, à {cm(EQUERRES_X[0] - JX0)} de chaque bord, ras du haut, et les plaques de charnière sur la joue nord, en face des cuvettes.""",
         f"""<b>Pour le câble de la colonne</b> : percer la joue nord en face de la sortie relevée sur le mur, et entailler l'étagère de {GOUL} × {GOUL} dans son angle arrière côté nord.""",
@@ -959,8 +958,8 @@ def etapes_montage() -> list[str]:
         """<b>Glisser le plateau par l'avant</b> sur les joues et le fond, jusqu'au mur du fond : l'encoche vient autour du tuyau. Vérifier le niveau, régler les vérins.""",
         """<b>Visser les équerres dans le plateau</b> par en dessous, en 4 × 16. La machine n'est pas encore là : tout est accessible. Les vis ne traversent pas le plateau.""",
         """<b>Bloquer les pieds</b> : un point de colle MS autour de chaque embout de la joue sud, pour qu'elle ne glisse pas vers la machine. <b>Silicone</b> entre le plateau et les murs.""",
-        """<b>Clipser la porte</b> sur ses plaques, en la tenant par les côtés et pas par les cornes du haut, régler les charnières pour un jeu égal partout, et rentrer les bacs. Porte d'entrée fermée, ouvrir en grand : la butée doit toucher la porte d'entrée la première, et chaque bac sortir sans frotter.""",
-        """<b>Poser le tapis</b> et rentrer la machine par l'avant, puis raccorder. Ouvrir sa porte à fond pour vérifier qu'elle ne bute ni sur la poignée, ni sur la butée.""",
+        f"""<b>Clipser la porte</b> sur ses plaques, en la tenant par les côtés et pas par les cornes du haut, régler les charnières pour un jeu égal partout, et rentrer les bacs. Ouvrir doucement en grand : la porte doit s'arrêter vers {OUVERTURE}°, avant le mur, et chaque bac sortir sans frotter.""",
+        """<b>Poser le tapis</b> et rentrer la machine par l'avant, puis raccorder. Ouvrir sa porte à fond pour vérifier qu'elle ne bute pas sur la poignée.""",
     ]
 
 
@@ -1043,7 +1042,7 @@ def _montage() -> str:
 def _achats() -> str:
     somme = total()
     return ("<h2>Meuble bas</h2>"
-            f"<p>Le meuble bas entier coûte <b>{prix(somme)}</b> : plateau, tablettes, chant, charnières, poignées, butée, "
+            f"<p>Le meuble bas entier coûte <b>{prix(somme)}</b> : plateau, tablettes, chant, charnières et leurs limiteurs, poignées, "
             "2 bacs, 4 prises et leurs boîtes, vérins, colle, vernis, tapis, équerres, vis et silicone. Les vis 4 × 40 "
             "sont prises dans les achats du meuble haut, le kit LED aussi. Le câble, la goulotte et l'électricien ne "
             "sont pas comptés. Le détail est dans la liste d'achats.</p>"
@@ -1058,8 +1057,8 @@ def _achats() -> str:
                           "lot de poignées en contient 2, une seule sert. Non comptés : le câble, la goulotte et "
                           "l'électricien, la scie sauteuse, le rail de coupe, le foret à cuvette Ø 35, la scie cloche "
                           "Ø 67 et les clips adhésifs du fil des LED.")
-            + note_source("Butée : prix lu en ligne le 22/12/2026, stock non lu. La fiche ne dit pas si elle a un trou de vis, et la "
-                          "donne blanche dans son titre mais noire dans son tableau : à voir en magasin.")
+            + note_source(f"Limiteurs : {prix(LIMITEUR['prix'])} pièce, prix lu en ligne le 22/12/2026, 929 en stock ce jour-là. Ils "
+                          "s'achètent en ligne, aucun magasin n'a été trouvé à Marseille ; les frais de port ne sont pas comptés.")
             + deux_meubles({"bas": "", "haut": "../meuble-haut/#achats"}))
 
 
@@ -1095,9 +1094,10 @@ def _structure() -> str:
 <li><b>Découpe.</b> Fond arrondi à {cm(FEN_R)}, angles hauts de la découpe fermée à {cm(FEN_RH)} : percer un trou dans chaque angle fermé, couper à la scie sauteuse, adhésif de masquage sur le tracé. Plaquer le chant sur tout le tour pour que rien n'accroche.</li>
 <li><b>Charnières.</b> 2 <a href="https://www.ikea.com/fr/fr/p/utrusta-charn-a-amort-integre-cuisine-80524882/">IKEA UTRUSTA {CHARNIERE["angle"]}°</a> amorties, côté mur nord, à {CHARN_Z[0]} et {CHARN_Z[1]} du sol. La haute reste sous la découpe. Cuvette Ø {cm(CUVETTE * 10)} mm à percer dans la porte, plaque vissée sur la joue nord. Cotes de perçage à reprendre sur la notice IKEA avant de percer : les caissons METOD sont percés d'usine, pas nos joues.</li>
 <li><b>Poignée.</b> <a href="https://www.ikea.com/fr/fr/p/billsbro-poignee-blanc-50334303/">IKEA BILLSBRO blanc</a> de {POIGNEE["L"]}, à droite, dans le montant côté machine, entre les deux découpes, de {POI_Z0} à {POI_Z1} du sol. Elle convient aux portes de 16 à 19 mm. Le lot en contient 2, une seule sert.</li>
-<li><b>Butée.</b> <a href="{CASTO_BUTEE}">Butée en caoutchouc</a> de Ø {cm(BUTEE["d"] * 10)} mm et {cm(BUTEE["h"])} de haut, collée sur la face de la porte, sous la poignée, à {cm(BUTEE["z"])} du sol. Plus haute que la poignée, elle touche la porte d'entrée avant elle, et arrête la porte avant le mur carrelé. Elle est au bout de la porte : les charnières ne forcent pas. Rien à percer dans le carrelage.</li>
-<li><b>Ouverture.</b> Porte d'entrée fermée, la porte du placard s'ouvre à environ {OUVERTURE:.0f}°, estimation à vérifier sur place : sa butée s'appuie alors contre la porte d'entrée. Les bacs sortent tout droit. <b>Porte d'entrée ouverte à 90°, elle ne s'ouvre que d'environ {ANGLE_VANTAIL:.0f}°</b> : le vantail n'est qu'à {cm(DEVANT_PORTE)} devant elle. Il faut donc fermer la porte d'entrée pour sortir un bac, pas pour jeter du linge.</li>
-<li><b>Porte de la machine.</b> Elle s'ouvre vers le placard, et la butée, plus haute que la poignée, dépasse de {cm(JX0 - PORTE_X0 + max(BUTEE["h"], POIGNEE["saillie"]))} devant les joues. Son angle maximal n'a pas été relevé : à vérifier avant de percer pour la poignée.</li>
+<li><b>Limiteurs d'ouverture.</b> Un <a href="{VENTE_LIMITEUR}">clip Blum 70T3553</a> dans chacune des {LIMITEUR["n"]} charnières : la porte s'arrête à {LIMITEUR["angle"]}° au lieu de toucher le mur carrelé vers 93°. Il ne se voit pas, ne se colle pas, et agit que la porte d'entrée soit ouverte ou fermée. L'arrêt est tout près de l'axe : pousser de 5 kg sur la poignée porte ouverte fait un effort d'environ {5 * 9.81 * (POI_Y - PORTE_Y0) / 100:.0f} N m, partagé entre les 2 charnières et leurs vis dans l'aggloméré. Ne pas s'appuyer sur la porte ouverte.</li>
+<li><b>Repli sans limiteur.</b> Une <a href="{REPLI_BUTEE}">butée en caoutchouc</a> de Ø 30 mm et 3,8 de haut (Castorama, 3,69 € le 22/12/2026, non comptée), collée sous la poignée. Plus haute qu'elle, elle s'appuie sur la porte d'entrée fermée, vers 86°. Elle ménage les charnières, mais elle se voit et n'agit que porte d'entrée fermée.</li>
+<li><b>Ouverture.</b> Porte d'entrée fermée, la porte du placard s'ouvre à {OUVERTURE}°, arrêtée par ses limiteurs, à vérifier sur place : la poignée passe alors tout près de la porte d'entrée. Les bacs sortent tout droit. <b>Porte d'entrée ouverte à 90°, elle ne s'ouvre que d'environ {ANGLE_VANTAIL:.0f}°</b> : le vantail n'est qu'à {cm(DEVANT_PORTE)} devant elle. Il faut donc fermer la porte d'entrée pour sortir un bac, pas pour jeter du linge.</li>
+<li><b>Porte de la machine.</b> Elle s'ouvre vers le placard, et la poignée dépasse maintenant de {cm(JX0 - PORTE_X0 + POIGNEE["saillie"])} devant les joues. Son angle maximal n'a pas été relevé : à vérifier avant de percer pour la poignée.</li>
 </ul>"""
             + "\n<h3>Pieds</h3>\n"
             + f"""<p>Le mélaminé ne touche jamais le sol. Sous chaque joue, <b>{VERIN["n"]} vérins réglables</b> encastrés dans le chant du bas, à {cm(VERINS_X[0] - JX0)} de chaque bord. Le fond, le bas et la porte restent suspendus, sans pied.</p>
@@ -1202,7 +1202,7 @@ def vue_explication() -> Vue:
 
 # ================================================================== ⑨ les changements et le document
 CHANGEMENTS = [
-    ("V8.9", "22/12/2026", "Butée ajoutée sur la porte du placard, à la demande du client : un tampon de caoutchouc de 3,8 de haut, sous la poignée, qui s'appuie sur la porte d'entrée fermée et arrête la porte à 86°, avant la poignée et avant le mur carrelé. Ni perçage dans le carrelage, ni panneau en plus : le meuble bas passe à 300,51 €."),
+    ("V8.9", "22/12/2026", "Ouverture de la porte du placard limitée à 86°, à la demande du client, pour qu'elle ne touche plus le mur carrelé : un clip Blum dans chacune des 2 charnières. Rien à percer ni à coller, rien de visible, les bacs sortent toujours en entier. Débit inchangé : le meuble bas passe à 299,20 €, frais de port des clips en plus."),
     ("V8.8", "22/12/2026", "Deux onglets de plus : 3D (tourner le meuble, l'ouvrir, choisir une pièce) et Contrôles (ce qui est vérifié, ce qui reste à mesurer sur place). Dessin, cotes, débit, achats et prix inchangés."),
     ("V8.7", "17/11/2026", "Plan de travail remonté à 92 (dessus du plateau), à la demande du client : 4,2 d'air au-dessus de la machine au lieu de 1. Joues, fond et porte rallongés de 3,2 (joues de 88,2, porte de 88), étages de 42,3, découpes de la porte recalées sur les 3/4 de chaque étage, colonne raccourcie à 65,8. Tout tient encore dans les mêmes tablettes : prix inchangé."),
     ("V8.6", "17/11/2026", "Plans séparés en deux onglets : Plans (dessins cotés, avec Mesurer) et Iso (vues axonométriques : iso, sans la porte, éclatée)."),

@@ -88,13 +88,11 @@ PLAN_A_92 = {"étages égaux de 40,7": "étages égaux de 42,3", "3/4 de 40,7, s
              "dessous du meuble haut : 69,2": "dessous du meuble haut : 66", "Chant : 7,4 m": "Chant : 7,6 m",
              "à 100, 110 et 120 du sol": "à 103, 113 et 123 du sol",
              "Masse du meuble ≈ 41 kg, dont ≈ 4,1 kg": "Masse du meuble ≈ 42 kg, dont ≈ 4,3 kg"}
-# V8.9 : la butée de la porte du placard, un article de plus
-BUTEE = {"296,82 €": "300,51 €", "476,64 €": "480,33 €", "305,82 €": "309,51 €", "charnières, poignées, 2 bacs": "charnières, poignées, butée, 2 bacs",
-         "environ 85°, estimation à vérifier sur place : la poignée arrive contre la porte d'entrée. Les bacs sortent alors tout droit.":
-         "environ 86°, estimation à vérifier sur place : sa butée s'appuie alors contre la porte d'entrée. Les bacs sortent tout droit.",
-         "et la poignée dépasse maintenant de 5 devant les joues": "et la butée, plus haute que la poignée, dépasse de 5,8 devant les joues",
-         "qu'elle ne bute pas sur la poignée.": "qu'elle ne bute ni sur la poignée, ni sur la butée.",
-         "que d'environ 7°": "que d'environ 6°"}
+# V8.9 : les limiteurs de la porte du placard, un article de plus
+LIMITEURS = {"296,82 €": "299,20 €", "476,64 €": "479,02 €", "305,82 €": "308,20 €",
+             "charnières, poignées, 2 bacs": "charnières et leurs limiteurs, poignées, 2 bacs",
+             "environ 85°, estimation à vérifier sur place : la poignée arrive contre la porte d'entrée. Les bacs sortent alors tout droit.":
+             "86°, arrêtée par ses limiteurs, à vérifier sur place : la poignée passe alors tout près de la porte d'entrée. Les bacs sortent tout droit."}
 CHIFFRES_A_92 = {"84,8": "88", "85": "88,2", "69": "65,8"}      # cellules isolées des tableaux
 
 
@@ -103,6 +101,6 @@ def corrige(t: str) -> str:
         t = t.replace(a, b)
     for a, b in PLAN_A_92.items():
         t = t.replace(a, b)
-    for a, b in BUTEE.items():
+    for a, b in LIMITEURS.items():
         t = t.replace(a, b)
     return CHIFFRES_A_92.get(t, t)

@@ -47,7 +47,7 @@ def test_liste_d_achats_179_82():
 
 def test_total_des_deux_meubles():
     h = deux_meubles({"bas": "", "haut": ""})
-    for montant in ("300,51 €", "179,82 €", "480,33 €"):
+    for montant in ("299,20 €", "179,82 €", "479,02 €"):
         assert montant in h
 
 

@@ -12,7 +12,7 @@ def test_donnees_comme_modele_py():
 def test_deux_meubles():
     assert S.startswith("<h2>Les deux meubles</h2>") and round(AC.total_haut(), 2) == 179.82
     assert "<td>Meuble bas</td>" in S and "meuble-bas" not in S and '<a href="../meuble-haut/#achats">Meuble haut</a>' in S
-    for montant in ("300,51 €", "179,82 €", "480,33 €", "428,33 €"):
+    for montant in ("299,20 €", "179,82 €", "479,02 €", "428,33 €"):
         assert montant in S
     assert AC.prix(9) == "9,00 €" and AC.prix(296.82) == "296,82 €"
 

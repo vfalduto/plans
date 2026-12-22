@@ -38,7 +38,7 @@ def test_chaque_piece_a_un_appui_reel():
 
 
 def test_pieces_du_meuble():
-    attendu = {"joue_n", "joue_c", "joue_s", "fond", "bas", "etagere", "bac_1", "bac_2", "porte", "poignee", "butee", "plateau", "lave_linge", "tapis", "colonne"} | {f"verin_{k}{i}" for k in "ncs" for i in "01"}
+    attendu = {"joue_n", "joue_c", "joue_s", "fond", "bas", "etagere", "bac_1", "bac_2", "porte", "poignee", "plateau", "lave_linge", "tapis", "colonne"} | {f"verin_{k}{i}" for k in "ncs" for i in "01"}
     assert {b.nom for b in B.blocs()} == attendu
 
 
@@ -164,7 +164,7 @@ def test_tuyaux_libres():
 
 def test_equerres_et_prix():
     assert B.N_EQUERRES == 6
-    attendu = 66.90 + 2 * 16.50 + 13.59 + 2 * 9.50 + 10 + 6 + 3.69 + 2 * 5.99 + 4 * 5.59 + 4 * 2.39 + 6 * 3.59 + 8.99 + 37.50 + 13.50 + 5.95 + 7.95 + 9.00
+    attendu = 66.90 + 2 * 16.50 + 13.59 + 2 * 9.50 + 10 + 6 + 2 * 1.19 + 2 * 5.99 + 4 * 5.59 + 4 * 2.39 + 6 * 3.59 + 8.99 + 37.50 + 13.50 + 5.95 + 7.95 + 9.00
     assert abs(B.total() - attendu) < 0.01
     refs = [ref for _, ref, _, _, _ in B.articles()]
     assert B.FORMATS["chene"]["ref"] in refs and B.TAPIS["ref"] in refs and B.VERIN["ref"] in refs and B.BAC["ref"] in refs
@@ -219,7 +219,7 @@ def test_tenue():
 
 
 def test_valeurs():
-    assert round(B.total(), 2) == 300.51 and B.rouleaux_chant() == 2 and B.cm(B.chant_vu() / 100) == "7,6"
+    assert round(B.total(), 2) == 299.20 and B.rouleaux_chant() == 2 and B.cm(B.chant_vu() / 100) == "7,6"
     assert (B.cm(B.NIV_H), B.cm(B.Z_DESSUS), B.cm(B.PY1 - B.PY0), B.cm(B.BAIE), B.cm(B.COL_H)) == \
            ("42,3", "92", "114,4", "47,5", "65,8")
     assert len(B.articles()) == 17
@@ -238,7 +238,7 @@ def test_lit_le_meuble_haut():
 
 
 def test_changements_comme_l_ancienne_page():
-    # les seize changements de l'ancienne page à l'identique, sous la V8.6 (Iso), la V8.7 (plan à 92) la V8.8 (3D, Contrôles) et la V8.9 (butée)
+    # les seize changements de l'ancienne page à l'identique, sous la V8.6 (Iso), la V8.7 (plan à 92) la V8.8 (3D, Contrôles) et la V8.9 (limiteurs)
     assert document.VERSION == "V8.9" and len(document.CHANGEMENTS) == 20
     assert document.CHANGEMENTS[2][:2] == ("V8.7", "17/11/2026") and "92" in document.CHANGEMENTS[2][2]
     assert document.CHANGEMENTS[3][:2] == ("V8.6", "17/11/2026") and "Iso" in document.CHANGEMENTS[3][2]

@@ -282,7 +282,7 @@ async page => {
     await ouvrir(page, DOC + "#achats");
     await vueAffichee(page, "achats", "achats");
     const total = await page.evaluate(() => document.querySelector('section[data-vue="achats"]').textContent.replace(/\s+/g, " "));
-    for (const m of ["179,82 €", "300,51 €", "480,33 €", "Total du meuble haut"]) verifier(total.includes(m), `achats : « ${m} » absent`);
+    for (const m of ["179,82 €", "299,20 €", "479,02 €", "Total du meuble haut"]) verifier(total.includes(m), `achats : « ${m} » absent`);
     const lien = page.locator('section[data-vue="achats"] a:has-text("Meuble bas")').first();
     const [reponse] = await Promise.all([page.waitForNavigation(), lien.click()]);
     const ici = await page.evaluate(() => location.pathname + location.hash);

@@ -5,7 +5,7 @@ Trois niveaux : « bloquant » (le meuble ne se fait pas tel quel), « verifier 
 n'arrête la construction de la page. Ils aident à éviter les erreurs, sans remplacer un mètre.
 """
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from commun.meuble import PHYSIQUE, Coulissante, Porte, Tiroir, chiffrage, cote, cote_juste
 
@@ -229,31 +229,6 @@ def _butee_posee(m, mob, siennes, obstacles):
     return Alerte("ok", f"{mob.nom} : sa butée l'arrête à {angle}°, avant : {nom or 'le mur'}", detail)
 
 
-def _tampon_porte(m, mob, obstacles):
-    """Le contrôle d'une porte arrêtée par un tampon qu'elle porte : il touche le voisin prévu avant tout le reste de la porte,
-    et loin des charnières. Rend (angle d'arrêt ou None, alerte)."""
-    placees = [(p.nom, b) for p, b in _placees(m, m.planches) if p.mobile == mob.nom]
-    tampon, reste_porte = [b for n, b in placees if n == mob.tampon], [b for n, b in placees if n != mob.tampon]
-    appuis = [o for o in obstacles if o.nom == mob.appui]
-    touche = lambda bs: min((a for o in appuis if (a := _butee_porte(mob, bs, (o.x, o.y, o.z))) is not None), default=None)  # noqa: E731
-    angle, sans = touche(tampon), touche(reste_porte)
-    if angle is None:
-        return None, Alerte("verifier", f"{mob.nom} : {mob.tampon} ne touche rien", f"Elle devait s'appuyer sur : {mob.appui}.")
-    if sans is not None and sans < angle:
-        return None, Alerte("verifier", f"{mob.nom} : touche avant sa butée, à {sans}°", f"Contre : {mob.appui}. Prendre une butée plus haute.")
-    place, _ = _reste(mob, reste_porte, appuis, angle)
-    largeur = max(math.dist((mob.x, mob.y), c) for b in reste_porte for c in mob.coins(b, 0))
-    (x0, x1), (y0, y1), _ = tampon[0]
-    bras = math.dist((mob.x, mob.y), ((x0 + x1) / 2, (y0 + y1) / 2)) / largeur
-    detail = (f"Il reste {cote(place)} cm entre le reste de la porte et : {mob.appui}. Appui à {bras * 100:.0f} % de la largeur de la "
-              "porte, compté depuis les charnières.")
-    if place < MARGE / 2:                            # le caoutchouc s'écrase : un demi-centimètre au moins
-        return angle, Alerte("verifier", f"{mob.nom} : sa butée ne dépasse pas assez", detail + " Prendre une butée plus haute.")
-    if bras < 0.5:
-        return angle, Alerte("verifier", f"{mob.nom} : butée trop près des charnières", detail + " Elle ferait levier : l'éloigner.")
-    return angle, Alerte("ok", f"{mob.nom} : sa butée l'arrête à {angle}°, contre : {mob.appui}", detail)
-
-
 def conflits(m):
     """Paires (a, b) : a ne s'ouvre pas en entier quand b est déjà ouvert, ou l'inverse. Un tiroir et la porte qui le cache
     n'en sont pas une : la porte s'ouvre d'abord, `ouvertures` regarde ce qu'elle laisse."""
@@ -281,11 +256,7 @@ def ouvertures(m, obstacles):
     for mob in m.mobiles:
         siennes = [b for p, b in placees if p.mobile == mob.nom]
         if isinstance(mob, Porte):
-            mob = replace(mob, x=mob.x + dx, y=mob.y + dy)
-        voulu = None
-        if getattr(mob, "tampon", ""):
-            voulu, alerte = _tampon_porte(m, mob, obstacles)
-            sortie.append(alerte)
+            mob = Porte(mob.nom, mob.x + dx, mob.y + dy, mob.sens, mob.angle)
         if any(p.butee == mob.nom for p in m.planches):
             sortie.append(_butee_posee(m, mob, siennes, obstacles))
             mob = Porte(mob.nom, mob.x, mob.y, mob.sens, arret(m, mob.nom) or mob.angle)
@@ -301,11 +272,6 @@ def ouvertures(m, obstacles):
             jusque = _butee_glisse(mob, siennes, touche)
             if jusque is not None and jusque < min(butees.get(k, (math.inf,))[0] for k in ("", quand)):
                 butees[quand] = (jusque, nom)
-        if voulu is not None:                        # l'appui de la butée est voulu ; le mur d'après n'est jamais atteint
-            selons = {o.quand for o in obstacles if o.quand}
-            if "" in butees and selons and all(k in butees and butees[k][0] <= butees[""][0] for k in selons):
-                del butees[""]
-            butees = {k: v for k, v in butees.items() if v != (voulu, mob.appui)}
         for quand, (jusque, nom) in butees.items():
             gene = True
             porte = isinstance(mob, Porte)

@@ -209,16 +209,13 @@ class Planche:
 @dataclass(frozen=True)
 class Porte:
     """Porte battante d'axe vertical (x, y) ; `sens` : 1 si elle s'étend vers +y depuis ses charnières, -1 sinon ;
-    `angle` : ouverture de la charnière. Le dessin la montre à 90°. `tampon` : la pièce, fixée sur la porte, qui l'arrête en
-    s'appuyant sur le voisin nommé `appui`, avant que le reste de la porte ne touche."""
+    `angle` : ouverture de la charnière. Le dessin la montre à 90°."""
     nom: str
     x: float
     y: float
     sens: int
     angle: float = 110
     mot: str = "ouverte"
-    tampon: str = ""
-    appui: str = ""
 
     def point(self, x, y, angle):
         c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle)) * self.sens
@@ -329,10 +326,6 @@ class Meuble:
         perdus = [x.derriere for x in self.mobiles if isinstance(x, Tiroir) and x.derriere and x.derriere not in portes]
         if perdus:
             raise ValueError(f"{self.nom} : tiroir derrière une porte non déclarée : {', '.join(perdus)}")
-        seuls = [x.tampon for x in self.mobiles if isinstance(x, Porte) and x.tampon
-                 and not any(p.nom == x.tampon and p.mobile == x.nom for p in self.planches)]
-        if seuls:
-            raise ValueError(f"{self.nom} : tampon absent de sa porte : {', '.join(seuls)}")
         biais = [p.nom for p in self.planches if p.angle and p.mobile]
         if biais:
             raise ValueError(f"{self.nom} : une pièce de porte ou de tiroir ne peut pas être de biais : {', '.join(biais)}")

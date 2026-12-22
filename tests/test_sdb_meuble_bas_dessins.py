@@ -23,24 +23,11 @@ def _sans_nombres(svg):
     return re.sub(r"-?\d+(?:[.,]\d+)?", "#", re.sub(r'<polyline class="lead"[^>]*/>', "", svg))
 
 
-def _sans_butee(k, monkeypatch):
-    """Le dessin de la V8.8 : sans la butée (V8.9), porte ouverte à 85° sur le plan."""
-    blocs, r, z = B.blocs, B.BUTEE["d"] / 2, B.BUTEE["z"]
-    monkeypatch.setattr(B, "blocs", lambda *a, **q: [b for b in blocs(*a, **q) if b.nom != "butee"])
-    monkeypatch.setattr(B, "OUVERTURE", 85)
-    svg = D.DESSINS[k]()
-    svg = svg.replace(B.rect(B.PORTE_X0 - B.BUTEE["h"], B.POI_Y - r, B.PORTE_X0, B.POI_Y + r, "omet"), "")
-    svg = svg.replace(B.rect(B.PORTE_X0 - B.BUTEE["h"], -z - r, B.PORTE_X0, -z + r, "omet"), "")
-    svg = svg.replace(f'<circle class="omet" cx="{B.DC.f(B.POI_Y)}" cy="{-z}" r="{r}"/>', "")
-    return svg.replace(B.DC.etiquette(B.POI_Y, -z, B.PORTE_Y1 - 16, -z - 3, "Butée", "end"), "")
-
-
 @pytest.mark.parametrize("k", ORDRE)
 def test_dessin_comme_l_ancienne_page(k, monkeypatch):
     """Identique à l'ancienne page ; pour les dessins qui dépendent de la hauteur du plan, mêmes éléments, cotes à part."""
-    if k in ("elevation", "iso", "eclate", "plan", "placard", "porte"):
-        assert D.DESSINS[k]() != _sans_butee(k, monkeypatch), "la butée n'est pas dessinée"
-    neuf, vieux = _sans_butee(k, monkeypatch), dessin(page_bas(), D.ARIA[k])
+    monkeypatch.setattr(B, "OUVERTURE", 85)                  # V8.9 : 86° ; seul l'angle de la porte change sur le plan
+    neuf, vieux = D.DESSINS[k](), dessin(page_bas(), D.ARIA[k])
     if k in SANS_HAUTEUR:
         assert neuf == vieux
     else:
