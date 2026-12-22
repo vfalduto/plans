@@ -40,7 +40,12 @@ if curl -s -o /dev/null "$site"; then
   exit 2
 fi
 mkdir -p "$racine/cache"
-python3 -m http.server "$port" --bind 127.0.0.1 --directory "$servi" \
+# file d'attente de 128 connexions : avec les 5 de python3 -m http.server, le navigateur en voit de refusées
+python3 -c 'import sys, functools, http.server as h
+h.ThreadingHTTPServer.request_queue_size = 128
+servir = functools.partial(h.SimpleHTTPRequestHandler, directory=sys.argv[2])
+h.ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), servir).serve_forever()' \
+  "$port" "$servi" \
   >"$racine/cache/essai-serveur-$port.log" 2>&1 &
 serveur=$!
 fermer() {

@@ -1,4 +1,4 @@
-# Rendu Blender (Cycles) de la cuisine V13, à partir de <sortie>/cuisine-v13.glb (cad.py, just cuisine-amenagement-cad).
+# Rendu Blender (Cycles) de la cuisine V13, construit directement depuis les volumes de pieces/cuisine/volumes.py.
 #
 #   blender -b --python-exit-code 1 --python pieces/cuisine/amenagement/rendu.py -- [échantillons] [caméra ...]
 # Lancé par `just rendu cuisine/amenagement` (cache des empreintes : commun/rendu_cache.py) et
@@ -35,6 +35,7 @@ if R is None:
 from commun.modele import Camera  # noqa: E402
 from pieces.cuisine import modele as M  # noqa: E402
 from pieces.cuisine import piece  # noqa: E402
+from pieces.cuisine.volumes import volumes  # noqa: E402
 
 OUT = os.environ.get("CUISINE_SORTIE", os.path.join(RACINE, "cache", "cuisine"))
 os.makedirs(OUT, exist_ok=True)
@@ -203,6 +204,22 @@ def boite(sc, nom, x0, x1, y0, y1, z0, z1):
     o.data.transform(Matrix.Diagonal(tuple(o.scale) + (1,)))
     o.scale = (1, 1, 1)
     return o
+
+
+def volume(sc, nom, morceaux):
+    """Objet Blender d'un volume de pieces/cuisine/volumes.py (cm → m, y déjà vers le nord)."""
+    pts, faces = [], []
+    for sommets, fs in morceaux:
+        faces += [tuple(len(pts) + i for i in f) for f in fs]
+        pts += [(x / 100, y / 100, z / 100) for x, y, z in sommets]
+    me = bpy.data.meshes.new(nom)
+    me.from_pydata(pts, [], faces)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.triangulate(bm, faces=bm.faces)   # sans quoi le chanfrein (chanfreiner) change un peu les arêtes
+    bm.to_mesh(me)
+    bm.free()
+    sc.collection.objects.link(bpy.data.objects.new(nom, me))
 
 
 def complements(sc):
@@ -382,8 +399,9 @@ def porte_cellier(sc, ouverte):
 # ------------------------------------------------------------------ scène
 def build_scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, "cuisine-v13.glb"), import_shading="FLAT")
     sc = bpy.context.scene
+    for nom, morceaux in volumes():
+        volume(sc, nom, morceaux)
     complements(sc)
     bonde_et_balais(sc)
     mats, inconnus = {}, set()

@@ -293,7 +293,7 @@ def _electricite():
 
 
 # ------------------------------------------------------------------ rendus, matériaux, rangements, capacité
-RENDUS_METHODE = ("Blender (Cycles) depuis le modèle FreeCAD de la version indiquée sous chaque image (rendus faits sur "
+RENDUS_METHODE = ("Blender (Cycles) depuis le modèle de la version indiquée sous chaque image (rendus faits sur "
                   "demande) : 21 juin, 17 h, soleil réel par la fenêtre, suspension et LED allumées ; matériaux de la "
                   "section Matériaux (teintes indicatives).")
 
