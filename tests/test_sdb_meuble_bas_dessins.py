@@ -3,9 +3,11 @@ from html import escape
 import pytest
 from commun.css_dessins import css_dessins
 from commun.modele import Document, Variante, verifier
-from pieces.sdb.meuble_bas import dessins as D, vues
+from meubles import meuble_bas as B
 from tests.outils import RACINE
 from tests.sdb_anciennes import dessin, page_bas, sans_aria, texte
+
+D = vues = B
 
 ORDRE = ["elevation", "iso", "iso-ouvert", "eclate", "plan", "coupe", "placard", "porte", "joue", "colonne",
          "colonne-dessus"]
@@ -39,7 +41,7 @@ def test_plan_a_92():
 def test_cinq_vues_et_verifier():
     doc = Document("sdb", "meuble-bas", "Meuble bas", "construction", (Variante("", "Meuble bas", "V8.5", ()),), vues.vues)
     verifier(doc, V)
-    assert list(V) == ["plans", "iso", "decoupe", "montage", "achats", "explication"]
+    assert list(V) == ["plans", "iso", "3d", "decoupe", "montage", "achats", "controles", "explication"]
     with pytest.raises(ValueError):
         vues.vues("autre")
 

@@ -5,7 +5,7 @@ from html import escape
 from commun.css_dessins import css_dessins
 from commun.modele import Document, Variante, verifier
 from pieces.sdb import iso
-from pieces.sdb.meuble_bas import modele as B
+from meubles import meuble_bas as B
 from pieces.sdb.meuble_haut import dessins as D, modele as H, vues
 from tests.outils import RACINE
 from tests.sdb_anciennes import FIXTURES, dessin, morceaux, sans_aria, texte
@@ -49,7 +49,7 @@ def test_dessins_comme_l_ancienne_page():
 
 def test_la_pose_suit_le_vrai_meuble_bas():
     """Le caisson se pose sur des cales, elles-mêmes sur le plan du meuble bas : textes, étapes et dessins prennent la
-    hauteur de pieces/sdb/meuble_bas/modele.py, jamais celle de l'ancien meuble (plan à 87,3, cales de 70,7)."""
+    hauteur de meubles/meuble_bas.py, jamais celle de l'ancien meuble (plan à 87,3, cales de 70,7)."""
     assert H.CALE == B.Z_HAUT - B.Z_DESSUS == M.CH["z0"] - B.Z_DESSUS
     assert B.Z_DESSUS + H.CALE + (M.CH["z1"] - M.CH["z0"]) <= M.H          # le caisson posé tient sous le plafond
     page = texte(" ".join(_scenes(v) for v in V.values())) + " ".join(vues.alt(k) for k in vues.ALTS)

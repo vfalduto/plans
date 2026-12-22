@@ -2,7 +2,7 @@
 
 Copie, à l'octet, de la projection de 3d/sdb/montage.py (proj … dessin) : on regarde le meuble depuis la salle de bain,
 en hauteur, un peu du côté sud. Les pièces sont lues par leurs attributs (un profil a `xz`, un prisme `xy`, un bloc
-ses six bornes), pas par leur classe : celles du meuble bas (pieces/sdb/meuble_bas/modele.py) et celles de
+ses six bornes), pas par leur classe : celles du meuble bas (meubles/meuble_bas.py) et celles de
 3d/sdb/modele.py (meuble haut, encore en passerelle) passent toutes. Les murs viennent de pieces/sdb/piece.py.
 """
 import math

@@ -3,12 +3,12 @@ d'achats et son total.
 
 Le modèle est celui de 3d/sdb/modele.py (V6.4, `M`), chargé par pieces.sdb.ancien. Il décrit le caisson haut, mais aussi
 l'ancien meuble bas V6 : ne rien en lire du bas (Z_DESSUS, Z_PLAN, FACE…). Tout ce qui touche au meuble bas vient de `B`
-(pieces/sdb/meuble_bas/modele.py), comme CALE. Il reste en place (cad.py et les essais de
+(meubles/meuble_bas.py), comme CALE. Il reste en place (cad.py et les essais de
 explorations/ le lisent aussi). Les calculs ci-dessous sont repris de 3d/sdb/plan.py, haut.py et pages.py, qui
 produisaient la page du meuble haut ; un test garde leurs résultats.
 """
 from pieces.sdb import ancien
-from pieces.sdb.meuble_bas import modele as B
+from meubles import meuble_bas as B
 from pieces.sdb.meuble_haut import calepinage as CAL
 
 M = ancien.modele()
