@@ -1,4 +1,5 @@
 """Salon, étagères (meubles/etageres.py) : cotes, caméras, rendus, changements, volumes, empreinte."""
+from html import escape
 import re
 import types
 
@@ -111,8 +112,20 @@ def test_controles(cle):
     # l'onglet lit les résultats de la Tenue : chaque taux au-dessus de 100 % y est, avec le même nombre
     assert [t for t in titres if t.endswith(" %")] == [f"{b.piece} : {round(b.taux * 100)} %" for b in etageres.bilan() if b.taux > 1]
     # l'avertissement est dans chaque vue où l'on fabrique ou achète
-    for vue in ("plans", "decoupe", "montage", "achats", "explication"):
+    for vue in ("plans", "3d", "decoupe", "montage", "achats", "controles"):
         assert etageres.A_REVOIR in page(etageres, cle, vue), vue
+
+
+@pytest.mark.parametrize("cle", etageres.CLES)
+def test_le_choix_de_l_accroche(cle):
+    """Le chapitre ouvre l'Explication, avec huit schémas, et compte les pièces de la disposition ; il ne change pas le meuble."""
+    texte = page(etageres, cle, "explication")
+    choix = texte[:texte.index('class="chapo"')]
+    assert 'href="#explication"' in etageres.A_REVOIR and choix.startswith("<h2>Accroche : le choix à faire</h2>")
+    assert choix.count("<h3>Solution ") == 3 and choix.count("<svg") == 8 and "nan" not in choix
+    appuis = sum(t["b"] - t["a"] + 1 for t in etageres.etat(cle).ts)
+    assert f"pour {2 * appuis} morceaux de 28" in choix and f"{appuis} consoles de 27" in choix
+    assert all(escape(url) in choix or url in choix for url, _ in etageres.SOURCES_CHOIX.values())
 
 
 def test_la_vis_du_milieu_recoupe_un_trou():

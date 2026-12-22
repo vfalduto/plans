@@ -382,7 +382,7 @@ def _explication(cle):
 def test_ordre_de_l_explication():
     for c in CLES:
         assert re.findall(r"<h2>(.*?)</h2>", _explication(c)) == [
-            "Dispositions", "Le mécanisme", "Présentoir", "Rendus 3D", "Matériaux", "Tenue : poids et chute",
+            "Accroche : le choix à faire", "Le meuble aujourd'hui", "Dispositions", "Le mécanisme", "Présentoir", "Rendus 3D", "Matériaux", "Tenue : poids et chute",
             "À vérifier sur place"]
 
 
@@ -503,10 +503,10 @@ TOUT = {c: D.generer(c) for c in CLES}
 def test_document():
     assert (D.piece, D.id, D.nom, D.type, D.options) == ("salon", "etageres", "Étagères", "construction", ())
     assert [(v.id, v.nom, v.version, len(v.changements), v.figees) for v in D.variantes] == [
-        ("actuelle", "Actuelle", "V1.10", 11, ()), ("rangs", "Rangs", "V1.10", 0, ()),
-        ("decalee", "Décalée", "V1.10", 0, ()), ("escalier", "Escalier", "V1.10", 0, ())]
-    # l'historique de l'ancienne page à l'identique, sous la V1.10 et la V1.9 (onglet Iso)
-    _, nouveau, *anciens = D.variantes[0].changements
+        ("actuelle", "Actuelle", "V1.11", 12, ()), ("rangs", "Rangs", "V1.11", 0, ()),
+        ("decalee", "Décalée", "V1.11", 0, ()), ("escalier", "Escalier", "V1.11", 0, ())]
+    # l'historique de l'ancienne page à l'identique, sous la V1.11, la V1.10 et la V1.9 (onglet Iso)
+    _, _, nouveau, *anciens = D.variantes[0].changements
     assert (nouveau.version, nouveau.date) == ("V1.9", "17/11/2026") and "Iso" in nouveau.texte
     assert [(c.version, c.date, c.texte) for c in anciens] == [(c.version, c.date, c.texte) for c in depuis_page(ANCIENNE)]
     for c, vs in TOUT.items():
@@ -580,9 +580,9 @@ def test_bascule():
 
 def test_journal_apres_la_bascule():
     lignes = [e for e in entrees(charger_site().SITE) if e.piece == "Salon" and e.document == "Étagères"]
-    assert [e.version for e in lignes[:2]] == ["V1.10", "V1.9"]
-    assert [(e.version, e.texte) for e in lignes[2:]] == [(c.version, c.texte) for c in depuis_page(ANCIENNE)]
-    assert len(lignes) == 11 and {e.lien for e in lignes} == {"salon/etageres/"} and {e.variante for e in lignes} == {"Actuelle"}
+    assert [e.version for e in lignes[:2]] == ["V1.11", "V1.10"]
+    assert [(e.version, e.texte) for e in lignes[3:]] == [(c.version, c.texte) for c in depuis_page(ANCIENNE)]
+    assert len(lignes) == 12 and {e.lien for e in lignes} == {"salon/etageres/"} and {e.variante for e in lignes} == {"Actuelle"}
 
 
 def _table(html: str, entete: str) -> str:

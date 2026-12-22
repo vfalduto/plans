@@ -14,6 +14,7 @@ import copy
 import functools
 import math
 import re
+from dataclasses import replace
 from html import escape
 from pathlib import Path
 from types import SimpleNamespace
@@ -34,7 +35,7 @@ from meubles import enfilade
 from meubles.enfilade import ENFILADE as EN
 from pieces.salon.piece import PASSAGE, Bloc, H, L as L_SALON, P as P_SALON
 
-VERSION = "V1.10"
+VERSION = "V1.11"
 DATE = "29/10/2026"          # relevé des prix (WebSearch, fiches en ligne ; stock non vérifié)
 NATURE = "fabriqué"
 ETAT = "à construire, accroche à revoir"
@@ -223,8 +224,9 @@ METRES_ETAGERES = sum(y1 - y0 for _, y0, y1, _ in ETAGERES["tablettes"]) / 100
 # fil du chêne. Rien n'est à percer, fabriquer ni acheter pour elle avant que le propriétaire ait choisi une solution.
 A_REVOIR = ("<p><b>L'accroche est à revoir : ne rien percer, fabriquer ni acheter pour elle.</b> Une relecture de menuiserie du "
             "22/12/2026 calcule que la tablette, tenue seulement à l'arrière, plie en travers du fil du chêne, bien au-delà de "
-            "ce que la norme admet. C'est un calcul, sans essai. Le détail est dans "
-            '<a href="#explication">Explication</a>, « Tenue », et dans <a href="#controles">Contrôles</a>.</p>')
+            "ce que la norme admet. C'est un calcul, sans essai. "
+            '<a href="#explication">Voir les trois solutions et choisir</a>.</p>')
+A_REVOIR_ICI = A_REVOIR.replace('<a href="#explication">Voir les trois solutions et choisir</a>', "Les trois solutions sont en tête de cet onglet")
 # résultats de cette relecture, repris tels quels (éléments finis, montant le plus chargé, livres à 25 kg/m) : contrainte dans
 # le chêne en travers du fil, valeur de calcul de la norme (MPa), dépassement coefficient de sécurité compris, rupture moyenne
 # d'un petit échantillon sans défaut, contrainte avec 40 kg de plus au bord devant un seul montant
@@ -906,7 +908,7 @@ def _tenue(e):
     fx = fixation(max((etat(c) for c in CLES), key=lambda d: d.ch["max"]))
     src = [f'<a href="{u}">{escape(t)}</a>' for u, t in SOURCES_TENUE]
     return (
-        "<h2>Tenue : poids et chute</h2>" + A_REVOIR +
+        "<h2>Tenue : poids et chute</h2>" + A_REVOIR_ICI +
         "<p>Recherche faite sur les règles de l'Eurocode 5 (assemblages par broches), les classes de bois EN 338 et les "
         "fiches de chevilles fischer (sources en bas de section). Le mécanisme est une <b>pince</b> : la tablette "
         f"pivote sur la cheville avant, et la cheville arrière, à {f(ARR)} seulement derrière, retient l'arrière qui "
@@ -972,6 +974,231 @@ def _tenue(e):
             "Non trouvé en ligne et pris de mémoire, à vérifier : kmod et γM de l'Eurocode 5, nuance de l'acier des "
             "ronds Weldom (supposé S235), classe du sapin Weldom (non classé, pris en C18). L'essai de charge du "
             "montage (chute de tablette, deux chevilles, 15 kg pendant une semaine) est trop léger pour trancher, d'après la relecture."))
+
+
+# ------------------------------------------------------------------ le choix à faire : trois accroches possibles
+# Des SCHÉMAS pour choisir, à l'échelle, qui n'entrent ni dans les planches, ni dans les achats, ni dans les contrôles : la
+# solution retenue ira dans le meuble, et ce bloc partira. Cotes des solutions : relecture du 22/12/2026 et fiches ci-dessous.
+SOURCES_CHOIX = dict(
+    corniere=("https://www.bricodepot.fr/p/3232637109109/corniere-fer-lamine-a-chaud-l-2-5-m-l-3-x-p-3-cm", "Brico Dépôt, cornière d'acier 30 × 30 × 3, 2,50 m"),
+    rail=("https://www.hubo.be/fr/p/element-system-classic-50-cremaillere-double-200cm-noir-2-pieces/584956/", "Hubo (Belgique), deux crémaillères doubles noires de 2 m, Element System"),
+    console=("https://www.hubo.be/fr/p/element-system-classic-50-equerre-d-etagere-double-27cm-noir/584961/", "Hubo (Belgique), console double noire de 27, Element System"),
+    royal=("https://dk3.dk/royal_system_collection", "DK3, Royal System : cotes et charge conseillée"),
+    pira=("https://cdn.shopify.com/s/files/1/0543/5631/2259/files/pira.pdf", "String, guide de la Pira G2 : charge et pose"),
+    pira_prix=("https://nordicnew.nl/en/go/product/143218995", "Nordic New (Pays-Bas), prix d'une Pira G2"),
+    vitsoe=("https://www.vitsoe.com/site/download/495/606_Universal_Shelving_System_planning_guide.pdf", "Vitsœ, guide du système 606 (2013)"),
+)
+DATE_CHOIX = "22/12/2026"
+C1 = dict(l=4.4, p=9.5, aile=3, ep=0.3, long=28, x1=30, boulons=(2.5, 7), barre=250, prix=24.50)      # cornières
+C2 = dict(p=3, rail=(2.7, 1.4), console=27, haut=6.6, large=1.5, pas=5, lot=2, prix_lot=21.89, prix_console=4.69, kg=50)
+C3 = dict(rail=(3.4, 1.9), l=80, p=30, ep=1.9, kg=15)                                                  # Royal System
+EP_CHOIX = PANNEAU["ep"]                         # les solutions 1 et 2 sont dessinées à l'épaisseur du plan acheté
+NOIR, BOIS = "mont", "shelfc"
+
+
+def _svg_choix(boite, o, aria):
+    x, y, l, h = boite
+    return f'<svg viewBox="{f(x)} {f(y)} {f(l)} {f(h)}" role="img" aria-label="{escape(aria, quote=True)}">{"".join(o)}</svg>'
+
+
+def _profil_choix(dessine, aria):
+    """Le cadre commun des profils : le mur à gauche, le dessus de la tablette à z = 0, 38 cm sur 30."""
+    k = 8
+    X, Z = (lambda x: x * k), (lambda z: -z * k)
+    o = [rect(X(-2.5), Z(12), 0, Z(-17), "mur-h"), text(X(-1.2), Z(12.8), "mur", "lbl")] + dessine(k, X, Z)
+    return _svg_choix((X(-4), Z(14.5), 41 * k, 33 * k), o, aria)
+
+
+def _face_choix(axes, l, z0, z1, tablette, dessine, aria, cls=NOIR):
+    """Le cadre commun des vues de face : deux montants, deux tablettes à 35 l'une de l'autre."""
+    k = 3.6
+    X, Z = (lambda y: y * k), (lambda z: -z * k)
+    o = [rect(X(y - l / 2), Z(z1), X(y + l / 2), Z(z0), cls) for y in axes]
+    a, b, ep = tablette
+    for z in (0, 35):
+        o += [q for y in axes for q in dessine(X, Z, y, z)] + [rect(X(a), Z(z), X(b), Z(z - ep), BOIS)]
+    return _svg_choix((X(-15), Z(53), 90 * k, 73 * k), o, aria)
+
+
+def _dessins_probleme():
+    ep, r = ET["ep"], MO["trou"] / 2
+
+    def profil(k, X, Z):
+        chute = lambda x: 0 if x < MO["x_av"] else -4.5 * ((x - MO["x_av"]) / (ET["x1"] - MO["x_av"])) ** 1.4  # noqa: E731
+        xs = [0, MO["x_av"]] + [MO["x_av"] + (ET["x1"] - MO["x_av"]) * i / 12 for i in range(1, 13)]
+        plie = [(X(x), Z(chute(x))) for x in xs] + [(X(x), Z(chute(x) - ep)) for x in reversed(xs)]
+        xc, xp = MO["p"], TN["e"]
+        return [rect(0, Z(12), X(MO["p"]), Z(-17), NOIR), poly(BOIS, plie),
+                f'<circle class="acier" cx="{f(X(MO["x_av"]))}" cy="{f(Z(-ep - r))}" r="{f(r * k)}"/>',
+                f'<circle class="acier" cx="{f(X(MO["x_ar"]))}" cy="{f(Z(r))}" r="{f(r * k)}"/>',
+                f'<path class="fl" d="M{f(X(xc))} {f(Z(0.4))} l3 7 l-4 5 l3 5"/>',
+                fleche(X(xp), Z(8), X(xp), Z(chute(xp) + 0.3)), text(X(xp), Z(8.8), "les livres", "lbl"),
+                text(X(MO["p"] + 1.2), Z(3), "ça se fend ici", "lbl rouge", "start"),
+                text(X(MO["p"] + 1.2), Z(-10), "tenue ici seulement,", "lbl", "start"),
+                text(X(MO["p"] + 1.2), Z(-11.8), "par deux chevilles", "lbl", "start")]
+
+    k = 3.6
+    X, V = (lambda y: y * k), (lambda x: x * k)
+    a, b, (ce, pe) = -ET["debord"], PAS + ET["debord"], ET["entaille"]
+    o = [rect(X(a - 3), V(-3), X(b + 3), 0, "mur-h"), text(X(PAS / 2), V(-4.2), "mur", "lbl"), rect(X(a), 0, X(b), V(ET["p"]), BOIS)]
+    o += [f'<line class="fil" x1="{f(X(a))}" y1="{f(V(x))}" x2="{f(X(b))}" y2="{f(V(x))}"/>' for x in range(2, ET["p"], 3)]
+    o += [q for y in (0, PAS) for q in (rect(X(y - ce / 2), 0, X(y + ce / 2), V(pe), "vide"), rect(X(y - MO["l"] / 2), 0, X(y + MO["l"] / 2), V(MO["p"]), NOIR))]
+    o += [f'<line class="fl" x1="{f(X(a))}" y1="{f(V(pe))}" x2="{f(X(b))}" y2="{f(V(pe))}" stroke-dasharray="6 4"/>',
+          text(X(PAS / 2), V(pe + 6), "la fente suivrait le fil", "lbl"), text(X(PAS / 2), V(ET["p"] + 5), "côté pièce", "lbl")]
+    return ((_profil_choix(profil, "Profil : la tablette, tenue près du mur par deux chevilles, plie vers le bas et se fend devant le montant"),
+             "De profil. Le pli est très exagéré."),
+            (_svg_choix((X(-20), V(-9), 95 * k, 49 * k), o, "Vue de dessus : les lignes du bois courent le long du mur, la fente les suit"),
+             "De dessus. Les lignes sont le fil du bois : il court le long du mur."))
+
+
+def _dessins_cornieres():
+    def profil(k, X, Z):
+        z, c = -EP_CHOIX, C1
+        return [rect(0, Z(12), X(c["p"]), Z(-17), NOIR), rect(0, 0, X(ET["x1"]), Z(z), BOIS),
+                rect(X(c["x1"] - c["long"]), Z(z), X(c["x1"]), Z(z - c["aile"]), "fer"),
+                rect(X(c["x1"] - c["long"]), Z(z), X(c["x1"]), Z(z - c["ep"]), NOIR),
+                *(f'<circle class="acier" cx="{f(X(x))}" cy="{f(Z(z - 1.6))}" r="{f(0.4 * k)}"/>' for x in c["boulons"]),
+                cote_h(0, X(ET["x1"]), Z(6), str(ET["x1"])), cote_h(0, X(c["p"]), Z(12.6), cote(c["p"])),
+                text(X(c["p"] + 1.2), Z(-8.5), f"cornière noire, jusqu'à {c['x1']} du mur", "lbl", "start"),
+                text(X(c["p"] + 1.2), Z(-10.5), "deux boulons à travers le montant", "lbl", "start")]
+
+    def face(X, Z, y, z):
+        b, c = z - EP_CHOIX, C1
+        m = c["l"] / 2
+        return [q for s in (-1, 1) for q in (
+            rect(X(min(y + s * m, y + s * (m + c["aile"]))), Z(b), X(max(y + s * m, y + s * (m + c["aile"]))), Z(b - c["ep"]), NOIR),
+            rect(X(min(y + s * m, y + s * (m + c["ep"]))), Z(b), X(max(y + s * m, y + s * (m + c["ep"]))), Z(b - c["aile"]), NOIR))]
+    return ((_profil_choix(profil, "Profil : une cornière d'acier noire, boulonnée au montant, avance sous la tablette"), "De profil, à l'échelle."),
+            (_face_choix((0, PAS), C1["l"], -18, 50, (-ET["debord"], PAS + ET["debord"], EP_CHOIX), face,
+                         "Face : un petit L noir sous la tablette, de chaque côté des montants"), "De face, à l'échelle."))
+
+
+def _dessins_cremaillere():
+    c = C2
+
+    def profil(k, X, Z):
+        z, x0 = -EP_CHOIX, c["p"]
+        return [rect(0, Z(12), X(x0), Z(-17), NOIR), rect(X(x0 - c["rail"][1]), Z(12), X(x0), Z(-17), "fer"), rect(0, 0, X(ET["x1"]), Z(z), BOIS),
+                poly("fer", [(X(x0), Z(z)), (X(x0 + c["console"]), Z(z)), (X(x0 + c["console"]), Z(z - 1.5)), (X(x0), Z(z - c["haut"]))]),
+                cote_h(0, X(ET["x1"]), Z(6), str(ET["x1"])), cote_h(X(x0), X(x0 + c["console"]), Z(-11.5), str(c["console"])),
+                text(X(x0 + 1.2), Z(9.5), "crémaillère dans le montant", "lbl", "start"),
+                text(X(x0 + 1.2), Z(-14.5), "console accrochée à la crémaillère", "lbl", "start")]
+
+    def face(X, Z, y, z):
+        fentes = [rect(X(y + s - 0.2), Z(h + 1), X(y + s + 0.2), Z(h), "fente") for s in (-0.7, 0.7)
+                  for h in range(z - 15, z + (35 if z == 0 else 14), c["pas"])]
+        return fentes + [rect(X(y - c["large"] / 2), Z(z - EP_CHOIX), X(y + c["large"] / 2), Z(z - EP_CHOIX - c["haut"]), "fer")]
+    return ((_profil_choix(profil, "Profil : une console noire, accrochée à une crémaillère encastrée dans le montant, porte la tablette"),
+             "De profil, à l'échelle ; la forme de la console est de principe."),
+            (_face_choix((0, PAS), MO["l"], -18, 50, (-ET["debord"], PAS + ET["debord"], EP_CHOIX), face,
+                         "Face : deux rangées de fentes dans chaque montant noir, une console sous chaque appui"), "De face, à l'échelle."))
+
+
+def _dessins_commerce():
+    c = C3
+
+    def profil(k, X, Z):
+        x0 = c["rail"][1]
+        return [rect(0, Z(12), X(x0), Z(-17), BOIS), rect(X(x0), 0, X(x0 + c["p"]), Z(-c["ep"]), BOIS),
+                poly("fer", [(X(x0), Z(-c["ep"])), (X(x0 + 22), Z(-c["ep"])), (X(x0 + 22), Z(-c["ep"] - 0.6)), (X(x0), Z(-c["ep"] - 4))]),
+                cote_h(X(x0), X(x0 + c["p"]), Z(6), str(c["p"])),
+                text(X(x0 + 1.2), Z(9.5), "rail en bois vissé au mur", "lbl", "start"),
+                text(X(x0 + 1.2), Z(-9.5), "attache en métal", "lbl", "start")]
+    e = c["l"] + c["rail"][0]
+    k = 3
+    X, Z = (lambda y: y * k), (lambda z: -z * k)
+    o = [rect(X(y - c["rail"][0] / 2), Z(50), X(y + c["rail"][0] / 2), Z(-18), BOIS) for y in (0, e)]
+    for z in (0, 35):
+        o += [rect(X(c["rail"][0] / 2), Z(z), X(e - c["rail"][0] / 2), Z(z - c["ep"]), BOIS)]
+        o += [rect(X(min(y, y + s)), Z(z - c["ep"]), X(max(y, y + s)), Z(z - c["ep"] - 4), "fer") for y, s in ((c["rail"][0] / 2, 0.5), (e - c["rail"][0] / 2, -0.5))]
+    o.append(cote_h(X(c["rail"][0] / 2), X(e - c["rail"][0] / 2), Z(16), str(c["l"])))
+    return ((_profil_choix(profil, "Profil du Royal System : un rail de bois au mur, une attache de métal, une tablette de bois"),
+             "Royal System de profil, à l'échelle ; la forme de l'attache est de principe."),
+            (_svg_choix((X(-12), Z(53), 108 * k, 73 * k), o, "Face du Royal System : des tablettes de 80 entre des rails de bois"),
+             "Royal System de face, à l'échelle."))
+
+
+def _paire(dessins):
+    return '<div class="choix">' + "".join(f"<figure>{svg}<figcaption>{legende}</figcaption></figure>" for svg, legende in dessins) + "</div>"
+
+
+def _fiche_choix(voit, porte, difficulte, tarif, change):
+    lignes = zip(("Ce qu'on voit", "Ce que ça porte", "Difficulté", "Prix", "Ce qui change"), (voit, porte, difficulte, tarif, change))
+    return "<table><tbody>" + "".join(f'<tr><th scope="row">{a}</th><td>{b}</td></tr>' for a, b in lignes) + "</tbody></table>"
+
+
+def le_choix(e):
+    """Le chapitre « Accroche : le choix à faire », en tête de l'Explication."""
+    src = {k: f'<a href="{u}">{escape(t)}</a>' for k, (u, t) in SOURCES_CHOIX.items()}
+    appuis = sum(t["b"] - t["a"] + 1 for t in e.ts)                    # croisements d'une tablette et d'un montant
+    kg = EU["effort"] * facteur() / 9.81
+    par_barre = int(C1["barre"] // (C1["long"] + KERF_METAL))
+    n_barres = math.ceil(2 * appuis / par_barre)
+    p1 = n_barres * C1["prix"]
+    lots = math.ceil(MO["n"] / C2["lot"])
+    p2 = lots * C2["prix_lot"] + appuis * C2["prix_console"]
+    longues = sorted({round(t["y1"] - t["y0"]) for t in e.ts if t["y1"] - t["y0"] > 134.5}, reverse=True)
+    coupe = (f" Longueur conseillée : 134 au plus, pour que chaque tablette touche bien tous ses appuis ; ici, {' et '.join(map(str, longues))} "
+             f"dépasse{'nt' if len(longues) > 1 else ''}." if longues else " Les longueurs de cette disposition conviennent (134 au plus).")
+    livres_80 = CHARGE_LIVRES * C3["l"] / 100
+    ligne = lambda *c: "<tr>" + "".join(f"<td>{x}</td>" for x in c) + "</tr>"  # noqa: E731
+    return (
+        "<h2>Accroche : le choix à faire</h2>"
+        "<p>La tablette n'est tenue que tout près du mur, par deux chevilles, et les livres pèsent devant. Elle plie donc en travers "
+        "du fil du chêne, le sens où le bois se fend comme une bûche. Il faut un support en métal qui avance sous elle.</p>"
+        "<p><b>D'ici là, ne rien percer, fabriquer ni acheter pour l'accroche.</b> Les dessins ci-dessous servent à choisir : le meuble, "
+        "ses plans et ses achats n'ont pas changé.</p>"
+        + _paire(_dessins_probleme())
+        + "<h3>Solution 1 : cornières noires sous les tablettes (conseillée)</h3>" + _paire(_dessins_cornieres())
+        + _fiche_choix(
+            f"Presque le dessin actuel. Un trait noir sous la tablette et une aile de {C1['aile']} contre chaque côté du montant ; surtout visible assis, "
+            "par-dessous.",
+            "<b>Calculé, pas essayé</b> : des livres lourds (40 kg par mètre), ou une personne qui appuie 40 kg au bord. Pour des vinyles partout, "
+            "le calcul est à refaire.",
+            "Moyenne : scier, percer et peindre l'acier. Plus de rainure sous les tablettes ni de perçage au dixième de millimètre.",
+            f"<b>{prix(p1)}</b> de cornières : {n_barres} barres de 2,50 m à {prix(C1['prix'])}, pour {2 * appuis} morceaux de {C1['long']}. Boulons, "
+            "peinture et montants plus profonds non compris, à chiffrer.",
+            f"Montants plus profonds : {cote(C1['l'])} × {cote(C1['p'])} au lieu de {cote(MO['l'])} × {MO['p']}, et entailles assorties. Il reste "
+            f"{cote(ET['x1'] - C1['p'])} devant eux pour les livres, au lieu de {ET['x1'] - MO['p']}.{coupe}")
+        + "<h3>Solution 2 : crémaillère noire et consoles</h3>" + _paire(_dessins_cremaillere())
+        + _fiche_choix(
+            "Deux rangées de fentes noires dans chaque montant noir, et une console noire sous chaque appui. L'allure est plus « rayonnage ».",
+            f"<b>Donné par le vendeur</b> : {C2['kg']} kg sur la fiche de la console, sans dire si c'est par pièce ou par paire. Les livres en demandent environ "
+            f"{kg:.0f} à la plus chargée.",
+            "La plus simple à régler : les consoles s'accrochent tous les 5 cm. Il reste une longue rainure à creuser dans chaque montant.",
+            f"<b>{prix(p2)}</b> : {lots} lots de deux crémaillères à {prix(C2['prix_lot'])} et {appuis} consoles de {C2['console']} à {prix(C2['prix_console'])}. Prix "
+            "hors promotion, lus en Belgique ; ni bois ni vis. À retrouver en France.",
+            f"Montants moins profonds, environ {C2['p']} au lieu de {MO['p']} : {ET['x1'] - C2['p']} pour les livres. Plus aucun trou de cheville. Le "
+            "réglage tous les 5 cm et les tablettes en chêne restent.")
+        + "<h3>Solution 3 : un système du commerce</h3>" + _paire(_dessins_commerce())
+        + _fiche_choix(
+            "Un autre meuble. Le Royal System, dessiné ici, est tout en bois avec des attaches en métal. La Pira G2 et le Vitsœ 606 ont des tablettes en métal.",
+            f"<b>Donné par les fabricants</b> : Royal System, {C3['kg']} kg conseillés par tablette de {C3['l']}, alors que des livres y pèsent environ "
+            f"{livres_80:.0f} kg. Pira G2, 50 kg par tablette. Vitsœ 606 : pas de chiffre dans son guide, cela dépend du mur.",
+            "La plus facile : rien à fabriquer. Il reste à bien fixer au mur.",
+            "Royal System et Vitsœ : <b>inconnu</b>, sur demande. Repère pour la Pira G2 : 4&nbsp;392&nbsp;€ (3&nbsp;864&nbsp;€ en promotion) pour 6 tablettes, 2 petits meubles et "
+            "2 serre-livres, chez un vendeur néerlandais.",
+            f"Tout : les dispositions, les longueurs, le chêne massif. <b>La Pira G2 pose ses montants au sol, là où se trouve l'enfilade</b> : elle ne va "
+            "pas telle quelle. Royal System et Vitsœ s'accrochent au mur.")
+        + "<h3>En bref</h3>"
+        + _tableau("<th>Solution</th><th>Aspect</th><th>Des livres ?</th><th>Travail</th><th>Prix connu</th>",
+                   ligne("<b>1. Cornières</b>", "le plus proche du dessin", "oui, d'après le calcul", "moyen", f"{prix(p1)}, sans boulons ni montants")
+                   + ligne("<b>2. Crémaillère</b>", "consoles visibles", "oui, d'après la fiche", "moyen", f"{prix(p2)}, sans bois ni vis")
+                   + ligne("<b>3. Commerce</b>", "un autre meuble", "Royal : non ; Pira : oui, mais posée au sol ; Vitsœ : selon le mur", "faible", "Pira : 4&nbsp;392&nbsp;€ ; autres inconnus"))
+        + "<p><b>Conseil : la solution 1.</b> L'acier plie à la place du chêne, et l'on garde ce qui fait ce meuble : les montants sombres, les tablettes en "
+        "chêne et leurs entailles. Si le réglage facile compte plus que la discrétion, prendre la solution 2.</p>"
+        "<h3>À savoir avant de commencer</h3>"
+        + _liste([
+            "<b>De quoi est fait le mur ouest.</b> Les trois solutions y accrochent tout le poids (sauf la Pira G2, posée au sol). Chercher d'abord les câbles et les "
+            "tuyaux au détecteur, puis percer un petit trou d'essai. Brique pleine ou béton : bon. Brique creuse ou carreau de plâtre : plus de vis, ou un "
+            "scellement. Plaque de plâtre : se visser dans les rails ou renforcer.",
+            "<b>L'essai, pour les solutions 1 et 2.</b> Monter le support choisi sur un bout de montant, avec une chute de chêne de 30 de long, le fil le "
+            "long du mur. Suspendre des sacs à 27 du dos du montant : 14 kg une heure, 28 kg une semaine, 57 kg dix minutes. Recommencer avec une "
+            "seconde chute. Une fente ou un support qui bouge, sur l'une des deux : on ne construit pas. Garder les sacs à 5 du sol, et les pieds hors de dessous.",
+            f"<b>L'épaisseur des tablettes.</b> Le dessin dit {cote(ET['ep'])}, le plan de chêne en vente fait {cote(PANNEAU['ep'])} : je conseille de tout dessiner à "
+            f"{cote(PANNEAU['ep'])}, en même temps que la nouvelle accroche."])
+        + note_source(f"Prix et charges lus le {DATE_CHOIX}, stock non vérifié. Sources : " + " ; ".join(src.values()) + ". La charge de la solution 1 et l'essai "
+                      "viennent de la relecture de menuiserie du même jour. Les calculs sont plus bas, dans « Tenue »."))
 
 
 # ================================================================== ④ la fiche : planches, débit, achats, contrôles
@@ -1433,6 +1660,15 @@ CSS = """.bgwall{fill:var(--line);fill-opacity:.35}
 .rain{fill:none;stroke:var(--ink);stroke-width:.9;stroke-dasharray:4 2}
 .fl{stroke:#c2410c;stroke-width:1.6;fill:none}.flh{fill:#c2410c}
 .glis .fl{stroke:#4d9a3a}.glis .flh{fill:#4d9a3a}
+.fer{fill:#4A4A50;stroke:var(--ink);stroke-width:.4}
+.fente{fill:#9A9AA0}.vide{fill:var(--paper)}
+.fil{stroke:var(--ink);stroke-width:.4;opacity:.45}
+.choix svg .rouge{fill:#c2410c;font-weight:700}
+.choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:16px;margin:14px 0 6px}
+.choix figure{margin:0;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.choix svg{display:block;width:100%;height:auto}
+.choix figcaption{font-size:14px;color:var(--muted);margin-top:4px}
+.choix svg text{font-size:12px}
 .dim{stroke:var(--muted);stroke-width:.6;fill:none}
 .dimt{fill:var(--muted);font-family:var(--ui);font-weight:600;font-variant-numeric:tabular-nums;font-size:8px}
 .lbl{fill:var(--ink);font-size:7.5px}
@@ -1561,17 +1797,26 @@ def achats_vue(e) -> str:
     return corps + total + transport + note_source(NOTE_ACHATS)
 
 
+def _avertie(vue, champ):
+    """La même vue, l'avertissement de l'accroche après le premier paragraphe de sa fiche ou de sa scène."""
+    x = vue.elements[0]
+    texte = getattr(x, champ)
+    if "</p>" not in texte:
+        raise ValueError(f"salon/etageres, {vue.id} : pas de </p> après lequel placer l'avertissement")
+    return replace(vue, elements=[replace(x, **{champ: texte.replace("</p>", "</p>" + A_REVOIR, 1)}), *vue.elements[1:]])
+
+
 def vues(variante: str) -> dict[str, Vue]:
     if variante not in CLES:
         raise ValueError(f"salon/etageres : variante « {variante} » inconnue ; connues : {', '.join(CLES)}")
     e = etat(variante)
     return {
         **plans(e),
-        "3d": vue_3d(e.m, f"Étagères, disposition {e.nom}", prix(e.total) + ("" if e.complet else " (total incomplet)")),
+        "3d": _avertie(vue_3d(e.m, f"Étagères, disposition {e.nom}", prix(e.total) + ("" if e.complet else " (total incomplet)")), "fiche"),
         "decoupe": vue_lecture("decoupe", decoupe(e)),
         "montage": vue_lecture("montage", montage(e)),
         "achats": vue_lecture("achats", achats_vue(e)),
-        "controles": vue_controles(e.m, alertes(e)),
+        "controles": _avertie(vue_controles(e.m, alertes(e)), "scene"),
         "explication": vue_lecture("explication", explication(e)),
     }
 
@@ -1599,7 +1844,7 @@ def _tete(e):
              f'ni elle ni le plafond, et {len(e.ts)} tablettes en chêne massif entaillées autour d\'eux, pincées par des '
              f'chevilles d\'acier : disposition <b>{escape(e.nom)}</b>, {cote(e.metres)} m de rayonnage, {e.n_tailles} '
              f'longueur{"s" if e.n_tailles > 1 else ""} de tablette, pour ≈ {e.total:.0f} € de matériaux.')
-    return tete(chapo, liens=(("#plans", "Plans détaillés"), ("#achats", "Liste d'achats"), (SALON, "Le salon"))) + A_REVOIR
+    return tete(chapo, liens=(("#plans", "Plans détaillés"), ("#achats", "Liste d'achats"), (SALON, "Le salon")))
 
 
 def _chiffres(e):
@@ -1741,7 +1986,7 @@ REMARQUE = ("Repère : origine au coin nord-ouest du salon, y vers le sud, z dep
 
 
 def explication(e) -> str:
-    return (_tete(e) + _chiffres(e) + _dispositions(e) + _mecanisme() + _presentoir(e) + _rendus(e) + _materiaux()
+    return (le_choix(e) + "<h2>Le meuble aujourd'hui</h2>" + _tete(e) + _chiffres(e) + _dispositions(e) + _mecanisme() + _presentoir(e) + _rendus(e) + _materiaux()
             + _tenue(e) + _a_verifier(e) + note_source(REMARQUE))
 
 
@@ -1780,6 +2025,11 @@ RENDUS = [
 # Textes tels que la page les affiche (valeurs calculées comprises, figées à leur version), du plus récent au plus
 # ancien.
 CHANGEMENTS = [
+    ("V1.11", "22/12/2026",
+     "Explication : nouveau chapitre de tête, « Accroche : le choix à faire ». Le problème en un dessin, trois solutions dessinées de "
+     "profil et de face (cornières noires, crémaillère et consoles, système du commerce) avec ce qu'elles portent, leur difficulté et leur "
+     "prix, un conseil, et ce qu'il faut savoir avant. Lien depuis tous les avertissements, 3D et Contrôles compris. Meuble, achats et "
+     "dispositions inchangés."),
     ("V1.10", "22/12/2026",
      "Onglets 3D (chaque pièce nommée et mesurée, vue éclatée) et Contrôles (bruts achetés, place autour du meuble, flèche des "
      "tablettes, tenue) dans les quatre dispositions. L'accroche est à revoir : la tablette plie en travers du fil du chêne, et "

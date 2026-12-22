@@ -395,7 +395,7 @@ def angle_nord(m):
 
 
 # ------------------------------------------------------------------ emprise sur le plan et les coupes du salon
-# lue par pieces/salon/amenagement/document.py et pieces/salon/etageres/document.py : façades simplifiées
+# lue par pieces/salon/amenagement/document.py et meubles/etageres.py : façades simplifiées
 ENFILADE = dict(y0=NORD, y1=round((NICHE + L) / 2, 1), p=P, pieds=ZP, z1=Z1, facade=2, ep=EP)
 _e = ENFILADE
 _lm = (_e["y1"] - _e["y0"]) / len(MODULES)
