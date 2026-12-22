@@ -16,7 +16,7 @@ from tests.cuisine_anciens import FIXTURES
 from tests.outils import RACINE
 
 DOSSIER = RACINE / "pieces" / "cuisine" / "amenagement"
-SCRIPTS = ("rendu.py", "video.py", "maquette.py")
+SCRIPTS = ("rendu.py", "video.py")
 RENDUS = RACINE / "site" / "cuisine" / "amenagement" / "rendus"
 # nouveau nom (id de caméra) -> ancien nom dans cuisine-v13-3d/
 ANCIENS = {"iso_so": "iso", "iso_so_nuit": "iso_nuit"}
@@ -111,10 +111,8 @@ def test_chemins_de_la_chaine(nom, tmp_path):
         assert "from pieces.cuisine import modele" in texte and "from pieces.cuisine import piece" in texte
         assert 'os.path.join(RACINE, M.PAPIER_PEINT["image"])' in texte
         assert "CUISINE_SORTIE" in texte and "CUISINE_APERCU" in texte
-    if nom in ("video.py", "maquette.py"):             # rendu.py chargé depuis leur propre dossier
+    if nom == "video.py":             # rendu.py chargé depuis son propre dossier
         assert re.search(r'os\.path\.join\(HERE, (fichier|"rendu\.py")\)', texte)
-    if nom == "maquette.py":
-        assert "CUISINE_MAQUETTE" in texte and "cuisine-v13-maquette/" not in texte
 
 
 def test_anciens_scripts_deplaces():
@@ -141,12 +139,12 @@ def _recettes():
 def test_recettes():
     recettes = _recettes()
     cuisine = {n: t for n, t in recettes.items() if n.startswith("cuisine-amenagement-")}
-    # les rendus passent par `just rendu cuisine/amenagement` (déclaration CACHE_RENDU) ; restent maquette et vidéos
-    assert sorted(cuisine) == sorted(["cuisine-amenagement-maquette", "cuisine-amenagement-video-apercu",
+    # les rendus passent par `just rendu cuisine/amenagement` (déclaration CACHE_RENDU) ; restent les vidéos
+    assert sorted(cuisine) == sorted(["cuisine-amenagement-video-apercu",
                                       "cuisine-amenagement-video"])
     for nom, texte in cuisine.items():
         assert "/Applications/" not in texte, nom
-    for nom in ("cuisine-amenagement-maquette", "cuisine-amenagement-video-apercu", "cuisine-amenagement-video"):
+    for nom in ("cuisine-amenagement-video-apercu", "cuisine-amenagement-video"):
         assert '"{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/' \
             in cuisine[nom], nom
     # les anciennes recettes de rendu ne lancent plus les scripts de 3d/v13/

@@ -135,7 +135,10 @@ REDIRECTIONS = (
     Redirection("sdb-meuble-achats.html", "sdb/meuble-haut/", ANCRES_SDB_ACHATS, (), PAGES_SDB_ACHATS),
     Redirection("cuisine-v13.html", "cuisine/amenagement/", ANCRES_CUISINE, MOTIFS_CUISINE, PAGES_CUISINE),
     Redirection("cuisine-v13-imprimable.html", "cuisine/amenagement/imprimable.html"),
-    Redirection("cuisine-v13-maquette.html", "cuisine/amenagement/maquette-3d.html"),
+    # V13.38 : la maquette 3D à part est retirée, l'onglet 3D la remplace (index.html : une cible « #3d » seule resterait
+    # sur la page de redirection)
+    Redirection("cuisine-v13-maquette.html", "cuisine/amenagement/index.html#3d"),
+    Redirection("cuisine/amenagement/maquette-3d.html", "cuisine/amenagement/index.html#3d"),
     # anciennes pages de la cuisine (plan V3, couleurs), retirées de la racine au ménage du 14/11/2026, gardées dans archives/ ; l'historique
     # git les garde
     Redirection("cuisine-plan.html", "archives/cuisine-plan.html", garde_fragment=True),

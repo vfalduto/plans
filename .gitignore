@@ -10,7 +10,7 @@ achats/
 .claude/
 
 # site/ : ce que python3 site.py écrit (construit à la publication par .github/workflows/pages.yml). Le reste de site/
-# est suivi : archives/, rendus/, images, maquette 3D, page de la porte du cellier.
+# est suivi : archives/, rendus/, images, page de la porte du cellier.
 /site/*.html
 !/site/cuisine-v13-porte-cellier.html
 /site/favicon.svg

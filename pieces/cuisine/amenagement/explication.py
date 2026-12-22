@@ -30,9 +30,9 @@ def _racine(depuis: str) -> str:
 
 
 def _liens(depuis: str) -> tuple[tuple[str, str], ...]:
-    """Liens de la tête : les deux annexes du document (écrites à côté de lui). La page dédiée à la porte du cellier n'est
+    """Liens de la tête : l'annexe du document (écrite à côté de lui). La page dédiée à la porte du cellier n'est
     pas migrée : elle n'est plus liée d'ici."""
-    return (("maquette-3d.html", "Maquette 3D"), ("imprimable.html", "Version imprimable"))
+    return (("imprimable.html", "Version imprimable"),)
 
 
 LIENS = _liens(DEPUIS)

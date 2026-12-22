@@ -5,6 +5,7 @@ import re
 
 import pytest
 
+from commun.gabarit import relatif
 from commun.modele import Document
 from pieces.cuisine.amenagement import document as cuisine_amenagement
 from pieces.cuisine import modele as M
@@ -40,12 +41,14 @@ def test_document_dans_site():
     assert amenagement is cuisine_amenagement.DOCUMENT and isinstance(amenagement, Document)
 
 
-def test_trois_redirections():
+def test_redirections_de_la_cuisine():
     r = _redirections()
     assert r["cuisine-v13.html"].cible == "cuisine/amenagement/"
     assert (r["cuisine-v13-imprimable.html"].cible, r["cuisine-v13-imprimable.html"].ancres) == \
         ("cuisine/amenagement/imprimable.html", {})
-    assert r["cuisine-v13-maquette.html"].cible == "cuisine/amenagement/maquette-3d.html"
+    for ancienne in ("cuisine-v13-maquette.html", "cuisine/amenagement/maquette-3d.html"):      # maquette retirée en V13.38
+        assert r[ancienne].cible == "cuisine/amenagement/index.html#3d"
+        assert relatif(r[ancienne].cible, ancienne).endswith("index.html#3d")
 
 
 @pytest.mark.parametrize("ancre,attendu", [
@@ -98,7 +101,8 @@ def test_porte_liens_reecrits():
 def test_anciens_fichiers_supprimes():
     for chemin in ("cuisine-v13.html", "cuisine-v13-imprimable.html", "cuisine-v13-maquette.html",
                    "cuisine-v13-maquette", "3d/v13/plan.py", "cuisine-v13-3d", "site/cuisine-v13-3d",
-                   "site/cuisine-v13-maquette",
+                   "site/cuisine-v13-maquette", "site/cuisine/amenagement/maquette-3d/modele.js",
+                   "pieces/cuisine/amenagement/maquette.py",
                    # ménage du 14/11/2026 : générateurs des versions figées et anciennes pages (redirigées)
                    "3d/v11", "3d/v12", "3d/cuisine_a.py", "cuisine-plan.html", "cuisine-couleurs.html",
                    # clôture : plus de page, d'images ni de dossier d'archives à la racine du dépôt
