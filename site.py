@@ -6,8 +6,8 @@
 
 Chaque document est le Document de pieces/<piece>/<document>/document.py ou d'une fiche de meuble (meubles/), et son ancienne page est une Redirection.
 Les pages construites ne sont pas dans git : GitHub Actions les construit à la publication (.github/workflows/pages.yml).
-Ce que la construction ne régénère pas vit dans site/, suivi par git : archives/ (pages figées), la page de la porte du cellier
-(3d/v13/porte.py), les images des archives. Toute la logique est dans commun/construction.py (`import site` donne le module standard de Python : ne rien importer d'ici).
+Ce que la construction ne régénère pas vit dans site/, suivi par git : archives/ (pages figées), la page figée de l'ancienne
+porte du cellier (cuisine-v13-porte-cellier.html), les images des archives. Toute la logique est dans commun/construction.py (`import site` donne le module standard de Python : ne rien importer d'ici).
 """
 import sys
 from pathlib import Path

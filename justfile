@@ -101,10 +101,6 @@ pages-wait:
     gh run watch "$id" --repo {{repo}} --exit-status
     echo "En ligne : {{site}}"
 
-# Porte du cellier : régénère site/cuisine-v13-porte-cellier.html (page figée hors du menu) depuis pieces/cuisine/modele.py
-v13-porte:
-    python3 3d/v13/porte.py
-
 # Ce qui distingue un document (script, variables, bois du salon) est dans sa CACHE_RENDU (document.py).
 # Rendus 3D (Blender) d'un document → site/<piece>/<document>/rendus/, puis sa page ; ne rend que les caméras dont l'empreinte a changé, ou celles nommées
 rendu page echantillons="64" *vues:

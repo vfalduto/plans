@@ -1,6 +1,6 @@
 """Outils des tests de la cuisine : les sorties de référence (fixtures/cuisine/) et ce qu'il faut en ignorer.
 
-Les références des dessins, des
+Les générateurs de 3d/v13/ sont tous partis ; le dernier, porte.py, avec la porte pliante (V13.39). Les références des dessins, des
 textes et du modèle sont celles de la V13.39.
 """
 import re

@@ -89,14 +89,15 @@ def test_redirection_ancre_inconnue():
 
 
 def test_ancienne_page_de_la_porte_figee():
-    """La page de l'ancienne porte pliante (V13.38) reste telle quelle (la V13.39 a une autre porte)."""
+    """La page de l'ancienne porte pliante (V13.38) reste telle quelle : son générateur est parti avec elle (V13.39)."""
     page = (RACINE / "site/cuisine-v13-porte-cellier.html").read_text(encoding="utf-8")
     assert page == (FIXTURES / "porte-cellier.html").read_text(encoding="utf-8") and "V13.38" in page
+    assert "v13-porte" not in (RACINE / "justfile").read_text(encoding="utf-8")
 
 
 def test_anciens_fichiers_supprimes():
     for chemin in ("cuisine-v13.html", "cuisine-v13-imprimable.html", "cuisine-v13-maquette.html",
-                   "cuisine-v13-maquette", "3d/v13/plan.py", "cuisine-v13-3d", "site/cuisine-v13-3d",
+                   "cuisine-v13-maquette", "3d/v13", "cuisine-v13-3d", "site/cuisine-v13-3d",
                    "site/cuisine-v13-maquette", "site/cuisine/amenagement/maquette-3d/modele.js",
                    "pieces/cuisine/amenagement/maquette.py",
                    # ménage du 14/11/2026 : générateurs des versions figées et anciennes pages (redirigées)
