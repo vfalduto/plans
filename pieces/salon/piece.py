@@ -2,7 +2,7 @@
 #
 # Ce fichier ne contient que des données, reprises de 3d/salon/modele.py (V4.26) et des points de vue de
 # 3d/salon/rendu.py. Les meubles sont dans amenagement/document.py ; l'enfilade et les étagères, qui ont leur
-# document, dans enfilade/document.py et etageres/document.py.
+# document, dans meubles/enfilade.py et meubles/etageres.py.
 #
 # Cotes en cm : x vers l'est depuis le mur ouest, y vers le sud depuis le mur nord, z depuis le sol fini.
 # Chaque volume : Bloc(role, nom, x0, x1, y0, y1, z0, z1). Le rôle fixe le style du plan et des coupes.
