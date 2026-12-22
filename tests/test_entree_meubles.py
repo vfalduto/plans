@@ -1,6 +1,7 @@
 """Les meubles de l'entrée : un fichier chacun dans meubles/, posé dans le couloir par pieces/entree/pose.py."""
 import subprocess
 import sys
+from html import escape
 
 import pytest
 
@@ -50,7 +51,7 @@ def test_fiche_et_dessins_decrivent_le_meme_meuble(nom):
     assert [pytest.approx(b) for b in mobiles] == sorted(_boite(b) for b in facades)
 
 
-@pytest.mark.parametrize("nom", MEUBLES)
+@pytest.mark.parametrize("nom", [n for n in MEUBLES if n != "banc"])          # le banc a son plan de fabrication
 def test_fiche_sans_debit_ni_achat_invente(nom):
     m, *_ = MEUBLES[nom]
     ch = chiffrage(m)
@@ -60,7 +61,7 @@ def test_fiche_sans_debit_ni_achat_invente(nom):
 
 
 def test_manques_dits():
-    for module in (banc_entree, meuble_chaussures, banc_chaussures, console_entree, meuble_haut_entree, penderie_pax):
+    for module in (meuble_chaussures, banc_chaussures, console_entree, meuble_haut_entree, penderie_pax):
         assert module.MANQUE and all(isinstance(t, str) for t in module.MANQUE), module.__name__
 
 
@@ -105,3 +106,47 @@ def test_une_cote_changee_suit_partout():
     # la plinthe de la penderie, dans les deux versions : le haut du caisson et le meuble haut montent ensemble
     haute = _essai("penderie_pax", "SOCLE, RETRAIT = 8, 4", "SOCLE, RETRAIT = 10, 4")
     assert [ligne[4:6] for ligne in rien] == [["244", "244"]] * 2 and [ligne[4:6] for ligne in haute] == [["246", "246"]] * 2
+
+
+# ------------------------------------------------------------------ le banc : son plan de fabrication
+def test_banc_un_seul_plan_et_rien_de_bloquant():
+    m = banc_entree.fiche()
+    ch = chiffrage(m)
+    assert [li["q"] for li in ch["lignes"] if li["panneau"]] == [1] and not ch["refusees"]
+    assert not [a.titre for a in banc_entree.alertes(m, ch) if a.niveau == "bloquant"]
+    # le fil : debout dans les joues, dans la longueur pour ce qui plie
+    assert {p.piece: p.fil for p in m.planches} == {"Assise": "y", "Joue": "z", "Traverse": "y"}
+    assert "plateau du meuble à chaussures" in banc_entree._reste(ch)
+
+
+def test_banc_percages_dans_le_bois():
+    b, t = banc_entree, banc_entree.TRAVERSE
+    assert b.TOURILLON["assise"] + 0.5 <= b.EP and b.TOURILLON["assise"] + b.TOURILLON["joue"] >= b.TOURILLON["long"]
+    axe = t["x0"] + b.EP / 2
+    assert all(t["z0"] + 2 <= z <= b._dessous - 2 for z in b.VIS["z"]) and axe >= 2
+    assert min(b.TOURILLONS_JOUE) - axe > 2                            # les tourillons ne croisent pas les vis
+    assert all(abs(y - b.VIS["barillet"]) > 3 for y in b.TOURILLONS_TRAVERSE)
+    assert b.VIS["lamage"] < b.EP < b.VIS["long"] and b.VIS["long"] - (b.EP - b.VIS["lamage"]) > b.VIS["barillet"]
+
+
+def test_banc_une_plinthe_plus_haute_bloque(monkeypatch):
+    # l'entaille trop basse : le banc cognerait la plinthe
+    monkeypatch.setitem(banc_entree.ENTAILLE, "z", 6)
+    m = banc_entree.fiche()
+    assert any("plinthe" in a.titre and a.niveau == "bloquant" for a in banc_entree.alertes(m, chiffrage(m)))
+
+
+def test_plateau_et_banc_meme_planche_hauteurs_inchangees():
+    assert meuble_chaussures.PLATEAU == banc_entree.EP == 2.6
+    assert (document.CHAUSSURES["haut"], document.BANC["z1"]) == (123, 45)
+    assert meuble_chaussures.Z1 + meuble_chaussures.PLATEAU == pytest.approx(123)
+
+
+def test_choix_du_bois_et_conception_dans_l_explication():
+    from pieces.entree.amenagement import vues
+    texte = vues.vues("principale")["explication"].elements[0].scene
+    for o in meuble_chaussures.BOIS:
+        assert o["nom"] in texte
+    assert [round(meuble_chaussures.prix_bois(o)) for o in meuble_chaussures.BOIS] == [572, 480, 306]
+    assert all(escape(t) in texte for t, _ in (*meuble_chaussures.CONCEPTION, *meuble_haut_entree.CONCEPTION))
+    assert "résultats de recherche" in texte

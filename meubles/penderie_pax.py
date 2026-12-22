@@ -8,7 +8,7 @@ voir MANQUE.
 Cotes en cm. Repère du meuble : x du mur vers la pièce, y le long du mur depuis la porte de 50, z depuis le sol fini.
 """
 from commun.meuble import Cotes, Meuble, Planche, Porte
-from pieces.entree.piece import H
+from pieces.entree.piece import H, PLINTHE_MUR
 from pieces.entree.pose import Pose
 
 NATURE, ETAT = "modifié", "à acheter ; plinthe et bandeau à concevoir"
@@ -19,17 +19,17 @@ TRINGLE = "https://www.ikea.com/fr/fr/p/komplement-tringle-a-habits-blanc-804464
 
 # ================================================================== ce qui change d'une version à l'autre
 # prof : du mur au nu des portes ; bas_porte : au-dessus de la plinthe ; bandeau : son épaisseur (vide, toute la
-# profondeur) ; role : suffixe du rôle des volumes, « i » pour une penderie peinte en India.
+# profondeur) ; socle_x0 : du mur à la plinthe du meuble, pour laisser passer celle des murs ; role : suffixe du rôle des volumes, « i » pour une penderie peinte en India.
 REGLAGES = {
     # Contre la face nord de la salle de bain, à partir de la cloison (x 110) : la seule largeur qui tienne dans les 84 (un
     # caisson de 100 mangerait l'huisserie de la salle de bain à x 200) ; 9 libres à l'est.
     # Portes descendues jusqu'à la plinthe (V4.22) au lieu d'être centrées sur le caisson.
     "principale": dict(pose=Pose("x", 110, 208, -1), prof=38, bas_porte=0.2, tringle=195, etageres=(200, 218),
-                       chaussures=(10, 32), bandeau=None, role="", poignee=108),
+                       chaussures=(10, 32), bandeau=None, socle_x0=round(PLINTHE_MUR["ep"] + 0.3, 1), role="", poignee=108),
     # Contre la cloison de la salle de bain, à partir de son coin (y 208), portes vers l'ouest : 73 de passage devant.
     # Peinte en India comme les murs ; bandeau en retrait des portes.
     "pax-couloir": dict(pose=Pose("y", 208, 110, -1), prof=37, bas_porte=3.5, tringle=180, etageres=(196, 216),
-                        chaussures=(), bandeau=1.8, role="i", poignee=104),
+                        chaussures=(), bandeau=1.8, socle_x0=0, role="i", poignee=104),
 }
 
 # ================================================================== cotes communes
@@ -102,7 +102,7 @@ def fiche(version):
     zb = SOCLE + r["bas_porte"], SOCLE + r["bas_porte"] + H_PORTE_PAX
     y0, y1 = EP, L - EP
     ps = [
-        Planche("Plinthe", "plinthe", "", (0, P - RETRAIT), (0, L - RETRAIT), (0, SOCLE), matiere="melamine"),
+        Planche("Plinthe", "plinthe", "", (r["socle_x0"], P - RETRAIT), (0, L - RETRAIT), (0, SOCLE), matiere="melamine"),
         Planche("Côté", "côté de la porte de 50", "", (0, fr), (0, EP), (SOCLE, Z1), "z", matiere="melamine"),
         Planche("Côté", "côté de la porte de 25", "", (0, fr), (L - EP, L), (SOCLE, Z1), "z", matiere="melamine"),
         Planche("Bas", "bas du caisson", "", (0, fr), (y0, y1), (SOCLE, SOCLE + EP), matiere="melamine"),
@@ -144,7 +144,7 @@ def blocs(version):
     b, P, fr, role = r["pose"].bloc, r["prof"], r["prof"] - FACADE, ("_" if r["role"] else "") + r["role"]
     porte_z = emprise(version)["porte_z"]
     corps = [
-        b("socle", "penderie_socle", (0, P - RETRAIT), (0, L - RETRAIT), (0, SOCLE)),
+        b("socle", "penderie_socle", (r["socle_x0"], P - RETRAIT), (0, L - RETRAIT), (0, SOCLE)),
         b("tall" + role, "penderie", (0, fr), (0, L), (SOCLE, Z1), "③ penderie PAX"),
         b("tall" + role, "bandeau", (fr - r["bandeau"], fr) if r["bandeau"] else (0, P), (0, L), (Z1, H)),
     ]

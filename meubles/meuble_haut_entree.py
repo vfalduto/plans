@@ -2,8 +2,8 @@
 un fileur jusqu'au plafond.
 
 Il sert aux deux versions de l'entrée ; REGLAGES dit ce qui change : le meuble qu'il suit, sa hauteur, la colonne technique
-et le nu du fileur. Meuble à fabriquer, sans plan de fabrication pour l'instant : MANQUE dit ce qui reste à décider, et il n'y
-a donc ni débit, ni achats, ni prix. Guide : docs/meubles.md. (Le meuble haut de la salle de bain est un autre meuble.)
+et le nu du fileur. Meuble à fabriquer : le bois n'est pas choisi (BOIS, dans meubles/meuble_chaussures.py), il n'y a donc ni
+débit, ni achats. CONCEPTION dit ce qui vaut pour tous les bois, MANQUE ce qui reste à décider. Guide : docs/meubles.md. (Le meuble haut de la salle de bain est un autre meuble.)
 
 Cotes en cm. Repère du meuble : x du mur vers la pièce, y le long du mur depuis le bout arrondi, z depuis le sol fini.
 """
@@ -12,7 +12,7 @@ from meubles import banc_chaussures, meuble_chaussures, penderie_pax
 from pieces.entree.piece import H
 from pieces.entree.pose import Pose  # noqa: F401  (type de REGLAGES[…]["pose"])
 
-NATURE, ETAT = "fabriqué", "dessiné, pas encore de plan de fabrication"
+NATURE, ETAT = "fabriqué", "conception faite, bois à choisir ; pas encore de plan de fabrication"
 
 # ================================================================== ce qui change d'une version à l'autre
 # suit : le meuble dessous, dont il prend la profondeur, la longueur, l'arrondi et la place ; plein : le bout plein ;
@@ -47,11 +47,30 @@ def cotes(version):
     return c
 
 
-MANQUE = ("le plan de fabrication : liste des pièces, assemblages, sens du fil, panneaux et prix",
-          "le bout arrondi plein est lourd : dire s'il est creux, et comment il se cintre",
+MANQUE = ("le choix du bois : débit, panneaux et prix en dépendent",
           "les tablettes : aucune n'est dessinée",
-          "le dos, les charnières et le poussoir",
-          "la suspension : rail ou tasseau, chevilles selon la cloison, charge admise")
+          "les charnières et le poussoir, choisis avec le bois des portes",
+          "la fixation au mur : un trou d'essai d'abord, puis la charge lue sur la fiche de la fixation")
+
+# ce qui vaut pour tous les bois ; écrit pour la version principale
+CONCEPTION = (
+    ("Accroche : deux tasseaux biseautés, sur toute la longueur",
+     "Un tasseau vissé au mur, chant du haut en biais vers le mur ; son jumeau, retourné, vissé et collé sous le dessus des deux caissons. Le meuble se pose dessus "
+     "et son poids le serre contre le mur. Les côtés s'entaillent à l'arrière pour laisser passer les tasseaux : ils restent contre le mur, d'aplomb. Le tasseau du mur se perce où le mur est solide, pas où le "
+     "meuble l'impose : autant de points qu'il en faut. Une vis, de l'intérieur du placard, empêche de le soulever."),
+    ("Mur : à connaître avant tout",
+     "Percer un trou d'essai à la hauteur du tasseau et regarder la poussière : rouge, de la brique ; blanche, du plâtre, plein ou en plaque creuse. "
+     "Brique pleine ou béton : fixer directement. Carreau de plâtre : une fixation dont la fiche donne la charge dans le carreau de plâtre. Plaque creuse : "
+     "viser les montants derrière, pas la plaque seule. Ensuite seulement, comparer la charge écrite sur la fiche au poids du meuble plein. "
+     "Aucune charge n'est annoncée ici, aucune cheville n'est supposée."),
+    ("Si le mur ne suffit pas",
+     "Trois solutions. <br><b>Renforcer la cloison</b> : l'ouvrir et poser une planche entre les montants ; rien ne se voit ensuite, mais il faut refaire le mur. "
+     "<br><b>Porter le meuble au sol</b> : prolonger ses côtés jusqu'au plateau du meuble à chaussures ; l'aspect change, l'espace entre les deux devient une niche. "
+     "<br><b>Renoncer au meuble haut</b> ou le remplacer par une étagère légère."),
+    ("Ordre de pose", "Le tasseau du mur, de niveau ; les caissons sans leurs portes, à deux personnes ; la vis de sécurité ; les deux caissons vissés ensemble ; le "
+     "bout arrondi, vissé depuis la colonne technique ; les portes ; le fileur en dernier, coupé après avoir mesuré le plafond. Chaque vis se serre de l'intérieur."),
+    ("Bout arrondi", "Les mêmes lames debout que le meuble à chaussures, coupées avec le même réglage de scie : l'arrondi se suit de l'un à l'autre."),
+)
 
 
 def _ouvrants(version):

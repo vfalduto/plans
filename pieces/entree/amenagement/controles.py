@@ -117,7 +117,7 @@ def _sur_plinthe(version):
     plinthes = [b for *_, b in piece.plinthes_murales()]
     return [m.fiche.nom for m in E.meubles(version)
             if any(min(min(p[k + 1], q[k + 1]) - max(p[k], q[k]) for k in (0, 2, 4)) > 0.1
-                   for q in plinthes for p in map(m.boite, m.fiche.planches))]
+                   for q in plinthes for p in (m.pose.boite(*b) for p in m.fiche.planches for b in p.boites))]
 
 
 def places(version):
@@ -230,7 +230,7 @@ def basculement(version):
                               "trou d'essai avant de choisir.", (PAX,)))
             continue
         ouvre = " tout ouvert," if m.fiche.mobiles else ""
-        detail = (f"Environ {kg:.0f} kg à vide, calculé d'après les épaisseurs supposées de la fiche et la densité du chêne. "
+        detail = (f"Environ {kg:.0f} kg à vide, calculé d'après les épaisseurs de la fiche et la densité du chêne. "
                   f"Vide,{ouvre} " + (f"il part en avant si on tire de {force:.0f} kg en haut." if force > 0 else "il part en avant tout seul."))
         haut = max(p.bornes[2][1] for p in m.fiche.planches)
         if haut < 60:
@@ -252,7 +252,7 @@ def meuble_haut(version):
     return [Alerte("verifier", f"Meuble haut : environ {kg:.0f} kg à vide, accroche à concevoir",
                    f"Dont {bout:.0f} kg pour le bout arrondi s'il est plein. Épaisseurs supposées, densité du chêne. Vide, il tire déjà le haut du "
                    f"mur de {arrache:.0f} kg vers l'avant, en plus de son poids ; chaque kilo rangé s'ajoute. Aucune charge n'est annoncée : "
-                   "l'accroche n'existe pas encore.", (CHENE,)),
+                   "la fixation se choisit après un trou d'essai (principe dans l'onglet Explication).", (CHENE,)),
             Alerte("verifier", "Meuble haut : mur de nature inconnue",
                    "Plaque de plâtre, carreau de plâtre ou brique : la fixation n'est pas la même. Percer un trou d'essai à l'endroit du rail, "
                    "regarder la poussière et l'épaisseur, puis choisir. Aucune cheville n'est proposée avant."),

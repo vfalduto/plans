@@ -15,7 +15,7 @@ from pathlib import Path
 from commun.construction import commande
 from commun.modele import Piece, Site
 from commun.redirections import Redirection
-from meubles import enfilade, meuble_bas
+from meubles import banc_entree, enfilade, meuble_bas
 from pieces.bureau.amenagement import document as bureau_amenagement
 from pieces.chambre.amenagement import document as chambre_amenagement
 from pieces.cuisine.amenagement import document as cuisine_amenagement
@@ -36,6 +36,7 @@ SITE = Site((
     )),
     Piece("entree", "Entrée", (
         entree_amenagement.DOCUMENT,
+        banc_entree.DOCUMENT,
     )),
     Piece("salon", "Salon", (
         salon_amenagement.DOCUMENT,

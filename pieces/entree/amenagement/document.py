@@ -15,7 +15,7 @@ import sys
 from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, PRISE_FIBRE, SOL, SURFACE  # noqa: F401
 
-VERSION = "V4.26"
+VERSION = "V4.27"
 
 # Empreinte des rendus (just rendu entree/amenagement) : la pièce puis le module de la variante, le code de rendu de l'entrée puis
 # celui de 3d/. Noms et ordre entrent dans l'empreinte : les changer refait tous les rendus.
@@ -269,6 +269,9 @@ RENDUS = [("iso_so", "Isométrique depuis le sud-ouest : banc sous le tableau, m
           ("banc", "Assis sur le banc, vers la porte d'entrée : penderie, entrée en India")]
 
 CHANGEMENTS = [
+    ("V4.27", "22/12/2026", "Banc : plan de fabrication complet, sur sa propre page. Plateau du meuble à chaussures et banc en chêne de 2,6 au lieu de 3, hauteurs "
+     "totales inchangées. Explication : trois bois à choisir pour le meuble à chaussures et le meuble haut, avec leurs prix, et la conception qui vaut pour les trois "
+     "(tiroir, prise fibre, plinthes, fixation au mur, bout arrondi). Les plinthes des murs passent derrière les socles. Les images datent d'avant."),
     ("V4.26", "22/12/2026", "Onglet Contrôles : porte d'entrée, ouvertures, passages, prise fibre, interphone, basculement, meuble haut "
      "et cotes à mesurer. Changer une teinte ne périme plus les images. Explication : la distance entre le banc et la penderie, qui manquait, est écrite. 3D : la porte d'entrée s'ouvre du bon côté."),
     ("V4.25", "22/12/2026", "Onglet 3D : la pièce à tourner, portes, tiroirs et abattants à ouvrir, murs effacés devant. Il suit "
