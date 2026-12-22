@@ -122,10 +122,6 @@ cuisine-amenagement-video-apercu:
 cuisine-amenagement-video echantillons="64":
     "{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/video.py -- {{echantillons}}
 
-# Meuble linge de la salle de bain : modèle FreeCAD (3d/sdb/modele.py, ancien meuble) → 3d/sortie/sdb-meuble-v4.FCStd
-sdb-cad:
-    /Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd 3d/sdb/cad.py
-
 # Recherches Leboncoin : serveur local des pages achats/ (boutons ★ / ✕), voir .claude/skills/lbc/SKILL.md
 achats port="8765":
     uv run .claude/skills/lbc/achats.py servir --port {{port}}
