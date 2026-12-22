@@ -5,6 +5,7 @@
 # Cotes en cm : x vers l'est depuis le mur ouest du couloir, y vers le sud depuis son mur nord, z depuis le sol fini.
 # Chaque volume : Bloc(role, nom, x0, x1, y0, y1, z0, z1). Le rôle fixe le style du plan, des coupes et du rendu.
 
+import math
 from dataclasses import dataclass
 
 from commun.modele import Camera
@@ -31,6 +32,21 @@ class Bloc:
     arrondi: float = 0  # rayon des coins arrondis (vus de dessus), 0 : angles vifs
     coins: str = "no"   # coins arrondis : « no » (nord-ouest), « so » (sud-ouest) ou « no so »
     mur: str = ""       # mur qui le porte (n, s, e, o) : caché avec ce mur dans les vues 3D en coupe
+
+
+def contour_arrondi(x0, x1, y0, y1, r, coins="no", n=16):
+    """Contour vu de dessus, coins ouest nommés dans `coins` (« no », « so ») en quart de cercle de rayon r (sens des
+    aiguilles du plan)."""
+    pts = [(x1, y1)]
+    if "so" in coins:   # de (x0 + r, y1) à (x0, y1 - r)
+        pts += [(x0 + r - r * math.sin(math.pi / 2 * k / n), y1 - r + r * math.cos(math.pi / 2 * k / n)) for k in range(n + 1)]
+    else:
+        pts.append((x0, y1))
+    if "no" in coins:   # de (x0, y0 + r) à (x0 + r, y0)
+        pts += [(x0 + r - r * math.cos(math.pi / 2 * k / n), y0 + r - r * math.sin(math.pi / 2 * k / n)) for k in range(n + 1)]
+    else:
+        pts.append((x0, y0))
+    return pts + [(x1, y0)]
 
 
 # ------------------------------------------------------------------ enveloppe (relevé du 01/10/2026)
@@ -106,6 +122,41 @@ def _linteaux_et_vantaux():
 
 
 ENVELOPPE = MURS + _linteaux_et_vantaux()
+
+
+def _dans_sol(x, y):
+    """Le point (x, y) est-il dans le sol du couloir (SOL) ? Lancer de rayon."""
+    dedans, pts = False, SOL
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            dedans = not dedans
+    return dedans
+
+
+def plinthes_murales():
+    """Plinthes le long de chaque mur du couloir (côtés de SOL), arrêtées aux ouvertures des portes ; prolongées de leur
+    épaisseur à chaque bout de mur (angle saillant fermé, angle rentrant caché dans le mur voisin) : [(repère, mur,
+    (x0, x1, y0, y1, z0, z1))]. Chacune porte la lettre de son mur : elle disparaît avec lui dans les vues en coupe."""
+    h, ep, sortie = PLINTHE_MUR["h"], PLINTHE_MUR["ep"], []
+    for k, ((xa, ya), (xb, yb)) in enumerate(zip(SOL, SOL[1:] + SOL[:1])):
+        horiz = ya == yb
+        c = ya if horiz else xa                                   # coordonnée du nu du mur
+        u0, u1 = sorted((xa, xb) if horiz else (ya, yb))          # étendue le long du mur
+        # côté du couloir : +1 si le couloir est vers les y (ou x) croissants
+        sens = 1 if (_dans_sol((u0 + u1) / 2, c + 1) if horiz else _dans_sol(c + 1, (u0 + u1) / 2)) else -1
+        mur = ("n" if sens > 0 else "s") if horiz else ("o" if sens > 0 else "e")
+        morceaux, debut = [], u0 - ep
+        for a, b in sorted((p["a"], p["b"]) for p in PORTES if p["mur"] == mur and p["face"] == c):
+            if b <= u0 or a >= u1:
+                continue
+            morceaux.append((debut, a))
+            debut = b
+        morceaux.append((debut, u1 + ep))
+        for j, (a, b) in enumerate(morceaux):
+            if b - a >= 0.5:
+                d0, d1 = sorted((c, c + sens * ep))
+                sortie.append((f"{k}_{j}", mur, (a, b, d0, d1, 0, h) if horiz else (d0, d1, a, b, 0, h)))
+    return sortie
 
 # ------------------------------------------------------------------ caméras, communes aux variantes
 CX, CY = 177, 190

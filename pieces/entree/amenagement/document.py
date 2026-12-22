@@ -13,7 +13,7 @@ import math
 from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, PRISE_FIBRE, SOL, SURFACE  # noqa: F401
 
-VERSION = "V4.24"
+VERSION = "V4.25"
 
 # Empreinte des rendus (just rendu entree/amenagement) : la pièce puis le module de la variante, le code de rendu de l'entrée puis
 # celui de 3d/. Noms et ordre entrent dans l'empreinte : les changer refait tous les rendus.
@@ -199,10 +199,10 @@ def _points(poly, pas=0.25):
     return r
 
 
-def _obstacles(z0, z1):
+def _obstacles(z0, z1, meubles):
     """Emprises au sol (nom, x0, x1, y0, y1) de ce qui occupe la tranche de hauteur z0 → z1 dans la branche d'entrée."""
     r = [("cloison de la salle de bain", 110, 200, 208, 374)]
-    r += [(b.nom, b.x0, b.x1, b.y0, b.y1) for b in MEUBLES
+    r += [(b.nom, b.x0, b.x1, b.y0, b.y1) for b in meubles
           if b.z0 < z1 and b.z1 > z0 and b.y1 > 208 and b.role not in ("india", "india_l", "india_plafond")]
     return r
 
@@ -219,27 +219,25 @@ def _distance(poly, x0, x1, y0, y1):
     return min(math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) for x, y in _points(poly))
 
 
-def ouverture():
-    """Angle d'ouverture maximal (au demi-degré) et ce qui l'arrête ; jeu entre la béquille et le meuble à 90°."""
-    obst_v = _obstacles(0, VANTAIL["h"])
-    obst_b = _obstacles(BEQUILLE["z"] - 2, BEQUILLE["z"] + 2)
+def ouverture(meubles=MEUBLES, c=CHAUSSURES):
+    """Angle d'ouverture maximal (au demi-degré) et ce qui l'arrête, avec les `meubles` d'une version ; jeu entre la
+    béquille et le meuble `c` (le plus proche de la porte) à 90°."""
+    obst_v = _obstacles(0, VANTAIL["h"], meubles)
+    obst_b = _obstacles(BEQUILLE["z"] - 2, BEQUILLE["z"] + 2, meubles)
     phi = 90.0
     while True:
         nom = _contact(vantail(phi + 0.5), obst_v) or _contact(bequille(phi + 0.5), obst_b)
         if nom:
             break
         phi += 0.5
-    c = CHAUSSURES
-    jeu = _distance(bequille(90), c["x0"], c["x1"], c["y0"], c["y1"])
-    return dict(max=phi, obstacle=nom, jeu_meuble=jeu,
-                jeu_vantail=_distance(vantail(90), c["x0"], c["x1"], c["y0"], c["y1"]))
+    return dict(max=phi, obstacle=nom, jeu_meuble=_distance(bequille(90), c["x0"], c["x1"], c["y0"], c["y1"]),
+                jeu_vantail=_distance(vantail(90), c["x0"], c["x1"], c["y0"], c["y1"]),
+                cause="le vantail touche la première patère" if nom.startswith("patere")
+                else "la béquille touche la cloison" if nom.startswith("cloison") else f"contact : {nom}",
+                butoir=5 * math.floor((phi - 3) / 5))                 # butoir de sol quelques degrés avant le contact
 
 
 OUVERTURE = ouverture()
-OUVERTURE["cause"] = ("le vantail touche la première patère" if OUVERTURE["obstacle"].startswith("patere")
-                      else "la béquille touche la cloison" if OUVERTURE["obstacle"].startswith("cloison")
-                      else f"contact : {OUVERTURE['obstacle']}")
-OUVERTURE["butoir"] = 5 * math.floor((OUVERTURE["max"] - 3) / 5)      # butoir de sol quelques degrés avant le contact
 
 # V4.11 : texture tirée de la photo du carrelage en place (client, 17/11/2026) : un carreau entier, éclairage aplani
 # (tache de soleil et ombre retirées), retourné en miroir d'un carreau à l'autre ; taille des carreaux non relevée.
@@ -269,6 +267,8 @@ RENDUS = [("iso_so", "Isométrique depuis le sud-ouest : banc sous le tableau, m
           ("banc", "Assis sur le banc, vers la porte d'entrée : penderie, entrée en India")]
 
 CHANGEMENTS = [
+    ("V4.25", "22/12/2026", "Onglet 3D : la pièce à tourner, portes, tiroirs et abattants à ouvrir, murs effacés devant. Il suit "
+     "les teintes et les bois de « Personnaliser »."),
     ("V4.24", "22/12/2026", "Un fichier par meuble : banc, meuble à chaussures, meuble haut et penderie PAX sont décrits une "
      "seule fois, avec l'origine de chaque cote. Aucun meuble ne change."),
     ("V4.23", "30/11/2026", "Colonne technique (box internet et domotique, porte de 26 à poussoir) déplacée dans l'angle "

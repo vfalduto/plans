@@ -202,7 +202,8 @@ def test_coupes_fiche_position():
 def test_vues_de_lecture_et_dessinees():
     for variante in ("principale", "pax-couloir"):
         v = vues.vues(variante)
-        assert list(v) == list(modele.VUES["amenagement"])
+        assert [cle for cle in v if cle != "3d"] == list(modele.VUES["amenagement"])
+        assert list(v)[3] == "3d"
         for cle in ("iso", "camera", "explication"):
             assert v[cle].elements
 

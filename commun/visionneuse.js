@@ -11,13 +11,15 @@
      [x, y, z] et angle en degrés ; dans : le rang du mobile qui le porte ; apres : le rang de celui à ouvrir d'abord (un bac
      derrière une porte) : l'ouvrir ouvre aussi cette porte, la refermer le rentre.
    Facultatif, pour une pièce : modele.fiches {nom: [lignes]}, modele.marques [{n, t, p}], donnees.couches [{id, voile}],
-     donnees.depart {az, el}. Une matière est une couleur, ou [couleur, opacité]. */
+     donnees.depart {az, el}. Une matière est une couleur, ou [couleur, opacité] ; une couleur « --nom » est une variable CSS de
+     la page : elle suit le choix fait dans « Personnaliser ». */
 import * as T from "./three/three.module.min.js";
 
 const $ = (s, r) => r.querySelector(s);
 const cote = v => String(Math.round(v * 100) / 100).replace(".", ",");
 const AXES = {x: [1, 0, 0], y: [0, 0, 1], z: [0, 1, 0]};   // axe du modèle -> celui de three.js
 const COULEUR = nom => getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
+const teinte = couleur => couleur.startsWith("--") ? COULEUR(couleur) || "#cccccc" : couleur;
 
 export function ouvrir(element, section) {
   const hote = $(".v3d", element), donnees = JSON.parse($("script", hote).textContent);
@@ -64,7 +66,7 @@ export function ouvrir(element, section) {
     planches = modele.planches.map((p, i) => {
       const [x0, x1, y0, y1, z0, z1] = p.b, milieu = new T.Vector3((x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2);
       const forme = volume(p, milieu), [couleur, opacite] = [donnees.matieres[p.m]].flat();
-      const maille = new T.Mesh(forme, new T.MeshLambertMaterial({color: couleur}));
+      const maille = new T.Mesh(forme, new T.MeshLambertMaterial({color: teinte(couleur)}));
       const aretes = new T.LineSegments(new T.EdgesGeometry(forme, 30), new T.LineBasicMaterial({color: 0x2a2520, transparent: true, opacity: 0.55}));
       maille.add(aretes);
       const m = mobiles[p.k], demi = [(x1 - x0) / 2, (z1 - z0) / 2, (y1 - y0) / 2];
@@ -259,10 +261,15 @@ export function ouvrir(element, section) {
   }).observe(hote);
 
   /* ---------------------------------------------------------------- choisir une planche */
+  function peindre() {
+    for (const x of planches) x.maille.material.color.set(x.n === choisie ? COULEUR("--repere") : teinte([donnees.matieres[x.m]].flat()[0]));
+  }
+  if (Object.values(donnees.matieres).some(m => [m].flat()[0].startsWith("--")))
+    new MutationObserver(() => { peindre(); demander(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["style"]});
   function choisir(i) {
     const p = planches[i];
-    for (const x of planches) x.maille.material.color.set(p && x.n === p.n ? COULEUR("--repere") : [donnees.matieres[x.m]].flat()[0]);
     choisie = p ? p.n : null;
+    peindre();
     ui.piece.value = p ? planches.findIndex(x => x.n === p.n) : "";
     ui.info.replaceChildren();
     const ligne = texte => { const e = document.createElement("p"); e.textContent = texte; ui.info.append(e); };

@@ -14,7 +14,7 @@ from commun.blocs import (Achat, Carte, Coupe, Lieu, SectionAchats, Zone, a_veri
 from commun.dessin import virg
 from commun.modele import Vue
 from pieces.entree import piece
-from pieces.entree.amenagement import dessin_principale, dessin_victor, document, victor
+from pieces.entree.amenagement import dessin_principale, dessin_victor, document, victor, vue3d
 
 # (module de variante, module de dessin)
 VARIANTES = {"principale": (document, dessin_principale), "pax-couloir": (victor, dessin_victor)}   # module victor.py : ancien nom de la variante
@@ -299,6 +299,7 @@ def vues(variante: str) -> dict[str, Vue]:
         "plan": _vue_plan(M, D),
         "coupes": _vue_coupes(M, D),
         "iso": _vue_iso(variante, M),
+        "3d": vue3d.vue(variante),
         "camera": _vue_camera(variante, M),
         "explication": _vue_explication(variante, M, D),
     }

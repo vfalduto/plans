@@ -24,7 +24,7 @@ from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, S
 from pieces.entree.amenagement.document import (CARRELAGE, INDIA, INTERPHONE, MUR_COULEUR, MUR_TEINTE,  # noqa: F401
                                                 PATERE, PATERES, TABLEAU)
 
-VERSION = "V2.4"
+VERSION = "V2.5"
 
 # ------------------------------------------------------------------ les meubles : un fichier chacun, dans meubles/
 # Ces noms sont ceux que lisent le plan, les coupes et les textes ; leurs valeurs viennent des fiches.
@@ -137,6 +137,8 @@ RENDUS = [("iso_no", "Isométrique depuis le nord-ouest : banc à chaussures ave
                       "penderie PAX sur plinthe")]
 
 CHANGEMENTS = [
+    ("V2.5", "22/12/2026", "Onglet 3D : la pièce à tourner, portes, tiroirs et abattants à ouvrir, murs effacés devant. Il suit "
+     "les teintes et les bois de « Personnaliser »."),
     ("V2.4", "22/12/2026", "Un fichier par meuble : banc à chaussures et console ont le leur ; le meuble haut et la penderie PAX "
      "partagent celui de la version principale, avec leurs réglages. Aucun meuble ne change."),
     ("V2.3", "22/12/2026", "Tableau « Différences » refait : il comparait à une ancienne version principale (penderie "

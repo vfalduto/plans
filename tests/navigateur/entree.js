@@ -2,15 +2,16 @@
    - Vues : toutes les vues et tous les repères des deux variantes, à 1440, 1100 et 390 px : sans erreur de console
      ni réponse en erreur (404), images chargées, rien ne déborde de l'écran ni de la fiche.
    - Plan : toucher le banc ouvre sa fiche (« Coupe A »), la touche Entrée aussi ; en comparaison, rien ne s'ouvre.
-   - Comparaison : coupe D de Victor face à la principale (« pas d'équivalent »), iso et caméra avec deux rendus.
+   - Comparaison : coupe D de Victor face à celle de la principale, iso et caméra avec deux rendus.
    - Teinte : « Moka » change --india (dessins) et le filtre des rendus, et se retrouve sur Victor ; à 1440 et 390 px,
-     le panneau tient dans l'écran et ses 52 teintes défilent sous son titre et au-dessus de la teinte choisie.
+     le panneau et la fenêtre des teintes tiennent dans l'écran, chaque teinte s'atteint au clavier.
+   - 3D : chaque version à 1440 et 390 px : ouvrir, refermer, murs, choisir un élément, et la teinte « Moka » la repeint.
    - Anciennes adresses, historique (versions figées et deux journaux), et la page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/entree/amenagement/`;
   const VARIANTES = {principale: DOC, victor: DOC + "pax-couloir.html"};
-  const VUES = ["plan", "coupes", "iso", "camera", "explication"];
+  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
   const echecs = [], erreurs = [];
   const verifier = (vrai, message) => { if (!vrai) echecs.push(message); };
@@ -178,14 +179,14 @@ async page => {
     await ouvrir(page, VARIANTES.victor + "#coupes?k=D&c=principale");
     await comparee(page, "coupes", "coupe D : pas d'étiquettes");
     let et = await etiquettes(page, "coupes");
-    verifier(egal(et, ["PAX couloir", "Principale : pas d'équivalent"]), `coupe D comparée à la principale : ${JSON.stringify(et)}`);
+    verifier(egal(et, ["PAX couloir", "Principale"]), `coupe D comparée à la principale : ${JSON.stringify(et)}`);
 
     for (const [vue, k] of [["iso", "so"], ["camera", "banc"]]) {
       await ouvrir(page, `${DOC}#${vue}?k=${k}&c=pax-couloir`);
       await comparee(page, vue, `${vue} ${k} comparé : pas d'étiquettes`);
       et = await etiquettes(page, vue);
       const rendus = await page.evaluate(v => [...document.querySelectorAll(`section[data-vue="${v}"] .scene > .element img:not(.calque)`)]
-        .filter(i => i.checkVisibility()).map(i => i.getAttribute("src")), vue);
+        .filter(i => i.checkVisibility()).map(i => i.getAttribute("src").split("?")[0]), vue);
       verifier(egal(et, ["Principale", "PAX couloir"]) && egal(rendus, [`rendus/principale-${vue === "iso" ? "iso_" : ""}${k}.jpg`,
                                                                   `rendus/pax-couloir-${vue === "iso" ? "iso_" : ""}${k}.jpg`]),
                `${vue} ${k} comparé à Victor : étiquettes ${JSON.stringify(et)}, rendus ${JSON.stringify(rendus)}`);
@@ -200,31 +201,30 @@ async page => {
     const proches = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.001);
     const teinte = () => page.evaluate(() => {
       const pente = c => +document.querySelector(`#filtre-teinte feFunc${c}`).getAttribute("slope");
-      const calques = [...document.querySelectorAll("section.vue img.calque")].filter(i => i.checkVisibility());
+      const calques = [...document.querySelectorAll("section.vue img.calque")]   // un calque par surface : celui de cette teinte
+        .filter(i => i.checkVisibility() && getComputedStyle(i).filter.includes("filtre-teinte"));
       const pastille = document.querySelector("#n-options");
       return {india: getComputedStyle(document.documentElement).getPropertyValue("--india").trim().toLowerCase(),
               dessin: getComputedStyle(document.querySelector('section[data-vue="plan"] .indiap')).fill,
-              pentes: ["R", "G", "B"].map(pente), calques: calques.length,
-              filtres: calques.every(i => getComputedStyle(i).filter.includes("filtre-teinte")),
-              pastille: pastille.hidden ? "" : pastille.textContent};
+              pentes: ["R", "G", "B"].map(pente), calques: calques.length,              pastille: pastille.hidden ? "" : pastille.textContent};
     });
     await ouvrir(page, DOC + "#iso?k=so");
     await page.evaluate(() => localStorage.clear());
     await ouvrir(page, DOC + "#iso?k=so");
     await page.click("#c-options");
     await attendre(page, () => document.querySelector("#panneau-options").checkVisibility(), null, "teinte : le panneau ne s'ouvre pas");
-    await page.click('#panneau-options [data-v="color_moka"]');
+    await page.click('#panneau-options section[data-o="teinte"] .teinte');
+    await page.click('#panneau-options section[data-o="teinte"] [data-v="color_moka"]');
     let tm = await teinte();
     verifier(tm.india === MOKA && tm.dessin === "rgb(214, 187, 166)", `Moka : --india ${tm.india}, dessin ${tm.dessin}`);
-    verifier(proches(tm.pentes, pentes(MOKA)) && tm.calques === 1 && tm.filtres, `Moka : filtre des rendus ${JSON.stringify(tm)}`);
+    verifier(proches(tm.pentes, pentes(MOKA)) && tm.calques === 1, `Moka : filtre des rendus ${JSON.stringify(tm)}`);
     await page.keyboard.press("Escape");
     await ouvrir(page, VARIANTES.victor + "#iso?k=so");
     tm = await teinte();
     verifier(tm.india === MOKA && proches(tm.pentes, pentes(MOKA)) && tm.pastille === "1",
              `Moka retrouvé sur Victor : ${JSON.stringify(tm)}`);
 
-    // le panneau et ses 52 teintes tiennent dans l'écran ; il défile sous son titre et sa croix, la teinte choisie
-    // reste lisible en bas, et aucune teinte (au clavier ou en fin de liste) ne reste cachée sous l'un ou l'autre
+    // le panneau et la fenêtre des teintes tiennent dans l'écran ; chaque teinte, atteinte au clavier, y est visible
     for (const [largeur, hauteur] of [[1440, 900], [390, 844]]) {
       const t = `${largeur} px, panneau`;
       await page.setViewportSize({width: largeur, height: hauteur});
@@ -233,33 +233,17 @@ async page => {
       await attendre(page, () => document.querySelector("#panneau-options").checkVisibility(), null, `${t} : il ne s'ouvre pas`);
       const d = await debordements(page);
       verifier(d.length === 0, `${t} : déborde (${d.join(" ; ")})`);
+      await page.click('#panneau-options section[data-o="teinte"] .teinte');
       const p = await page.evaluate(() => {
-        const f = document.querySelector("#panneau-options"), r = f.getBoundingClientRect();
-        const boutons = [...f.querySelectorAll("[data-v]")], dernier = boutons[boutons.length - 1];
-        const boite = e => e.getBoundingClientRect();
-        const dans = e => { const b = boite(e); return b.top >= r.top - 1 && b.bottom <= r.bottom + 1; };
-        // un bouton est lisible s'il est dans le panneau, ni sous le titre ni sous la ligne de la teinte choisie
-        const libre = e => dans(e) && boite(e).top >= boite(f.querySelector("h2")).bottom - 1
-          && (boite(e).bottom <= boite(f.querySelector(".info")).top + 1 || boite(e).top >= boite(f.querySelector(".info")).bottom - 1);
-        const etat = () => ({fermer: dans(f.querySelector(".fermer")), info: dans(f.querySelector(".info"))});
-        const res = {n: boutons.length, haut: r.top, bas: r.bottom, h: innerHeight, defile: f.scrollHeight > f.clientHeight,
-                     info: f.querySelector(".info").textContent, coupes: boutons.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent)};
-        res.enHaut = etat();
-        f.scrollTop = (f.scrollHeight - f.clientHeight) / 2;
-        res.auMilieu = etat();
-        f.scrollTop = f.scrollHeight;
-        res.aLaFin = {...etat(), dernier: libre(dernier)};
-        f.scrollTop = 0;
-        res.clavier = boutons.filter(b => { b.focus(); return !libre(b); }).map(b => b.textContent);
-        return res;
+        const bloc = document.querySelector('#panneau-options section[data-o="teinte"]'), pop = bloc.querySelector(".pop-nuances");
+        const boutons = [...pop.querySelectorAll("[data-v]")], r = pop.getBoundingClientRect();
+        const vu = e => { const b = e.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight + 1 && b.left >= 0 && b.right <= innerWidth + 1; };
+        return {n: boutons.length, dans: r.left >= -1 && r.right <= innerWidth + 1, nom: bloc.querySelector(".teinte .nom").textContent,
+                clavier: boutons.filter(b => { b.focus(); return !vu(b); }).map(b => b.textContent),
+                coupes: boutons.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent)};
       });
-      verifier(p.n === 52 && p.haut >= 0 && p.bas <= p.h + 1 && p.defile, `${t} : ${JSON.stringify(p)}`);
-      verifier(p.info.startsWith("Moka"), `${t} : teinte choisie « ${p.info} »`);
-      verifier(p.enHaut.fermer && p.enHaut.info && p.auMilieu.fermer && p.auMilieu.info && p.aLaFin.fermer && p.aLaFin.info,
-               `${t} : la croix ou la teinte choisie sort du panneau en le faisant défiler ${JSON.stringify([p.enHaut, p.auMilieu, p.aLaFin])}`);
-      verifier(p.aLaFin.dernier, `${t} : la dernière teinte reste cachée en fin de liste`);
-      verifier(p.clavier.length === 0, `${t} : teintes cachées une fois atteintes au clavier ${JSON.stringify(p.clavier)}`);
-      verifier(p.coupes.length === 0, `${t} : noms de teintes coupés ${JSON.stringify(p.coupes)}`);
+      verifier(p.n === 52 && p.dans && p.nom === "Moka" && p.clavier.length === 0 && p.coupes.length === 0, `${t} : ${JSON.stringify(p)}`);
+      await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
     }
     await page.evaluate(() => localStorage.clear());
@@ -339,6 +323,57 @@ async page => {
     verifier(statuts.length === 3 && statuts.every(s => s === 200), `historique : versions figées introuvables ${JSON.stringify(statuts)}`);
   });
 
+  // ------------------------------------------------------------------ 3D
+  await partie("3D", async () => {
+    const S = n => `section[data-vue="3d"] [data-3d="${n}"]`;
+    const texte = n => page.evaluate(s => document.querySelector(s).textContent, S(n));
+    // empreinte et part peinte de la scène au prochain dessin ; `agir` la fait redessiner
+    const image = agir => page.evaluate(([sel, val]) => new Promise(fin => {
+      const e = document.querySelector(sel);
+      if (val === null) e.click(); else { e.value = val; e.dispatchEvent(new Event("change")); }
+      setTimeout(() => requestAnimationFrame(() => {
+        document.querySelector('section[data-vue="3d"] [data-3d="murs"]').dispatchEvent(new Event("change"));
+        requestAnimationFrame(() => {
+          const c = document.querySelector('section[data-vue="3d"] canvas'), d = document.createElement("canvas");
+          d.width = c.width; d.height = c.height;
+          const x = d.getContext("2d", {willReadFrequently: true});
+          x.drawImage(c, 0, 0);
+          const p = x.getImageData(0, 0, d.width, d.height).data;
+          let peints = 0, h = 0;
+          for (let k = 0; k < p.length; k += 4) { h = (h * 31 + p[k] + p[k + 1] * 3 + p[k + 2] * 7 + p[k + 3]) | 0; if (p[k + 3]) peints++; }
+          fin({peints: peints / (p.length / 4), h});
+        });
+      }), 50);
+    }), agir);
+    const ELEMENTS = {principale: "Meuble à chaussures, tiroir", victor: "Banc à chaussures, abattant ouest"};
+    for (const [largeur, hauteur] of [[1440, 900], [390, 844]]) for (const [variante, adresse] of Object.entries(VARIANTES)) {
+      const t = `3D, ${largeur} px, ${variante}`;
+      await page.setViewportSize({width: largeur, height: hauteur});
+      await ouvrir(page, adresse + "#3d");
+      await page.evaluate(() => localStorage.clear());
+      await ouvrir(page, adresse + "#3d");
+      await attendre(page, () => { const b = document.querySelector(".v3d-barre"); return b && !b.hidden; }, null, `${t} : pas de scène`);
+      const ferme = await image([S("murs"), "auto"]), tous = await image([S("murs"), "tous"]), aucun = await image([S("murs"), "aucun"]);
+      verifier(new Set([ferme.h, tous.h, aucun.h]).size === 3 && ferme.peints > 0.05, `${t} : murs ${JSON.stringify([ferme, tous, aucun])}`);
+      await image([S("murs"), "auto"]);
+      const ouverte = await image([S("ouvrir"), null]), refermee = await image([S("ouvrir"), null]);
+      verifier(ouverte.h !== ferme.h && refermee.h === ferme.h, `${t} : ouvrir puis refermer`);
+      const rang = await page.evaluate(([s, n]) => [...document.querySelector(s).options].find(o => o.text === n).value, [S("piece"), ELEMENTS[variante]]);
+      await image([S("piece"), rang]);
+      await image([S("mobile"), null]);
+      verifier((await texte("mobile")).startsWith("Fermer") && (await texte("info")).includes("Meuble à fabriquer"),
+               `${t} : ${ELEMENTS[variante]} « ${await texte("mobile")} » « ${await texte("info")} »`);
+      await image([S("mobile"), null]);
+      const repos = await image([S("piece"), ""]);
+      await page.evaluate(() => document.querySelector('#panneau-options [data-v="color_moka"]').click());
+      const moka = await image([S("murs"), "auto"]);
+      verifier(moka.h !== repos.h, `${t} : « Moka » ne repeint pas la 3D`);
+      await page.evaluate(() => localStorage.clear());
+      const d = await debordements(page);
+      verifier(d.length === 0, `${t} : déborde (${d.join(" ; ")})`);
+    }
+  });
+
   // ------------------------------------------------------------------ sans JavaScript
   await partie("sans JavaScript", async () => {
     const sansJs = await page.context().browser().newContext({javaScriptEnabled: false});
@@ -356,7 +391,7 @@ async page => {
               .map(x => { const r = x.getBoundingClientRect(); return [x.dataset.vue, Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)]; }),
           }));
           const suite = s.vues.every((v, i) => i === 0 || v[1] >= s.vues[i - 1][2] - 1);
-          verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES) && suite,
+          verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES.filter(v => v !== "3d")) && suite,
                    `sans JavaScript, ${largeur} px, ${variante} : ${JSON.stringify(s)}`);
           const d = await debordements(p);
           verifier(!d.some(x => x.startsWith("page")), `sans JavaScript, ${largeur} px, ${variante} : déborde (${d.join(" ; ")})`);
