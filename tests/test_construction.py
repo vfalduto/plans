@@ -37,7 +37,7 @@ ESSAI = _charger_essai()
 
 # pages de site/ qui ne sont pas des redirections : écrites par la construction, ou la page de la porte du cellier
 # (figée par décision du client, retirée du menu)
-HORS_DOCUMENTS = {"index.html", "journal.html", "cuisine-v13-porte-cellier.html"}
+HORS_DOCUMENTS = {"index.html", "journal.html", "suivi.html", "cuisine-v13-porte-cellier.html"}
 
 
 def _instantane(racine, sauf=("site", "cache")):

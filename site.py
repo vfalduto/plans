@@ -21,6 +21,7 @@ from pieces.chambre.amenagement import document as chambre_amenagement
 from pieces.cuisine.amenagement import document as cuisine_amenagement
 from pieces.entree.amenagement import document as entree_amenagement
 from pieces.salon.amenagement import document as salon_amenagement
+from suivi import SUIVI
 
 RACINE = Path(__file__).resolve().parent
 
@@ -46,7 +47,7 @@ SITE = Site((
     Piece("bureau", "Chambre-bureau", (
         bureau_amenagement.DOCUMENT,
     )),
-))
+), suivi=SUIVI)
 
 # Anciennes adresses devenues des pages de redirection (commun/redirections.py). Les ancres sont celles que le
 # sommaire des anciennes pages posait sur leurs titres h2 (slug du texte : « Coupe B-B · mur de la salle de bain » →

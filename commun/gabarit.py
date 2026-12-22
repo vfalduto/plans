@@ -142,6 +142,9 @@ def menu(site: Site, courant: tuple[str, str] | None, depuis: str) -> str:
             f' title="{_e(p.nom)}">{icone(p.id if p.id in ICONES else "plan")}<span class="txt">{_e(p.nom)}</span>'
             f'</a><ul>{"".join(docs)}</ul></li>')
     journal = ' aria-current="page"' if depuis == "journal.html" else ""
+    ici = ' aria-current="page"' if depuis == "suivi.html" else ""
+    suivi = (f'<a href="{_e(relatif("suivi.html", depuis))}" title="Suivi et choix à faire"{ici}>'
+             f'{icone("montage")}<span class="txt">Suivi et choix à faire</span></a>') if site.suivi else ""
     return (
         '<nav class="rail tapis" id="rail" aria-label="Pièces et documents">'
         f'<div class="rail-tete"><a class="rail-accueil" href="{_e(relatif("index.html", depuis))}"'
@@ -151,7 +154,7 @@ def menu(site: Site, courant: tuple[str, str] | None, depuis: str) -> str:
         f'{icone("ouvrir", "si-reduit")}{icone("reduire", "si-deplie")}</button>'
         '<button type="button" class="rail-fermer">Fermer</button></div>'
         f'<ul class="arbre">{"".join(arbre)}</ul>'
-        f'<div class="rail-pied"><a href="{_e(relatif("journal.html", depuis))}" title="Journal des changements"{journal}>'
+        f'<div class="rail-pied">{suivi}<a href="{_e(relatif("journal.html", depuis))}" title="Journal des changements"{journal}>'
         f'{icone("historique")}<span class="txt">Journal des changements</span></a></div>'
         '</nav>'
     )

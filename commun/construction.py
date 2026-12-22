@@ -23,6 +23,7 @@ from commun.appartement import plan_appartement
 from commun.css_dessins import css_dessins
 from commun.gabarit import MOIS, adresse, menu, page_document, page_simple, relatif
 from commun.journal import entrees
+from commun import suivi as page_suivi
 from commun.modele import Document, Site, Variante, verifier
 from commun.redirections import page_redirection
 
@@ -367,6 +368,8 @@ def construire(site: Site, redirections, racine: Path, sortie: Path, seulement: 
                     css_dessins(doc.css, dessins, f".d-{doc.piece}") + "\n")
         _ecrire_historique(site, doc, table, sortie)
     _ecrire_journal(site, sortie)
+    if site.suivi:
+        _ecrire(sortie / "suivi.html", page_simple(site, "Suivi et choix à faire", page_suivi.corps(site.suivi), "suivi.html"))
     _ecrire_accueil(site, sortie)
 
 

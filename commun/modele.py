@@ -189,6 +189,7 @@ class Piece:
 @dataclass
 class Site:
     pieces: tuple[Piece, ...]
+    suivi: object | None = None      # commun.suivi.Suivi : sa page et son lien dans le menu, si elle existe
 
 
 def verifier(doc: Document, vues: dict[str, Vue]) -> None:
