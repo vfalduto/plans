@@ -4,8 +4,7 @@
 
 Surveille pieces/, meubles/, commun/ et site.py. Chaque construction part dans un processus neuf (python3 site.py) : aucun
 module gardé en mémoire. Le script de rechargement est ajouté aux pages en les servant : les fichiers de site/ ne changent
-pas. L'onglet 3D du salon y montre les vrais meubles IKEA s'ils sont dans 3d/modeles/ikea (outils/modeles_locaux.py), et le dit ;
-`?publiee` au bout de l'adresse montre la page en ligne. Une construction en erreur garde la page précédente et y affiche l'erreur.
+pas. Une construction en erreur garde la page précédente et y affiche l'erreur.
 """
 import json
 import os
@@ -18,8 +17,6 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
-sys.path.append(str(RACINE / "outils"))
-import modeles_locaux  # noqa: E402
 SURVEILLES = ("pieces", "meubles", "commun", "site.py")
 SUFFIXES = (".py", ".js", ".css")
 PAS = 0.2                     # s entre deux regards sur les fichiers
@@ -91,18 +88,12 @@ class Pages(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/__apercu"):
             return self._attendre()
-        modele = modeles_locaux.servir(self.path)
-        if modele:
-            return self._repondre(modele, "application/json")
         chemin = Path(self.translate_path(self.path))
         if chemin.is_dir() and self.path.split("?")[0].endswith("/"):
             chemin /= "index.html"
         if chemin.suffix != ".html" or not chemin.is_file():
             return super().do_GET()
-        page = chemin.read_text(encoding="utf-8")
-        if self.path.startswith("/" + modeles_locaux.PAGE) and not self.path.endswith("?publiee"):
-            page = modeles_locaux.habiller(page)
-        page = page.replace("</body>", SCRIPT % self.etat.version + "</body>", 1)
+        page = chemin.read_text(encoding="utf-8").replace("</body>", SCRIPT % self.etat.version + "</body>", 1)
         return self._repondre(page.encode(), "text/html; charset=utf-8")
 
     def _attendre(self):
@@ -142,10 +133,6 @@ def main():
     etat.construire()
     threading.Thread(target=surveiller, args=(etat, vues), daemon=True).start()
     print(f"http://127.0.0.1:{port}/", flush=True)
-    try:
-        modeles_locaux.convertir()               # les vrais meubles IKEA, s'ils sont là ; sans Blender, l'aperçu s'en passe
-    except (OSError, subprocess.CalledProcessError) as e:
-        print(f"modèles IKEA non convertis : {e}", flush=True)
     if "--ouvrir" in sys.argv:
         subprocess.run(["open", "-g", f"http://127.0.0.1:{port}/"], check=False)
     try:

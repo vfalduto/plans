@@ -20,8 +20,7 @@
    Facultatif, de vraies formes à la place des volumes : modele.formes [{n, m, si, o, p, a, e}] ; o, le nom d'un dessin de
      modele.dessins {nom: [formes de commun/formes.js] ou {u: adresse d'un modèle allégé, vue depuis commun/}} ; p [x, y, z] sa place,
      a son angle en degrés, e son échelle ; sans m, les couleurs du modèle. Elles remplacent à l'écran les volumes de même nom et de
-     même « si », qui restent la mesure et le cadrage. Si une seule échoue, les volumes de cet élément restent (.v3d[data-volumes]).
-     donnees.avis : une phrase affichée sur la 3D (aperçu local). */
+     même « si », qui restent la mesure et le cadrage. Si une seule échoue, les volumes de cet élément restent (.v3d[data-volumes]). */
 import * as T from "./three/three.module.min.js";
 import {charger as chargerModele, dessiner as dessinerFormes} from "./formes.js";
 
@@ -444,12 +443,6 @@ export function ouvrir(element, section) {
   if (ui.remontrer) ui.remontrer.addEventListener("click", () => { caches.clear(); choisir(choisie === null ? -1 : premier(choisie)); });
   function cadrerTout() { cadre = null; cadrer(); }
 
-  if (donnees.avis) {
-    const avis = document.createElement("p");
-    avis.className = "v3d-avis";
-    avis.textContent = donnees.avis;
-    hote.append(avis);
-  }
   const viseur = new T.Raycaster(), point = new T.Vector2();
   charger();
   $(".v3d-barre", hote).hidden = false;

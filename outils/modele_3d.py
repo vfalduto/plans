@@ -1,18 +1,16 @@
-"""Allège un modèle 3D pour l'onglet 3D des pages. S'exécute dans Blender, par les recettes `just modeles-3d` et `just modeles-locaux` :
+"""Allège un modèle 3D pour l'onglet 3D des pages. S'exécute dans Blender, par la recette `just modeles-3d` :
 
-  blender -b --python outils/modele_3d.py -- <source.gltf|.glb> <sortie.json> <triangles> [<saturation> <valeur>]
+  blender -b --python outils/modele_3d.py -- <source.gltf|.glb> <sortie.json> <triangles>
 
 Écrit des triangles sans texture, une couleur par sommet lue dans la texture : {b: boîte [x0, x1, y0, y1, z0, z1] en cm, p: points en
 dixièmes de millimètre, t: triangles, c: couleurs de 0 à 255}. Repère des pages : x, y vers le sud, z vers le haut.
 """
-import colorsys
 import json
 import sys
 
 import bpy
 
-source, sortie, triangles, *teinte = sys.argv[sys.argv.index("--") + 1:]
-saturation, valeur = map(float, teinte or (1, 1))
+source, sortie, triangles = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=source)
 objets = [o for o in bpy.context.scene.objects if o.type == "MESH"]
@@ -68,8 +66,7 @@ for o in objets:
     for v, (r, g, b, n) in zip(maille.vertices, sommes):
         p = o.matrix_world @ v.co
         points.append((p.x, -p.y, p.z))
-        h, l, s = colorsys.rgb_to_hls(*(min(1, c / max(n, 1)) for c in (r, g, b)))
-        couleurs += [round(255 * c) for c in colorsys.hls_to_rgb(h, l * valeur, s * saturation)]
+        couleurs += [round(255 * min(1, c / max(n, 1))) for c in (r, g, b)]
     faces += [base + i for f in maille.polygons for i in f.vertices]
 bornes = [round(f(p[i] for p in points) * 100, 2) for i in range(3) for f in (min, max)]
 with open(sortie, "w", encoding="utf-8") as f:

@@ -131,10 +131,6 @@ modeles-3d:
       "{{blender}}" -b --python-exit-code 1 --python outils/modele_3d.py -- "3d/modeles/$1/$1.gltf" "commun/modeles/$1.json" "$2"
     done
 
-# 3D des pages : convertit les modèles IKEA pour l'aperçu local → cache/modeles_locaux/ (jamais dans git ni en ligne) ; just apercu le fait aussi
-modeles-locaux:
-    BLENDER="{{blender}}" python3 outils/modeles_locaux.py
-
 # Recherches Leboncoin : serveur local des pages achats/ (boutons ★ / ✕), voir .claude/skills/lbc/SKILL.md
 achats port="8765":
     uv run .claude/skills/lbc/achats.py servir --port {{port}}

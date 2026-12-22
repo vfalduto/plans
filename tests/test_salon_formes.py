@@ -2,7 +2,6 @@
 import json
 import re
 import subprocess
-import sys
 
 import pytest
 
@@ -11,9 +10,6 @@ from commun.formes import bande, barre, boite, coussin, emprise, feuille, tour
 from pieces.salon.amenagement import formes, vue3d
 from tests.outils import RACINE
 from tests.test_salon_3d import essai, modele_3d
-
-sys.path.append(str(RACINE / "outils"))
-import modeles_locaux  # noqa: E402
 
 MODELE = vue3d.donnees()["modele"]
 
@@ -83,34 +79,18 @@ def test_modeles_publies_legers_et_sources():
 
 
 def test_aucun_fichier_ikea_publie():
-    """Ni dans git ni dans site/ : pas de modèle brut, pas d'adresse de l'aperçu, et les seuls maillages sont ceux de SOURCES.md."""
+    """Ni dans git ni dans site/ : pas de modèle brut, pas de lien vers lui, et les seuls modèles convertis sont ceux de SOURCES.md."""
     suivis = subprocess.run(["git", "ls-files"], cwd=RACINE, capture_output=True, text=True, check=True).stdout.split("\n")
-    assert not [f for f in suivis if re.search(r"\.(glb|gltf)$|modeles_locaux/|^3d/modeles", f)]
-    site = [p for p in (RACINE / "site").rglob("*") if p.is_file()]
-    assert not [p for p in site if p.suffix in (".glb", ".gltf", ".bin")]
-    maillages = {p.name for p in site if p.suffix == ".json" and p.parent.name == "modeles"}
-    assert maillages == {p.name for p in (RACINE / "commun" / "modeles").glob("*.json")}
-    for p in site:
-        if p.suffix in (".html", ".js", ".json") and "archives" not in p.parts:
-            texte = p.read_text(encoding="utf-8")
-            for interdit in (modeles_locaux.ADRESSE, "modeles_locaux", *(e[1] + ".json" for e in modeles_locaux.ELEMENTS)):
-                assert interdit not in texte, (p, interdit)
-            assert not re.search(r"""["'][^"'<> ]*(modeles/ikea|\.glb|\.gltf)""", texte), p      # un texte peut en parler, pas un lien
-
-
-def test_apercu_local_habille_sans_toucher_au_site(tmp_path):
-    """Avec un faux modèle : la page servie le montre et le dit ; sans fichier, elle est inchangée."""
-    page = (RACINE / "site" / "salon" / "amenagement" / "index.html").read_text(encoding="utf-8")
-    assert modeles_locaux.habiller(page, tmp_path) == page
-    (tmp_path / "ugglerum.json").write_text(json.dumps(dict(b=[-65, 65, -32, 32, 0, 42], p=[1, 2, 3], t=[0, 0, 0], c=[0, 0, 0])))
-    d = json.loads(re.search(r'<script type="application/json">(.*?)</script>', modeles_locaux.habiller(page, tmp_path), re.S)[1])
-    assert "Aperçu local" in d["avis"] and "table basse" in d["avis"] and "canapé" not in d["avis"]
-    (couchee,), (debout,) = ([f for f in d["modele"]["formes"] if f["n"] == n] for n in ("Table basse", "Table basse, rangée debout"))
-    v = _volume(couchee)
-    assert couchee["p"][:2] == pytest.approx([(v[0] + v[1]) / 2, (v[2] + v[3]) / 2]) and couchee["si"] == "table:quotidien"
-    assert d["modele"]["planches"] == json.loads(json.dumps(MODELE["planches"]))            # les mesures ne changent pas
-    assert json.loads(modeles_locaux.servir("/__modeles/ugglerum-debout.json", tmp_path))["p"] == [3, 1, 2]
-    assert debout["o"] == "ugglerum-debout" and modeles_locaux.servir("/__modeles/autre.json", tmp_path) is None
+    site = [p.relative_to(RACINE).as_posix() for p in (RACINE / "site").rglob("*") if p.is_file()]
+    libres = {p.name for p in (RACINE / "commun" / "modeles").glob("*.json")}
+    for f in suivis + site:
+        assert not re.search(r"\.(glb|gltf|bin)$|^3d/modeles", f), f
+        assert not re.search(r"(soderhamn|ugglerum|dyvlinge)[\w-]*\.(json|js)$", f, re.I), f
+        assert "/modeles/" not in f or f.endswith("/SOURCES.md") or f.rsplit("/", 1)[1] in libres, f
+    for f in site:
+        if f.endswith((".html", ".js", ".json")) and "/archives/" not in f:
+            texte = (RACINE / f).read_text(encoding="utf-8")
+            assert not re.search(r"""["'][^"'<> ]*(modeles/ikea|\.glb|\.gltf)""", texte), f      # un texte peut en parler, pas un lien
 
 
 def test_une_forme_remplit_son_volume():
