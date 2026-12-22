@@ -236,12 +236,12 @@ def test_donnees_copiees_de_modele_py():
 
 
 def test_lit_le_meuble_haut():
-    assert (B.Z_HAUT, B.Z_HAUT1, B.LED_X, B.VERSION_HAUT) == (158, 248, 191, "V6.9")
+    assert (B.Z_HAUT, B.Z_HAUT1, B.LED_X, B.VERSION_HAUT) == (158, 248, 191, "V6.10")
 
 
 def test_changements_comme_l_ancienne_page():
-    # les seize changements de l'ancienne page à l'identique, sous la V8.6 (Iso), la V8.7 (plan à 92) la V8.8 (3D, Contrôles) la V8.9 (limiteurs), la V8.10 (choix fait) et la V8.11 (faisabilité)
-    assert document.VERSION == "V8.11" and len(document.CHANGEMENTS) == 22
-    assert document.CHANGEMENTS[4][:2] == ("V8.7", "17/11/2026") and "92" in document.CHANGEMENTS[4][2]
-    assert document.CHANGEMENTS[5][:2] == ("V8.6", "17/11/2026") and "Iso" in document.CHANGEMENTS[5][2]
-    assert [(c.version, c.date, c.texte) for c in depuis_page(page_bas())] == [tuple(c) for c in document.CHANGEMENTS[6:]]
+    # les seize changements de l'ancienne page à l'identique, sous la V8.6 (Iso), la V8.7 (plan à 92) la V8.8 (3D, Contrôles) la V8.9 (limiteurs), la V8.10 (choix fait) la V8.11 (faisabilité) et la V8.12 (prix sur téléphone)
+    assert document.VERSION == "V8.12" and len(document.CHANGEMENTS) == 23
+    assert document.CHANGEMENTS[5][:2] == ("V8.7", "17/11/2026") and "92" in document.CHANGEMENTS[5][2]
+    assert document.CHANGEMENTS[6][:2] == ("V8.6", "17/11/2026") and "Iso" in document.CHANGEMENTS[6][2]
+    assert [(c.version, c.date, c.texte) for c in depuis_page(page_bas())] == [tuple(c) for c in document.CHANGEMENTS[7:]]

@@ -29,7 +29,7 @@ from pieces.sdb import calepinage as CAL, dessin_cotes as DC, iso, piece as P
 from pieces.sdb.achats_communs import RELEVE_V6, deux_meubles, note_article, ordre_conseille, prix
 from pieces.sdb.archives import FIGEES_COMMUNES
 
-VERSION = "V6.9"
+VERSION = "V6.10"
 NATURE = "fabriqué"
 ETAT = "à construire"
 f, text = DC.f, DC.text
@@ -1477,6 +1477,7 @@ def vue_explication() -> Vue:
 
 # ================================================================== ⑨ les changements et le document
 CHANGEMENTS = [
+    ("V6.10", "22/12/2026", "Achats : sur téléphone, les prix des deux meubles se voient sans faire glisser le tableau. Meuble, cotes et prix inchangés."),
     ("V6.9", "22/12/2026", "Corrections de la relecture de faisabilité, aspect inchangé. Portes coupées à 86,8 au lieu de 87,5 : le patin et les chants n'étaient pas comptés, elles n'entraient pas. Vis des côtés sorties des rainures, rainures à 10 mm du bord au lieu de 5, taquets sous les étagères, fileur collé. Fixation au mur choisie après le trou d'essai : le conseil pour mur creux est retiré, chevilles et vis au mur sortent des achats. Le mur se perce avec le fond seul et le caisson se lève une fois, sur un chevalet. Profil LED, cales et colle ajoutés aux achats."),
     ("V6.8", "22/12/2026", "Montage : la masse du caisson est calculée (≈ 62 kg vide, ≈ 36 à soulever à deux, ≈ 20 par cheville une fois rempli) au lieu de 25 estimés ; chevilles à choisir après le trou d'essai. Panneau de droite sans cadre blanc ; sur téléphone, les perçages pièce par pièce se lisent de nouveau (les fiches s'empilaient en bas de l'écran). Meuble, cotes et prix inchangés."),
     ("V6.7", "22/12/2026", "Deux onglets de plus : 3D (tourner le meuble, ouvrir ses portes, choisir une pièce) et Contrôles (ce qui est vérifié, ce qui reste à mesurer sur place, le plafond d'abord). Dessin, cotes, débit, achats et prix inchangés."),

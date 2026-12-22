@@ -10,8 +10,8 @@
    - Montage : trois étapes numérotées de 1 à 3 et aucun <li> imbriqué (il prendrait une pastille numérotée).
    - Dessins : aucun aplat noir, aucun texte hors du viewBox (Plans et Iso), aucun aplat noir dans Découpe et Montage.
    - Achats : totaux, lien « Meuble bas » vers les achats du meuble bas.
-   - Anciennes adresses (sdb-meuble-haut.html, dont #iso → #iso?k=iso, sdb-meuble-achats.html), historique (sept
-     entrées, V6.9 en tête, huit versions figées) et la page sans JavaScript. */
+   - Anciennes adresses (sdb-meuble-haut.html, dont #iso → #iso?k=iso, sdb-meuble-achats.html), historique (huit
+     entrées, V6.10 en tête, huit versions figées) et la page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/sdb/meuble-haut/`;
@@ -278,6 +278,16 @@ async page => {
 
   // ------------------------------------------------------------------ 7. Achats : totaux, lien vers le meuble bas
   await partie("achats", async () => {
+    // sur un téléphone, les prix des deux meubles se voient sans glisser
+    await page.setViewportSize({width: 390, height: 844});
+    await ouvrir(page, DOC + "#achats");
+    await vueAffichee(page, "achats", "achats");
+    const prix = await page.evaluate(() => {
+      const h = [...document.querySelectorAll('section[data-vue="achats"] h2')].find(h => h.textContent === "Les deux meubles"), d = h.nextElementSibling;
+      return {n: d.querySelectorAll("td.num").length, trop: d.scrollWidth - d.clientWidth,
+              dehors: [...d.querySelectorAll("td.num")].filter(c => c.getBoundingClientRect().right > innerWidth).length};
+    });
+    verifier(prix.n === 3 && prix.trop <= 0 && prix.dehors === 0, `achats, 390 px : prix des deux meubles hors de l'écran ${JSON.stringify(prix)}`);
     await page.setViewportSize({width: 1440, height: 900});
     await ouvrir(page, DOC + "#achats");
     await vueAffichee(page, "achats", "achats");
@@ -350,8 +360,8 @@ async page => {
       return {n: li.length, premiere: li.length ? li[0].textContent : "",
               figees: [...document.querySelectorAll('a[href*="archives/"]')].map(a => a.href)};
     });
-    verifier(h.n === 7, `historique : ${h.n} entrées au lieu de 7`);
-    verifier(h.premiere.includes("V6.9"), `historique : la première entrée n'est pas en V6.9 : « ${h.premiere.slice(0, 60)} »`);
+    verifier(h.n === 8, `historique : ${h.n} entrées au lieu de 8`);
+    verifier(h.premiere.includes("V6.10"), `historique : la première entrée n'est pas en V6.10 : « ${h.premiere.slice(0, 60)} »`);
     verifier(h.figees.length === 8, `historique : ${h.figees.length} versions figées au lieu de 8`);
     for (const u of h.figees) {
       const statut = await page.evaluate(async u => (await fetch(u)).status, u);

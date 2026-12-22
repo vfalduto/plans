@@ -219,6 +219,16 @@ async page => {
 
   // ------------------------------------------------------------------ 6. Achats : totaux, lien vers le meuble haut
   await partie("achats", async () => {
+    // sur un téléphone, les prix des deux meubles se voient sans glisser
+    await page.setViewportSize({width: 390, height: 844});
+    await ouvrir(page, DOC + "#achats");
+    await vueAffichee(page, "achats", "achats");
+    const prix = await page.evaluate(() => {
+      const h = [...document.querySelectorAll('section[data-vue="achats"] h2')].find(h => h.textContent === "Les deux meubles"), d = h.nextElementSibling;
+      return {n: d.querySelectorAll("td.num").length, trop: d.scrollWidth - d.clientWidth,
+              dehors: [...d.querySelectorAll("td.num")].filter(c => c.getBoundingClientRect().right > innerWidth).length};
+    });
+    verifier(prix.n === 3 && prix.trop <= 0 && prix.dehors === 0, `achats, 390 px : prix des deux meubles hors de l'écran ${JSON.stringify(prix)}`);
     await page.setViewportSize({width: 1440, height: 900});
     await ouvrir(page, DOC + "#achats");
     await vueAffichee(page, "achats", "achats");

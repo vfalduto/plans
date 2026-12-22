@@ -72,7 +72,8 @@ def deux_meubles(liens: Mapping[str, str]) -> str:
 
     mg = MAGASIN
     return ('<h2>Les deux meubles</h2>'
-            '<div class="defile"><table><thead><tr><th>Meuble</th><th class="d">Prix du meuble entier</th></tr></thead>'
+            # deux colonnes courtes : elles tiennent sur un téléphone, sans la largeur minimale des tableaux de lecture
+            '<div class="defile"><table style="min-width:0"><thead><tr><th>Meuble</th><th class="d">Prix du meuble entier</th></tr></thead>'
             f'<tbody>{ligne("Meuble bas", "bas", bas)}{ligne("Meuble haut", "haut", haut)}'
             f'<tr class="total"><td>Total TTC</td><td class="num d">{euros(bas + haut)}</td></tr></tbody></table></div>'
             + note_source("Non compris : la fixation du meuble haut au mur, le port des limiteurs, le câble, la goulotte, l'électricien et la prise du "

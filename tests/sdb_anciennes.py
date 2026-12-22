@@ -89,7 +89,7 @@ PLAN_A_92 = {"étages égaux de 40,7": "étages égaux de 42,3", "3/4 de 40,7, s
              "à 100, 110 et 120 du sol": "à 103, 113 et 123 du sol",
              "Masse du meuble ≈ 41 kg, dont ≈ 4,1 kg": "Masse du meuble ≈ 42 kg, dont ≈ 4,3 kg"}
 # V8.9 : les limiteurs de la porte du placard, un article de plus
-LIMITEURS = {"Page du meuble haut V6.4": "Page du meuble haut V6.9",
+LIMITEURS = {"Page du meuble haut V6.4": "Page du meuble haut V6.10",
              "296,82 €": "299,20 €", "305,82 €": "308,20 €",
              "charnières, poignées, 2 bacs": "charnières et leurs limiteurs, poignées, 2 bacs",
              "environ 85°, estimation à vérifier sur place : la poignée arrive contre la porte d'entrée. Les bacs sortent alors tout droit.":

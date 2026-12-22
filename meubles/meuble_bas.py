@@ -30,7 +30,7 @@ from pieces.sdb import dessin_cotes as DC, iso, piece as P
 from pieces.sdb.achats_communs import deux_meubles, note_article, ordre_conseille, prix
 from pieces.sdb.archives import FIGEES_COMMUNES
 
-VERSION = "V8.11"
+VERSION = "V8.12"
 NATURE = "fabriqué"
 ETAT = "à construire"
 
@@ -1207,6 +1207,7 @@ def vue_explication() -> Vue:
 
 # ================================================================== ⑨ les changements et le document
 CHANGEMENTS = [
+    ("V8.12", "22/12/2026", "Achats : sur téléphone, les prix des deux meubles se voient sans faire glisser le tableau. Meuble, cotes et prix inchangés."),
     ("V8.11", "22/12/2026", "Corrections de la relecture de faisabilité, aspect inchangé. Vérins avant à 3 du bord au lieu de 6 : le basculement se compte depuis eux. Vis du bas à l'écart des vérins, réglage avant de pousser le U. Plateau à 5 mm du mur du fond et équerres arrière ovalisées, pour laisser bouger le chêne. Bacs décalés de 2 vers la machine, vis de la colonne éloignées des côtés. Ordre des travaux et part de l'électricien écrits. Quantité de vérins à vérifier en magasin."),
     ("V8.10", "22/12/2026", "Arrêt de la porte du placard : les clips Blum cachés sont choisis par le client. La butée en caoutchouc reste le repli. Rien d'autre ne change."),
     ("V8.9", "22/12/2026", "Ouverture de la porte du placard limitée à 86°, à la demande du client, pour qu'elle ne touche plus le mur carrelé : un clip Blum dans chacune des 2 charnières. Rien à percer ni à coller, rien de visible, les bacs sortent toujours en entier. Débit inchangé : le meuble bas passe à 299,20 €, frais de port des clips en plus."),
