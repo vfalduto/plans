@@ -89,11 +89,39 @@ PLAN_A_92 = {"étages égaux de 40,7": "étages égaux de 42,3", "3/4 de 40,7, s
              "à 100, 110 et 120 du sol": "à 103, 113 et 123 du sol",
              "Masse du meuble ≈ 41 kg, dont ≈ 4,1 kg": "Masse du meuble ≈ 42 kg, dont ≈ 4,3 kg"}
 # V8.9 : les limiteurs de la porte du placard, un article de plus
-LIMITEURS = {"Page du meuble haut V6.4": "Page du meuble haut V6.8",
-             "296,82 €": "299,20 €", "476,64 €": "479,02 €", "305,82 €": "308,20 €",
+LIMITEURS = {"Page du meuble haut V6.4": "Page du meuble haut V6.9",
+             "296,82 €": "299,20 €", "305,82 €": "308,20 €",
              "charnières, poignées, 2 bacs": "charnières et leurs limiteurs, poignées, 2 bacs",
              "environ 85°, estimation à vérifier sur place : la poignée arrive contre la porte d'entrée. Les bacs sortent alors tout droit.":
              "86°, arrêtée par ses limiteurs, à vérifier sur place : la poignée passe alors tout près de la porte d'entrée. Les bacs sortent tout droit."}
+# V8.11 : relecture de faisabilité, quelques mots changés dans une phrase gardée
+FAISABILITE = {"un plateau en chêne de 60 de profondeur": "un plateau en chêne de 59,5 de profondeur",
+               "une encoche de 6 × 4 à 74": "une encoche de 6 × 3,5 à 74",
+               "Ils laissent 3,8 de chaque côté et 0,9": "Ils laissent 5,8 côté charnières, 1,8 côté machine et 0,9",
+               "à 6 de chaque bord.": "à 3 du bord avant et 6 du bord arrière.",
+               "Plateau, profondeur": "Plateau, du mur à son bord avant", "179,82 €": "198,27 €", "476,64 €": "497,47 €"}
+# les phrases de l'ancienne page réécrites en V8.11 : début de l'ancienne, et ce que la page dit à la place
+REECRITS = {
+    "Point à tester. Le trou de 8 mm": "chargée de 120 kg, avant de percer les joues",
+    "Mesurer l'alcôve devant et au fond.": "relever le sol aux 6 points des vérins",
+    "Poser les vérins. Faire un essai": "régler chaque vérin à la hauteur relevée sur le sol",
+    "Assembler le U hors de l'alcôve": "celles du bas à 10 des bords de la joue, jamais au-dessus d'un vérin",
+    "Glisser le plateau par l'avant": "jusqu'à 5 mm du mur du fond",
+    "Visser les équerres dans le plateau": "Ovaliser d'abord les trous des équerres arrière",
+    "Bloquer les pieds": "Silicone souple entre le plateau et les murs",
+    "Clipser la porte": "essayée avec ses limiteurs avant tout perçage",
+    "6 équerres suffisent": "Celles de l'arrière ont leurs trous ovalisés",
+    "Alimentation. Le courant arrive": "cette prise n'est placée nulle part ici",
+    "Une fois les deux meubles posés": "l'embout touche le placard ou le caisson",
+    "Les vis 4 × 40 viennent de la liste": "le même code-barres est vendu en blister de 4",
+}
+
+
+def reecrit(ancienne: str, page: str) -> bool:
+    """L'ancienne phrase est de celles réécrites en V8.11, et la page dit bien la nouvelle."""
+    return any(ancienne.startswith(debut) and nouvelle in page for debut, nouvelle in REECRITS.items())
+
+
 CHIFFRES_A_92 = {"84,8": "88", "85": "88,2", "69": "65,8"}      # cellules isolées des tableaux
 
 
@@ -102,6 +130,6 @@ def corrige(t: str) -> str:
         t = t.replace(a, b)
     for a, b in PLAN_A_92.items():
         t = t.replace(a, b)
-    for a, b in LIMITEURS.items():
+    for a, b in (LIMITEURS | FAISABILITE).items():
         t = t.replace(a, b)
     return CHIFFRES_A_92.get(t, t)

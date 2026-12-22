@@ -1,8 +1,8 @@
 """Le meuble haut de la salle de bain : tout ce qui est propre au meuble est ici, une seule fois.
 
-Un caisson en mélaminé blanc de 18, chevillé au mur du fond au-dessus du carrelage : serviettes au nord, pharmacie au sud,
-deux portes coulissantes dans des rainures, fileur jusqu'au plafond. Il se pose sur deux cales, elles-mêmes sur le plateau
-du meuble bas : leur hauteur est toujours lue dans meubles/meuble_bas.py (cale()).
+Un caisson en mélaminé blanc de 18, fixé au mur du fond au-dessus du carrelage : serviettes au nord, pharmacie au sud,
+deux portes coulissantes dans des rainures, fileur jusqu'au plafond. Il se pose sur un chevalet, lui-même sur le plateau
+du meuble bas : sa hauteur est toujours lue dans meubles/meuble_bas.py (cale()).
 
 Dans l'ordre : ① les cotes, avec leur origine ; ② les pièces et leurs perçages ; ③ panneaux, quincaillerie et prix ;
 ④ la découpe, le chant et les achats ; ⑤ les planches du moteur et les contrôles ; ⑥ les dessins ; ⑦ la découpe, le montage et
@@ -26,10 +26,10 @@ from commun.meuble_controles import NIVEAUX, Alerte, Obstacle, controler
 from commun.meuble_pages import vue_3d, vue_controles
 from commun.modele import Vue
 from pieces.sdb import calepinage as CAL, dessin_cotes as DC, iso, piece as P
-from pieces.sdb.achats_communs import RELEVE_V6, deux_meubles, note_article, prix
+from pieces.sdb.achats_communs import RELEVE_V6, deux_meubles, note_article, ordre_conseille, prix
 from pieces.sdb.archives import FIGEES_COMMUNES
 
-VERSION = "V6.8"
+VERSION = "V6.9"
 NATURE = "fabriqué"
 ETAT = "à construire"
 f, text = DC.f, DC.text
@@ -68,7 +68,8 @@ COTES("Mur du fond, du nord au sud", P.Y1 - P.Y0, "mesurée", "relevé client, a
 COTES("Carrelage, hauteur", P.CARRELAGE, "mesurée", "relevé client ; les chevilles passent au-dessus", critique=True)
 COTES("Carrelage, épaisseur avec la colle", P.EP_CARRELAGE, "supposée",
       "à mesurer au bord du carrelage : elle donne les cales derrière le fond et la longueur des vis", critique=True)
-COTES("Mur du fond, matière", "inconnue", "supposée", "un trou d'essai, caché par le caisson, avant d'acheter les chevilles", critique=True)
+COTES("Mur du fond, matière", "inconnue", "supposée", "un trou d'essai, caché par le caisson, avant de choisir et d'acheter la fixation : "
+      "aucune n'est supposée, aucune n'est dans les achats", critique=True)
 
 # le caisson
 TH = COTES("Épaisseur des panneaux", 1.8, "fiche", "tablettes de mélaminé de 18")
@@ -84,13 +85,20 @@ ETAGERES = dict(n=COTES("Étagères à serviettes", 2, "choisie", "3 cases"), s=
 CENTRE = (P.Y0 + P.Y1) / 2
 # portes coulissantes, sans kit (V5.4) : deux rainures à la défonceuse dans le dessus et le dessous ; celle du haut est plus
 # profonde, on y soulève la porte pour la dégager de celle du bas. Largeur, profondeurs, retraits (cm)
-RAINURE = dict(l=2.0, haut=1.2, bas=0.5, bord=0.5, entre=1.0, prise=0.6)
+RAINURE = dict(l=2.0, haut=1.2, bas=0.5, bord=1.0, entre=0.8)   # bord : 5 mm d'aggloméré devant la rainure cassaient (V6.9)
 RAINURE["x"] = [CH["x0"] + RAINURE["bord"] + k * (RAINURE["l"] + RAINURE["entre"]) for k in range(2)]   # bord avant des rainures
 RECOUVREMENT = COTES("Portes, recouvrement au milieu", 3, "choisie")
+PATIN = COTES("Patins des portes, épaisseur", 0.5, "supposée", "lue dans un extrait de la fiche Leroy Merlin : mesurer le patin acheté avant de "
+              "couper les portes", critique=True)
+CHANT_EP = COTES("Chant thermocollant, épaisseur", 0.05, "supposée", "collé, valeur courante, de mémoire")
+JEU_POSE = COTES("Portes, jeu pour les poser", 0.2, "choisie", "la porte soulevée au fond de la rainure du haut doit passer au-dessus du dessous")
+
+
+CHEVALET_X, CHEVALET_Y = (CH["x0"] + 5, CH["x0"] + 39), (20, P.Y1 - 20)     # emprise du chevalet de pose : deux cadres de tasseau, reliés
 
 
 def cale():
-    """Hauteur des cales de pose : du dessus du plateau du meuble bas au dessous du caisson. Lue dans la fiche du meuble bas :
+    """Hauteur du chevalet de pose : du dessus du plateau du meuble bas au dessous du caisson. Lue dans la fiche du meuble bas :
     recopiée d'un ancien meuble, elle a valu 70,7 au lieu de 66 jusqu'à la V6.6."""
     return Z_HAUT - bas().Z_DESSUS
 
@@ -155,7 +163,10 @@ for cote, n, y0, y1, rep in (("n", ETAGERES["n"], _hy0 + 0.2, CENTRE - TH / 2 - 
            rep=rep, etape=3, entailles=(ent,))
 ENTAILLE_ETAGERE = (_hx - 0.3 - (TASSEAU_JOINT.x0 - 0.2), TASSEAU_JOINT.y1 + 0.2 - (CENTRE + TH / 2 + 0.2))   # profondeur × largeur
 _lp = (_hy1 - _hy0 + RECOUVREMENT) / 2      # largeur d'une porte
-_zp0, _zp1 = _hz0 - RAINURE["bas"], _hz1 + RAINURE["prise"]
+# hauteur finie d'une porte, patin et deux chants compris : ce qu'il y a entre le dessous et le fond de la rainure du haut, moins le jeu
+PORTE_FINIE = _hi_h + RAINURE["haut"] - JEU_POSE
+_zp0 = _hz0 - RAINURE["bas"] + PATIN + CHANT_EP          # le panneau est au-dessus de son patin
+_zp1 = _zp0 + PORTE_FINIE - PATIN - 2 * CHANT_EP
 for k, (nom, y0) in enumerate((("n", _hy0), ("s", _hy1 - _lp))):
     xa = RAINURE["x"][k] + (RAINURE["l"] - TH) / 2
     H_("porte", f"ch_porte_{nom}", xa, xa + TH, y0, y0 + _lp, _zp0, _zp1, rep="K6", etape=3)
@@ -186,8 +197,8 @@ def trou(etape, a, b, vis, c, n, pos=""):
                       z=c[2], n=n, vis=vis, pos=pos))
 
 
-def visser(a, b, vis, etape, n=2, us=None):
-    """Vis à travers a dans b ; us : positions imposées le long de l'assemblage (sinon calculées)."""
+def visser(a, b, vis, etape, n=2, us=None, pos=None):
+    """Vis à travers a dans b ; us : positions imposées le long de l'assemblage (sinon calculées) ; pos : leur texte."""
     A, Bb = _bornes(a), _bornes(b)
     for k in range(3):
         if abs(A[k][1] - Bb[k][0]) < 1e-6:
@@ -214,7 +225,7 @@ def visser(a, b, vis, etape, n=2, us=None):
             m = max(n, math.ceil((long_ - 2 * BORD) / PAS) + 1)
             us = [a0 + BORD + (long_ - 2 * BORD) * j / (m - 1) for j in range(m)]
         ecart = max((v - u for u, v in zip(us, us[1:])), default=0)
-        pos = (f"{len(us)} trous, à {us[0] - a0:.0f} des bouts, tous les ≈ {ecart:.0f}, dans l'axe".replace(".", ",")
+        pos = pos or (f"{len(us)} trous, à {us[0] - a0:.0f} des bouts, tous les ≈ {ecart:.0f}, dans l'axe".replace(".", ",")
                if len(us) > 2 else f"{len(us)} trous à {us[0] - a0:.1f} des bouts, dans l'axe".replace(".", ","))
     t = sum(ov[tr]) / 2
     for u in us:
@@ -232,9 +243,11 @@ def touche(a, b):
 
 
 _pc = {b.nom: b for b in PIECES}
+VIS_COTE = (CH["x0"] + 8, (CH["x0"] + 8 + _hx - BORD) / 2, _hx - BORD)    # des côtés dans le dessus et le dessous, derrière les rainures (V6.9)
 for cote in ("ch_cote_n", "ch_cote_s"):
     for b_ in ("ch_dessous", "ch_dessus"):
-        visser(_pc[cote], _pc[b_], "vis40", 1)
+        visser(_pc[cote], _pc[b_], "vis40", 1, us=VIS_COTE, pos=f"3 trous à {' ; '.join(cm(x - CH['x0']) for x in VIS_COTE)} du chant avant, dans l'axe : "
+               "aucun dans les rainures")
 for b_ in ("ch_dessous", "ch_dessus"):
     visser(_pc[b_], _pc["ch_montant"], "vis40", 1)
     visser(_pc[b_], _pc["ch_tasseau_joint"], "vis40", 1)
@@ -252,6 +265,7 @@ for z in CHEVILLES_Z:
         trou(2, f_, None, "cheville", (_hx, y, z), (-1, 0, 0), f"6 trous au-dessus du carrelage ({P.CARRELAGE}) : deux "
              f"rangées à {cm(CHEVILLES_Z[0])} et {cm(CHEVILLES_Z[1])} du sol, à 10 des côtés et près du montant")
 N_CHEVILLES = sum(t["vis"] == "cheville" for t in TROUS)
+TAQUETS_X = (CH["x0"] + 10, _hx - 0.3 - 5)    # à 10 du chant avant du caisson, à 5 du bord arrière des étagères : sous elles
 
 
 def blocs():
@@ -304,7 +318,7 @@ NOMS = {
     "K7": "Fileur de plafond", "G12": "Tasseau de joint du fond", "K8": "Fond du caisson haut",
 }
 USINAGES = {
-    "K1": "Taquets Ø 5 pas 32 côté intérieur, à 6 cm du chant avant",
+    "K1": f"Taquets Ø 5 pas 32 côté intérieur, à {cm(TAQUETS_X[0] - CH['x0'])} cm du chant avant et à {cm(_hx - TAQUETS_X[1])} cm du chant arrière",
     "K4": f"Entaille de {ENTAILLE_ETAGERE[0] * 10:.0f} × {ENTAILLE_ETAGERE[1] * 10:.0f} au coin arrière, côté montant "
           "central, autour du tasseau de joint G12 (scie sauteuse)",
     "K5": f"Entaille de {ENTAILLE_ETAGERE[0] * 10:.0f} × {ENTAILLE_ETAGERE[1] * 10:.0f} au coin arrière, côté montant "
@@ -313,15 +327,17 @@ USINAGES = {
           f"{RAINURE['bord'] * 10:.0f} et {(RAINURE['bord'] + RAINURE['l'] + RAINURE['entre']) * 10:.0f} du chant avant : "
           f"{RAINURE['haut'] * 10:.0f} de profondeur sous le dessus, {RAINURE['bas'] * 10:.0f} sur le dessous",
     "K6": f"Patins PTFE adhésifs sous le chant bas ; on la pose en la soulevant dans la rainure du haut "
-           f"({RAINURE['haut'] * 10:.0f}) puis en la laissant descendre dans celle du bas ({RAINURE['bas'] * 10:.0f})",
-    "K3": f"En retrait de {CH['retrait']:g} derrière le chant avant, arrêté devant le tasseau de joint G12 ; taquets sur les deux faces",
+           f"({RAINURE['haut'] * 10:.0f}) puis en la laissant descendre dans celle du bas ({RAINURE['bas'] * 10:.0f}). Porte + patin + deux chants = {PORTE_FINIE * 10:.0f} : mesurer le patin avant de couper, essayer une porte avant de couper l'autre",
+    "K3": f"En retrait de {CH['retrait']:g} derrière le chant avant, arrêté devant le tasseau de joint G12 ; taquets sur les deux faces, à {cm(TAQUETS_X[0] - CH['x0'] - CH['retrait'])} de son chant avant et à {cm(_hx - DE - TAQUETS_X[1])} de son chant arrière",
+    "K7": "Collé à la colle MS après la pose, coupé à la mesure prise sur place : la rainure passe dessous, aucune vis possible",
     "G12": "Debout derrière le montant central, à cheval sur la jonction des deux moitiés du fond K8 : chaque moitié s'y "
            "visse ; vissé en bout par le dessus et le dessous K2. Taillé dans un tasseau sapin brut 38 × 38 de 2 m, peint "
            "avant l'assemblage",
     "K8": "Deux moitiés, jointes derrière le montant central K3 et vissées dans le tasseau de joint G12 ; six trous Ø 6 "
-          "pour les chevilles, au-dessus du carrelage",
+          "pour la fixation au mur, au-dessus du carrelage",
 }
-# Vis au mur. Règle du fabricant (Fischer, fiche des chevilles SX Plus Green, relevée le 26/10/2026) : longueur de vis ≥
+# Vis au mur, pour un mur PLEIN seulement : rien n'en est acheté tant que le mur
+# n'est pas connu (V6.9). Règle du fabricant (Fischer, fiche des chevilles SX Plus Green, relevée le 26/10/2026) : longueur de vis ≥
 # longueur de la cheville + épaisseur à fixer (le fond et la cale EP_CARRELAGE) + un diamètre de vis. Cheville Standers
 # 8 × 50, perçage recommandé de 60 (fiche Weldom 5589927). On prend la plus courte des vis Ø 6 qui convient ; tête fraisée
 # autoforeuse, noyée dans le fond, sans rondelle.
@@ -338,18 +354,25 @@ _vm = min((a for a in VIS_MUR["articles"] if a["L"] >= VIS_MUR["L_min"]), key=la
           default=VIS_MUR["articles"][-1])                         # aucune assez longue : propres() le dit
 VIS_MUR.update(L=_vm["L"], ref=_vm["ref"], article=_vm)
 VIS_MUR["trou"] = max(VIS_MUR["percage"], 5 * math.ceil((VIS_MUR["L"] - VIS_MUR["fixe"] + 3) / 5))   # profondeur dans le mur
-PERCAGE["cheville"] = ("Ø 6 traversant + fraisure", f"dans le mur nu (au-dessus du carrelage), foret et cheville selon le "
-                       f"mur, {VIS_MUR['trou']} de profondeur")
-VIS["cheville"] = f"cheville + vis 6 × {VIS_MUR['L']}"
+PERCAGE["cheville"] = ("Ø 6 traversant + fraisure", "dans le mur nu (au-dessus du carrelage), foret et profondeur de la fixation choisie")
+VIS["cheville"] = "fixation selon le mur"
+FIXATION_MIN = 25       # daN par point, sur la fiche de la fixation : l'effort calculé et de la marge
+SX = "https://media.adeo.com/media/4355916/media.pdf"      # Fischer SX, fiche de 2017 : charges admissibles en traction, lues le 22/12/2026
+# (mur trouvé, repère : cheville nylon Fischer SX 8 × 40, ce qu'on fait)
+MURS = [("Béton, brique pleine", "70 et 60 daN", "Cheville nylon Ø 8 possible, si elle est dans le mur et non dans l'enduit"),
+        ("Brique creuse", "17 daN", "Insuffisant : scellement chimique avec tamis"),
+        ("Béton cellulaire", "4 daN", "Refusé sans une fixation faite pour ce mur"),
+        ("Carreau de plâtre", "non donné", "Refusé sans une fixation faite pour ce mur"),
+        ("Plaque de plâtre", "non donné", "Refusé sur la plaque seule : il faut reprendre l'ossature")]
 QUINCAILLERIE = {
     "vis40": "vis à bois 4 × 40",
     "taquet": "taquet d'étagère Ø 5",
     "patins": "patins glisseurs PTFE adhésifs 15 × 100, lot de 2 (sous les portes coulissantes)",
     "led": "ruban LED 1,5 m 4000 K + profil alu",
     "silicone": "silicone sanitaire",
+    "colle": "colle MS polymère : chants cachés, fileur",
     "chant": "bande de chant thermocollante blanche de 23 mm, rouleau de 5 m (Primo)",
-    "cheville": (f"cheville Ø 8 × {VIS_MUR['cheville']} adaptée au mur + vis 6 × {VIS_MUR['L']} tête fraisée "
-                 "(mur nu, au-dessus du carrelage) + cale de l'épaisseur du carrelage derrière le fond"),
+    "cheville": "fixation choisie après le trou d'essai (mur nu, au-dessus du carrelage) + cales de l'épaisseur du carrelage derrière le fond",
 }
 # chant thermocollant : visibles, (chants longs, chants courts) à plaquer, chacun coupé de marge en plus. Le fileur K7 (chants
 # contre le plafond et le dessus) et le fond K8 n'en ont pas.
@@ -433,19 +456,25 @@ def rouleaux_chant() -> int:
 N_TAQUETS = 4 * sum(ETAGERES.values())
 N_VIS40 = sum(t["vis"] == "vis40" for t in TROUS)
 STOCKS = {f_["ref"]: f_["stock"] for fs in PANNEAUX.values() for f_ in fs} | {"5567370": 4, "87978094": 4, "5618719": 3}
+# à poser sous le caisson : le profil fait plus d'un mètre. Prix de la version noire (87978154), celui de la blanche n'a pas été lu
+PROFIL = dict(nom="Profilé plat alu 2 m pour ruban LED, blanc, Inspire — Leroy Merlin", prix=14.90, ref="87978139", L=200)
+CALES = dict(nom="Cales PVC universelles Acbat, lot de 50 — Castorama Saint-Loup", prix=10.50, ref="3663797000805")   # épaisseurs non données par la fiche
 
 
 def quincaillerie():
     """Ce qui s'achète en plus des panneaux, dans l'ordre de la liste. La fraise des rainures est au client."""
+    colle = bas().COLLE
     lignes = [("Lot de 20 taquets acier gris Ø 5", 5.35, math.ceil(N_TAQUETS / 20), "5567370"),
-              ("Kit ruban LED 1,5 m 4000 K (profil alu : absent)", 7.50, 1, "87978094"),
+              ("Kit ruban LED 1,5 m 4000 K (sans profil)", 7.50, 1, "87978094"),
+              (PROFIL["nom"], PROFIL["prix"], math.ceil((LED.y1 - LED.y0) / PROFIL["L"]), PROFIL["ref"]),
               ("Lot de 2 patins glisseurs adhésifs PTFE Standers 15 × 100", 6.20, N_PORTES, "85066315"),
-              ("Cheville nylon multimatériaux Standers 8 × 50, sans vis, sachet de 8", 4.19, math.ceil(N_CHEVILLES / 8), "5589927"),
-              (_vm["nom"], _vm["prix"], math.ceil(N_CHEVILLES / _vm["lot"]), _vm["ref"]),
+              (CALES["nom"], CALES["prix"], 1, CALES["ref"]),
               ("Boîte de 150 vis Standers 4 × 40", 9.00, math.ceil(N_VIS40 / 150), "5618719"),
               ("Silicone d'étanchéité GEB 593350 blanc 310 ml (acétique, biocide)", 9.00, 1, "95216443"),
+              (colle["nom"], colle["prix"], 1, colle["ref"]),
               (CHANT["nom"], CHANT["prix"], rouleaux_chant(), CHANT["ref"])]
-    return [dict(poste=nom, ref=ref, mag="weldom", q=dict(fixe=q), prix=pu, statut="relevé", url=None, note="")
+    ailleurs = {PROFIL["ref"]: "lm", CALES["ref"]: "casto", colle["ref"]: "casto"}
+    return [dict(poste=nom, ref=ref, mag=ailleurs.get(ref, "weldom"), q=dict(fixe=q), prix=pu, statut="relevé", url=None, note="")
             for nom, pu, q, ref in lignes]
 
 
@@ -500,7 +529,8 @@ CHARGES = [Charge(NOMS["K4"], 10, "une pile de serviettes, ordre de grandeur"),
 @functools.cache
 def meuble():
     return Meuble("Meuble haut", NATURE, planches(), etat=ETAT, mobiles=mobiles(), cotes=COTES, charges=CHARGES, panneaux=FORMATS,
-                  quincaillerie=quincaillerie(), magasins={"weldom": dict(nom="Weldom", url="")}, groupes={"haut": ("K", "Meuble haut")},
+                  quincaillerie=quincaillerie(), magasins={"weldom": dict(nom="Weldom", url=""), "lm": dict(nom="Leroy Merlin", url=""),
+                  "casto": dict(nom="Castorama Saint-Loup", url="")}, groupes={"haut": ("K", "Meuble haut")},
                   trait=CAL.TRAIT / 10)
 
 
@@ -542,25 +572,74 @@ def masses():
     return vide, poids(meuble(), lambda p: p.repere not in ("K4", "K5", "K6", "K7")), contenu, (vide + contenu) / N_CHEVILLES
 
 
+def effort():
+    """Ce que tire une vis du haut, en daN : sa part du poids, et l'arrachement du caisson qui pivote sur son bord bas."""
+    vide, _, contenu, cheville = masses()
+    bras = [z - Z_HAUT for z in CHEVILLES_Z]
+    tire = (vide + contenu) * (CH["x1"] - CH["x0"]) / 2 * bras[1] / (N_CHEVILLES / 2 * sum(b * b for b in bras))
+    return math.hypot(cheville, tire) * 0.981
+
+
+def vis_dans_rainure():
+    """Les vis 4 × 40 qui entrent dans une rainure des portes : (pièce traversée, à combien du chant avant)."""
+    rainures = [(x, x + RAINURE["l"], *z) for x in RAINURE["x"] for z in ((_hz1, _hz1 + RAINURE["haut"]), (_hz0 - RAINURE["bas"], _hz0))]
+    sortie = []
+    for t in TROUS:
+        if t["vis"] == "vis40":
+            (x0, x1), (z0, z1) = (sorted((t[k], t[k] - 4 * t["n"][i])) for k, i in (("x", 0), ("z", 2)))
+            if any(x0 - 0.2 < rx1 and x1 + 0.2 > rx0 and z0 - 0.2 < rz1 and z1 + 0.2 > rz0 for rx0, rx1, rz0, rz1 in rainures):
+                sortie.append((t["ra"], t["x"] - CH["x0"]))
+    return sortie
+
+
+def barres_chevalet():
+    """Les barres de tasseau du chevalet : 4 montants, 4 traverses de 34 en profondeur, 2 de 75 en largeur, trait de scie compris."""
+    reste = []
+    for lg in sorted([max(0, cale() - 2 * DE)] * 4 + [34] * 4 + [75] * 2, reverse=True):
+        k = next((i for i, r in enumerate(reste) if r >= lg + CAL.TRAIT / 10), None)
+        if k is None:
+            reste.append(PANNEAUX["G"][0]["L"] / 10 - lg)
+        else:
+            reste[k] -= lg + CAL.TRAIT / 10
+    return len(reste)
+
+
 def propres():
     """Les contrôles de ce meuble, en plus de ceux du moteur."""
     def juge(bon, titre, mauvais, detail, niveau="bloquant"):
         return Alerte("ok" if bon else niveau, titre if bon else mauvais, detail)
     B, h, r = bas(), cale(), RAINURE
-    dits = {o["texte"].split("deux cales de ")[1].split(" posées")[0] for _, _, ops, _ in etapes_montage() for o in ops if "deux cales de " in o["texte"]}
+    dits = {o["texte"].split("chevalet de ")[1].split(" posé")[0] for _, _, ops, _ in etapes_montage() for o in ops if "chevalet de " in o["texte"]}
+    portes = [b for b in PIECES if b.rep == "K6"]
+    haute = max(b.z1 - b.z0 for b in portes) + PATIN + 2 * CHANT_EP
+    place, tenue = _hi_h + r["haut"], max(b.z1 for b in portes) + CHANT_EP - _hz1
+    entame = vis_dans_rainure()
+    libres = [b.nom for b in PIECES if b.rep in ("K4", "K5") for x in TAQUETS_X if not b.x0 + 0.25 <= x <= b.x1 - 0.25]
+    libres += [x for x in TAQUETS_X if not _pc["ch_montant"].x0 + 1 <= x <= _pc["ch_montant"].x1 - 1]
+    stock = PANNEAUX["G"][0]["lot"] - 1
     sortie = [
-        juge(h > 0 and dits == {cm(h)}, f"Cales de pose : {cm(h)}, la hauteur entre les deux meubles",
-             f"Cales de pose : {cm(h)}, le montage dit {', '.join(sorted(dits)) or 'autre chose'}",
-             f"Dessus du plateau à {cm(B.Z_DESSUS)}, lu dans la fiche du meuble bas ; dessous du caisson à {cm(Z_HAUT)}. Couper les cales "
+        juge(h > 0 and dits == {cm(h)}, f"Chevalet de pose : {cm(h)}, la hauteur entre les deux meubles",
+             f"Chevalet de pose : {cm(h)}, le montage dit {', '.join(sorted(dits)) or 'autre chose'}",
+             f"Dessus du plateau à {cm(B.Z_DESSUS)}, lu dans la fiche du meuble bas ; dessous du caisson à {cm(Z_HAUT)}. Le couper "
              "sur l'écart mesuré, une fois le meuble bas posé et de niveau."),
-        juge(B.PX0 <= CH["x0"] + 8, "Cales de pose : elles posent sur le plateau", "Cales de pose : elles dépassent du plateau",
-             "De 8 à 18 derrière l'avant du caisson."),
-        juge(CHEVILLES_Z[0] < CHEVILLES_Z[1] - 10, "Chevilles : deux rangées au-dessus du carrelage", "Chevilles : pas la place de deux rangées au-dessus du carrelage",
+        juge(B.PX0 <= CHEVALET_X[0] and CHEVALET_X[1] <= B.PX1, "Chevalet de pose : il pose sur le plateau", "Chevalet de pose : il dépasse du plateau",
+             f"Ses pieds vont de {cm(CHEVALET_X[0] - CH['x0'])} à {cm(CHEVALET_X[1] - CH['x0'])} derrière l'avant du caisson."),
+        juge(barres_chevalet() <= stock, f"Chevalet de pose : {barres_chevalet()} barres, prises dans le lot de tasseaux", "Chevalet de pose : le lot de tasseaux ne suffit pas",
+             f"Il reste {stock} barres du lot après le tasseau de joint. Rien à acheter."),
+        juge(CHEVILLES_Z[0] < CHEVILLES_Z[1] - 10, "Fixation : deux rangées au-dessus du carrelage", "Fixation : pas la place de deux rangées au-dessus du carrelage",
              f"À {cm(CHEVILLES_Z[0])} et {cm(CHEVILLES_Z[1])} du sol, carrelage jusqu'à {P.CARRELAGE}."),
-        juge(VIS_MUR["L"] >= VIS_MUR["L_min"], f"Vis au mur : {VIS_MUR['L']} mm suffisent", f"Vis au mur : {VIS_MUR['L']} mm, trop courtes",
-             f"Il en faut {VIS_MUR['L_min']:.0f} : cheville, fond, cale du carrelage et un diamètre de vis (règle Fischer)."),
-        juge(r["haut"] - r["prise"] >= r["bas"] + 0.1 - 1e-9, "Portes : elles se posent et se retirent", "Portes : elles ne se dégagent pas de la rainure du bas",
-             f"On les soulève de {cm(r['haut'] - r['prise'])} dans la rainure du haut, pour {cm(r['bas'])} de prise en bas."),
+        juge(VIS_MUR["L"] >= VIS_MUR["L_min"], f"Vis au mur, si le mur est plein : {VIS_MUR['L']} mm suffisent", f"Vis au mur : {VIS_MUR['L']} mm, trop courtes",
+             f"Il en faut {VIS_MUR['L_min']:.0f} : cheville de {VIS_MUR['cheville']}, fond, cale du carrelage et un diamètre de vis (règle Fischer)."),
+        juge(place - haute >= 0.1 - 1e-9, "Portes : elles se posent et se retirent", "Portes : trop hautes pour entrer",
+             f"{cm(haute)} avec le patin et les deux chants, pour {cm(place)} entre le dessous et le fond de la rainure du haut."),
+        juge(tenue >= 0.4 - 1e-9, f"Portes : {cm(tenue * 10)} mm de prise en haut", f"Portes : {cm(tenue * 10)} mm de prise en haut, elles peuvent sortir",
+             "Porte posée sur ses patins, 4 mm au moins. En bas, le patin remplit la rainure : c'est lui qui guide la porte."),
+        juge(not entame, "Vis : aucune ne traverse une rainure des portes", "Vis : une au moins traverse une rainure des portes",
+             "Toutes les vis 4 × 40, longueur comprise." if not entame else
+             " ; ".join(sorted({f"{rep}, à {cm(x)} du chant avant" for rep, x in entame})) + "."),
+        juge(not libres, "Taquets : tous sous leur étagère", "Taquets : une étagère n'est pas portée",
+             f"À {cm(TAQUETS_X[0] - CH['x0'])} et {cm(TAQUETS_X[1] - CH['x0'])} du chant avant du caisson, étagères de "
+             f"{cm(CH['retrait'] + 0.5)} à {cm(_hx - 0.3 - CH['x0'])}."),
         juge(TH - r["haut"] >= 0.4 - 1e-9 and TH - r["bas"] >= 0.4 - 1e-9, "Rainures : il reste assez de bois derrière", "Rainures : trop profondes",
              f"{cm((TH - max(r['haut'], r['bas'])) * 10)} mm au plus fin ; 4 au moins."),
         juge(r["x"][1] + r["l"] < CH["x0"] + CH["retrait"], "Rainures : devant le montant central", "Rainures : elles entament le montant central",
@@ -574,10 +653,11 @@ def propres():
     sortie.append(juge(coupe == achats and barres <= PANNEAUX["G"][0]["lot"], "Plan de découpe : les mêmes panneaux que la liste d'achats",
                        "Plan de découpe : il ne correspond pas à la liste d'achats", f"{sum(coupe.values()) - barres} tablettes et {barres} barre de tasseau."))
     masse, pose, contenu, cheville = masses()
-    sortie.append(Alerte("verifier", f"Masse : ≈ {masse:.0f} kg caisson vide, ≈ {cheville:.0f} kg par cheville une fois rempli",
+    sortie.append(Alerte("verifier", f"Masse : ≈ {masse:.0f} kg caisson vide, ≈ {cheville:.0f} kg par vis une fois rempli",
                        f"Calculée sur les panneaux du débit. ≈ {pose:.0f} kg à soulever à deux, sans les étagères, les portes ni le fileur. "
-                       f"Avec ≈ {contenu:.0f} kg de contenu supposé, c'est une moyenne : à comparer "
-                       "à la charge écrite sur l'emballage, pour le mur trouvé au trou d'essai."))
+                       f"Avec ≈ {contenu:.0f} kg de contenu supposé, une vis du haut travaille à ≈ {effort():.0f} daN. "
+                       f"Il faut une fixation dont la fiche donne {FIXATION_MIN} daN au moins par point, pour le mur trouvé au trou d'essai. Tant que "
+                       "le mur n'est pas connu, le caisson ne se pose pas."))
     return sortie
 
 
@@ -634,10 +714,15 @@ def piece_seule(rep: str, label: str) -> str:
 
 # ------------------------------------------------------------------ schémas des étapes
 def _cales(xs, ys):
-    """Deux cales de la hauteur de la niche, sous le caisson."""
-    r = []
-    for y in (12, P.Y1 - 22):
-        b = Bloc("cale", "cale", CH["x0"] + 8, CH["x0"] + 18, y, y + 10, bas().Z_DESSUS, Z_HAUT)
+    """Le chevalet de la hauteur de la niche, sous le caisson : deux cadres dans la profondeur, reliés en haut et en bas. Du plus
+    loin au plus près de l'œil."""
+    r, (x0, x1), (y0, y1), z0, z1 = [], CHEVALET_X, CHEVALET_Y, bas().Z_DESSUS, Z_HAUT
+    barres = []
+    for y in (y0, y1 - DE):
+        barres += [(x0, x1, y, y + DE, z0, z0 + DE)] + [(x, x + DE, y, y + DE, z0 + DE, z1 - DE) for x in (x1 - DE, x0)] + [(x0, x1, y, y + DE, z1 - DE, z1)]
+        if y == y0:
+            barres += [(x1 - DE, x1, y0 + DE, y1 - DE, z0, z0 + DE), (x1 - DE, x1, y0 + DE, y1 - DE, z1 - DE, z1)]
+    for b in (Bloc("cale", "chevalet", *q) for q in barres):
         for fc, nn in iso.faces(b):
             if sum(a * c for a, c in zip(nn, iso.VUE)) > 0:
                 r.append(f'<polygon class="ical" points="{iso.pts_svg([iso.proj(*q) for q in fc])}"/>')
@@ -651,12 +736,12 @@ def trous_etape(n, bl):
 
 def dessin_etape(n: int) -> str:
     """Le résultat de l'étape n : la première, le caisson seul ; les deux autres avec les murs, le vrai meuble bas (sans
-    sa colonne de prises, posée après le meuble haut) et les pièces du haut posées jusque-là."""
+    ce qui se pose après le caisson : colonne de prises, porte, bacs et machine) et les pièces du haut posées jusque-là."""
     ici = [b for b in blocs() if b.etape <= n]
     neuves = {b.nom for b in ici if b.etape == n or n == POSE}
     if n == 1:
         return iso.dessin(ici, neuves, titre=f"Étape {n}", trous=trous_etape(n, ici))
-    bl = [b for b in bas().blocs() if b.groupe != "colonne"] + ici
+    bl = [b for b in bas().blocs() if b.groupe not in ("colonne", "porte", "bacs", "machine")] + ici
     if n == POSE:
         return iso.dessin(bl, neuves, murs=True, reperes=False, extra=_cales, titre=f"Étape {n}")
     return iso.dessin(bl, neuves, murs=True, titre=f"Étape {n}", trous=trous_etape(n, bl))
@@ -873,11 +958,13 @@ _CAISSON = ' style="fill:var(--cab);fill-opacity:.55;stroke:var(--ink);stroke-wi
 
 
 def pose_de_face(label="Pose du caisson haut, de face") -> str:
-    """Le mur du fond vu de la salle de bain : carrelage, chevilles, cales sur le plan. Cotes en cm."""
+    """Le mur du fond vu de la salle de bain : carrelage, points de fixation, chevalet sur le plan. Cotes en cm."""
     ch, cr = CH, P.CARRELAGE
     tr = [t for t in TROUS if t["vis"] == "cheville"]
     zs, B = _cheville_z(), bas()
-    cal = [(12, 22), (P.Y1 - 22, P.Y1 - 12)]
+    c0, c1 = CHEVALET_Y
+    cal = [(c0, c0 + DE, B.Z_DESSUS, Z_HAUT), (c1 - DE, c1, B.Z_DESSUS, Z_HAUT), (c0 + DE, c1 - DE, Z_HAUT - DE, Z_HAUT),
+           (c0 + DE, c1 - DE, B.Z_DESSUS, B.Z_DESSUS + DE)]
     o = [_motif("carreau-face"), rect(0, -P.H, P.Y1, 0, "", ' style="fill:var(--panel);stroke:var(--ink);stroke-width:.4"'),
          rect(0, -cr, P.Y1, 0, "", ' style="fill:url(#carreau-face);stroke:none"'),
          f'<line x1="0" y1="{-cr}" x2="{P.Y1}" y2="{-cr}" style="stroke:var(--ink);stroke-width:.4;stroke-dasharray:2 1.5"/>',
@@ -887,9 +974,9 @@ def pose_de_face(label="Pose du caisson haut, de face") -> str:
          rect(ch["y0"], -ch["z1"], ch["y1"], -ch["z0"], "", _CAISSON),
          f'<line x1="{CENTRE}" y1="{-ch["z1"]}" x2="{CENTRE}" y2="{-ch["z0"]}" style="stroke:var(--ink);stroke-width:.3;stroke-dasharray:1 1"/>',
          text(P.Y1 / 2, -(ch["z0"] + 8), "caisson haut (vu à travers)", "lblx")]
-    for y0, y1 in cal:
-        o.append(rect(y0, -Z_HAUT, y1, -B.Z_DESSUS, "dg"))
-    o.append(text(cal[0][1] + 2, -(B.Z_DESSUS + Z_HAUT) / 2, f"cale {cm(cale())}", "lblx", "start"))
+    for y0, y1, z0, z1 in cal:
+        o.append(rect(y0, -z1, y1, -z0, "dg"))
+    o.append(text(c0 + DE + 2, -(B.Z_DESSUS + Z_HAUT) / 2, f"chevalet {cm(cale())}", "lblx", "start"))
     for t in tr:
         o.append(f'<circle cx="{t["y"]:.1f}" cy="{-t["z"]:.1f}" r="1.6" style="fill:var(--ink)"/>')
     o.append(cote_v(-cr, -zs[0], P.Y1 + 5, cm(zs[0] - cr)))
@@ -905,7 +992,7 @@ def pose_de_face(label="Pose du caisson haut, de face") -> str:
 
 
 def pose_en_coupe(label="Pose du caisson haut, en coupe") -> str:
-    """Coupe par une cheville : la vis, la cale de l'épaisseur du carrelage, la cale sur le plan. Cotes en cm."""
+    """Coupe par une cheville : la vis, la cale de l'épaisseur du carrelage, le chevalet sur le plan. Cotes en cm."""
     ch, cr = CH, P.CARRELAGE
     zs, B = _cheville_z(), bas()
     x0 = B.PX0 - 6
@@ -918,16 +1005,17 @@ def pose_en_coupe(label="Pose du caisson haut, en coupe") -> str:
          rect(B.PX0, -B.Z_DESSUS, B.PX1, -B.Z_DESSOUS, "top"),
          rect(ch["x0"], -ch["z1"], P.X1, -ch["z0"], "", _CAISSON),
          rect(hx, -ch["z1"], P.X1, -ch["z0"], "cab"),
-         rect(ch["x0"] + 8, -Z_HAUT, ch["x0"] + 18, -B.Z_DESSUS, "dg"),
-         text(ch["x0"] + 7, -(B.Z_DESSUS + Z_HAUT) / 2, "cale", "lblx", "end")]
+         *(rect(x, -Z_HAUT + DE, x + DE, -B.Z_DESSUS - DE, "dg") for x in (CHEVALET_X[0], CHEVALET_X[1] - DE)),
+         *(rect(CHEVALET_X[0], -z - DE, CHEVALET_X[1], -z, "dg") for z in (B.Z_DESSUS, Z_HAUT - DE)),
+         text(CHEVALET_X[0] - 1, -(B.Z_DESSUS + Z_HAUT) / 2, "chevalet", "lblx", "end")]
     for z in zs:
         o.append(rect(P.X1, -(z + 2), P.X1 + ep, -(z - 2), "dg"))     # cale de l'épaisseur du carrelage
         o.append(f'<line x1="{hx - 1.5}" y1="{-z}" x2="{P.X1 + ep + 6}" y2="{-z}" style="stroke:var(--ink);stroke-width:.6"/>')
         o.append(rect(P.X1 + ep, -(z + 0.6), P.X1 + ep + 6, -(z - 0.6), "", ' style="fill:var(--tri);fill-opacity:.7"'))
     # étiquettes hors du caisson, à sa gauche, reliées par un trait fin à ce qu'elles nomment
-    for y, t, cible in ((-zs[-1] - 3, f"vis 6 × {VIS_MUR['L']} tête fraisée", hx - 2),
+    for y, t, cible in ((-zs[-1] - 3, "vis à travers le fond", hx - 2),
                         (-zs[-1] + 8, f"cale de {cm(ep)} (épaisseur du carrelage)", P.X1 + ep / 2),
-                        (-zs[0] + 5, "cheville Ø 8 dans le mur nu", P.X1 + ep + 3)):
+                        (-zs[0] + 5, "fixation dans le mur nu", P.X1 + ep + 3)):
         o.append(f'<line class="dim" x1="{f(ch["x0"] - 1.5)}" y1="{f(y - 1.2)}" x2="{f(cible)}" y2="{f(y - 1.2)}"/>')
         o.append(text(ch["x0"] - 2, y, t, "lblx", "end"))
     o.append(cote_h(ch["x0"], P.X1, -P.H - 3, "45"))
@@ -949,7 +1037,7 @@ ICONES = {
     "silicone": '<path d="M4 8h12v8H4zM16 10h4l2 2-2 2h-4"/>',
     "chant": '<path d="M4 14a5 5 0 1 1 10 0a5 5 0 1 1-10 0M14 14h7M9 14h0"/>',
 }
-ICONE = {"vis40": "vis", "patins": "taquet"}      # les autres portent leur nom
+ICONE = {"vis40": "vis", "patins": "taquet", "colle": "silicone"}      # les autres portent leur nom
 
 
 def icone(code: str) -> str:
@@ -1047,31 +1135,38 @@ def etapes_montage():
     """Les étapes : (titre, résultat, opérations, quincaillerie {code: quantité})."""
     return [
         ("Caisson haut", "Le caisson assemblé, ses rainures prêtes à recevoir les portes.", [
+            O("Percer le mur avec les deux moitiés du fond K8 seules, avant tout assemblage : dessous à "
+              f"{cm(Z_HAUT)} du sol sur un trait de niveau. Marquer les six trous, poser les fixations dans le mur nu.", voir="fixer-haut",
+              att="Trou d'essai d'abord, et passer le détecteur : les fils des prises de la niche et le tuyau du robinet montent souvent à la "
+              "verticale au-dessus d'eux. Sans mur identifié et sans fixation faite pour lui, le caisson ne se pose pas."),
             O(f"Avant l'assemblage, rainurer le dessous du dessus et le dessus du dessous K2 à la défonceuse : deux rainures "
               f"de {RAINURE['l'] * 10:.0f} de large, {RAINURE['haut'] * 10:.0f} de profondeur en haut, "
-              f"{RAINURE['bas'] * 10:.0f} en bas (règle de guidage, deux passes)."),
-            O("Au fer à repasser, plaquer le chant blanc sur les chants coupés visibles ; araser au cutter."),
+              f"{RAINURE['bas'] * 10:.0f} en bas (règle de guidage, deux passes). La première est à {RAINURE['bord'] * 10:.0f} du chant avant."),
+            O("Au fer à repasser, plaquer le chant blanc sur les chants coupés visibles ; araser au cutter. Enduire de colle MS les chants "
+              "cachés, et passer le reste du vernis du meuble bas sur l'aggloméré à nu des rainures : l'air humide le fait gonfler.",
+              ctrl="Vernis sec et lisse dans les rainures. Pas de colle : elle freinerait les patins."),
             O("Assembler les côtés K1, le dessus et le dessous K2, le montant K3 et, derrière lui, le tasseau de joint G12 "
               "(sapin, peint avant l'assemblage), vissés en bout à travers le dessus et le dessous."),
             O("Visser les deux moitiés du fond K8, jointes au milieu du tasseau : chacune s'y visse sur toute la hauteur "
               f"(vis 4 × 40, avant-trou Ø 2,5 dans les chants de {TH * 10:.0f}, Ø 3 dans le tasseau).",
               ctrl="Le caisson est d'équerre : ses deux diagonales sont égales."),
-         ], {"vis40": N_VIS40, "chant": chants()["par_etape"].get(1, 0)}),
-        ("Pose du caisson haut", "Le caisson chevillé au mur du fond, au-dessus du carrelage.", [
-            O(f"Poser le caisson haut sur deux cales de {cm(cale())} posées sur le plan (la niche).",
+         ], {"vis40": N_VIS40, "chant": chants()["par_etape"].get(1, 0), "colle": 1}),
+        ("Pose du caisson haut", "Le caisson fixé au mur du fond, au-dessus du carrelage.", [
+            O(f"À deux, poser le caisson, vide, sur un chevalet de {cm(cale())} posé sur le plan. La machine n'est pas encore rentrée.",
               voir="fixer-haut"),
-            O(f"Les chevilles sont toutes au-dessus du carrelage ({P.CARRELAGE}) : marquer à travers le fond, retirer le "
-              "caisson, passer le détecteur, percer le mur nu et cheviller selon le mur.",
-              att="Les fils des prises de la niche et le tuyau du robinet montent souvent à la verticale au-dessus d'eux."),
-            O("Revisser le caisson, les deux trous du haut aux coins d'abord, puis les quatre autres ; retirer les cales.",
+            O("Caler plein, de l'épaisseur du carrelage, derrière chacun des six trous.",
+              att="Une vis serrée sur un vide plie le fond et ne tient plus la charge."),
+            O("Visser le caisson, les deux trous du haut aux coins d'abord, puis les quatre autres ; retirer le chevalet.",
               ctrl="Le dessus du caisson est de niveau."),
          ], {"cheville": N_CHEVILLES}),
         ("Finitions", "Le caisson haut équipé : étagères, portes coulissantes, fileur, lumière.", [
-            O("Poser les étagères K4 et K5 sur leurs taquets, l'entaille du coin arrière autour du tasseau de joint."),
+            O(f"Poser les étagères K4 et K5 sur leurs taquets, à {cm(TAQUETS_X[0] - CH['x0'])} du chant avant du caisson et à "
+              f"{cm(_hx - 0.3 - TAQUETS_X[1])} du bord arrière de l'étagère, l'entaille du coin arrière autour du tasseau de joint."),
             O("Portes K6 : plaquer le chant sur leurs quatre chants coupés, coller les patins sous leur chant bas, puis les "
-              "soulever dans la rainure du haut et les laisser descendre dans celle du bas.",
-              ctrl="Chaque porte glisse sans frotter et ne sort pas de sa rainure basse."),
-            O("Ajuster le fileur K7 au plafond ; poser le profil LED sous le caisson."),
+              "soulever dans la rainure du haut et les laisser descendre dans celle du bas. Essayer la première avant de couper la seconde.",
+              ctrl=f"Porte, patin et chants font {PORTE_FINIE * 10:.0f} mm. Chaque porte glisse sans frotter et ne sort pas de sa rainure basse."),
+            O("Mesurer du caisson au plafond, couper le fileur K7 à cette mesure et le coller à la colle MS, sans vis : la rainure des portes passe "
+              "dessous. Couper le profil LED et le poser sous le caisson."),
          ], {"taquet": N_TAQUETS, "led": 1, "silicone": 1, "patins": N_PORTES, "chant": chants()["par_etape"].get(3, 0)}),
     ]
 
@@ -1094,11 +1189,10 @@ VUES_PLANS = {"iso": "Vue iso", "eclate": "Vue éclatée", "elevation": "Pose, d
 ALTS = {
     "iso": "Caisson haut, vue iso",
     "eclate": "Caisson haut, vue éclatée : les pièces écartées du centre, leurs trous marqués",
-    "elevation": lambda: f"Pose du caisson haut, de face. Chevilles (points noirs) toutes au-dessus du carrelage, deux "
-                         f"cales de {cm(cale())} sur le plan pour porter le caisson pendant qu'on perce "
-                         "et qu'on visse.",
-    "coupe": "Pose du caisson haut, en coupe. La vis traverse le fond du caisson et entre dans la cheville, dans le "
-             "mur nu au-dessus du carrelage ; la cale tient le caisson à la bonne hauteur.",
+    "elevation": lambda: f"Pose du caisson haut, de face. Points de fixation (points noirs) tous au-dessus du carrelage, un "
+                         f"chevalet de {cm(cale())} sur le plan pour porter le caisson pendant qu'on visse.",
+    "coupe": "Pose du caisson haut, en coupe. La fixation traverse le fond du caisson et entre dans le mur nu, au-dessus du "
+             "carrelage ; le chevalet tient le caisson à la bonne hauteur.",
 }
 
 
@@ -1184,11 +1278,11 @@ def _outils() -> str:
         "scie circulaire et règle de guidage pour les tablettes mélaminées (ou découpe en magasin)",
         "fer à repasser (chant thermocollant) et cutter",
         "gabarit à taquets et foret Ø 5 avec butée (trous des étagères)",
-        "perceuse à percussion ou perforateur, foret selon le mur (béton / maçonnerie Ø 8, ou foret bois-métal pour le placo)",
+        "perceuse à percussion ou perforateur, et le foret que demande la fixation choisie",
         "détecteur de câbles et de tuyaux (les prises de la niche et le robinet sont juste en dessous)",
         "niveau à bulle de 60 ou plus, mètre, crayon",
-        f"deux cales de {cm(cale())}, escabeau",
-        "deux personnes pour présenter le caisson",
+        f"un chevalet de {cm(cale())}, fait avec {barres_chevalet()} barres du lot de tasseaux et des chutes de mélaminé vissées aux angles ; escabeau",
+        "deux personnes pour présenter le fond, puis le caisson",
     ]
     return "<ul>" + "".join(f"<li>{escape(o)}</li>" for o in lst) + "</ul>"
 
@@ -1268,35 +1362,38 @@ def _fixation() -> str:
         f"<b>Où</b> : six vis à travers le fond K8, toutes au-dessus du carrelage (il s'arrête à {P.CARRELAGE}) : deux "
         f"rangées de trois, à {zf[0]} et {zf[-1]} du sol, à 10 des côtés et de part et d'autre du montant central. Le "
         "carreau n'est jamais percé.",
-        "<b>Le mur</b> : faire un trou d'essai dans la zone cachée par le caisson. Poussière rouge ou grise et dure : "
-        "brique ou béton, chevilles nylon Ø 8 (ou chevilles « tout matériau ») ; ça traverse vite et sonne creux : placo "
-        "ou brique creuse, chevilles à expansion métalliques (type Molly) Ø 8 ou chevilles pour corps creux. Vis "
-        f"6 × {VIS_MUR['L']} tête fraisée dans tous les cas, la tête noyée dans le fond (fraisure).",
+        "<b>Le mur</b> : faire un trou d'essai dans la zone cachée par le caisson, puis choisir la fixation dans le tableau plus bas, sur sa fiche : "
+        f"{FIXATION_MIN} daN au moins par point. Rien n'est acheté d'avance. En cas de doute sur le mur, ne pas poser.",
         f"<b>L'épaisseur du carrelage</b> : le relevé est pris sur le carreau ; au-dessus de {P.CARRELAGE}, le mur nu est "
         f"en retrait d'environ {cm(P.EP_CARRELAGE)} (carreau + colle, à mesurer au bord du carrelage). Le fond du "
-        "caisson s'appuie sur le carreau en bas ; derrière chaque cheville, glisser une cale de cette épaisseur (cales "
-        "de menuisier en plastique empilées, ou chute de bois) pour que le caisson reste d'aplomb et ne se tord pas "
-        "en serrant. Longueur des vis (règle du fabricant de chevilles Fischer : cheville + épaisseur fixée + un "
+        "caisson s'appuie sur le carreau en bas ; derrière chaque point de fixation, empiler des cales jusqu'à cette épaisseur, sans "
+        "vide, pour que le caisson reste d'aplomb et ne se tord pas "
+        "en serrant. Longueur des vis dans un mur plein (règle du fabricant Fischer : cheville + épaisseur fixée + un "
         f"diamètre de vis) : {VIS_MUR['cheville']} + {TH * 10:.0f} de fond + {P.EP_CARRELAGE * 10:.0f} de cale + "
         f"{VIS_MUR['d']} = {VIS_MUR['L_min']:.0f} au moins, d'où des vis de {VIS_MUR['L']} et des trous de "
         f"{VIS_MUR['trou']} dans le mur.",
         "<b>Les réseaux</b> : passer le détecteur sur toute la zone avant de percer ; les fils des prises de la niche "
         "et le tuyau du robinet montent souvent à la verticale au-dessus d'eux.",
-        f"<b>Présenter</b> : à deux, poser le caisson sur deux cales de {cm(cale())} posées sur le "
-        "plan (le dessous du caisson tombe à la bonne hauteur), le plaquer au mur du fond, vérifier le niveau sur le "
-        "dessus.",
-        "<b>Marquer et percer</b> : percer les six trous Ø 6 à travers le fond jusqu'au mur pour marquer, les fraiser côté intérieur, retirer le "
-        "caisson, percer le mur au foret du mur choisi (percussion seulement sur brique ou béton), poser les chevilles.",
-        "<b>Visser</b> : remettre le caisson sur ses cales, visser d'abord les deux trous du haut aux coins, contrôler le "
-        "niveau, puis les quatre autres. Retirer les cales.",
+        f"<b>Marquer et percer, avant l'assemblage</b> : à deux, tenir les deux moitiés du fond K8 contre le mur, dessous à {cm(Z_HAUT)} du sol sur un "
+        "trait de niveau, à 0,5 de chaque mur, 2 mm entre elles. Marquer à travers les six trous Ø 6, fraisés côté intérieur, retirer le fond, "
+        "percer (percussion seulement dans un mur plein) et poser les fixations. Le caisson ne se lève ainsi qu'une fois.",
+        f"<b>Présenter</b> : une fois le meuble bas posé, mesurer du plan au trait, et faire à cette mesure un chevalet de {cm(cale())} : deux cadres "
+        f"en tasseau de {cm(CHEVALET_X[1] - CHEVALET_X[0])} de profond, reliés par deux traverses. À deux, y poser le caisson et le plaquer au mur du fond.",
+        "<b>Visser</b> : caler, visser d'abord les deux trous du haut aux coins, contrôler le "
+        "niveau, puis les quatre autres. Retirer le chevalet.",
         f"<b>Charge</b> : caisson vide ≈ {vide:.0f} kg, dont ≈ {pose:.0f} à soulever à deux (étagères, portes et fileur posés après). "
-        f"Avec ≈ {contenu:.0f} kg de contenu supposé, ≈ {cheville:.0f} kg par cheville en moyenne. Chevilles à choisir après le trou "
-        "d'essai : comparer cette charge à celle écrite sur l'emballage pour ce mur.",
+        f"Avec ≈ {contenu:.0f} kg de contenu supposé, ≈ {cheville:.0f} kg par vis en moyenne ; une vis du haut travaille à ≈ {effort():.0f} daN, arrachement compris. "
+        "Fixation à choisir après le trou d'essai.",
     ]
+    murs = "".join(f'<tr><td>{escape(m)}</td><td class="num">{escape(c)}</td><td>{escape(q)}</td></tr>' for m, c, q in MURS)
     return ("<h2>Fixer le caisson haut au mur</h2>"
             '<p class="actions"><a class="btn" href="#plans?k=elevation">Pose, de face</a>'
             '<a class="btn" href="#plans?k=coupe">Pose, en coupe</a></p>'
-            '<ol class="pistes">' + "".join(f"<li>{e}</li>" for e in etapes_) + "</ol>")
+            '<ol class="pistes">' + "".join(f"<li>{e}</li>" for e in etapes_) + "</ol>"
+            '<div class="defile"><table><thead><tr><th>Mur trouvé</th><th class="num">Repère, traction</th><th>Ce qu\'on fait</th></tr></thead>'
+            f"<tbody>{murs}</tbody></table></div>"
+            + note_source(f'Repère : cheville nylon <a href="{SX}">Fischer SX 8 × 40</a>, fiche de 2017, vis Ø 6. Ce n\'est pas la fixation à acheter : '
+                          "seulement ce que chaque mur change."))
 
 
 def _montage() -> str:
@@ -1305,7 +1402,7 @@ def _montage() -> str:
              "donne les opérations une à une avec leurs cotes ; <b>Contrôle</b> : ce qu'on vérifie avant de passer à la "
              "suite ; <b>Attention</b> : le piège. Dessous, le dessin du résultat de l'étape : les pièces de l'étape en "
              "orange, les trous à percer en points noirs.</p>")
-    return (intro + _pieces() + _quincaillerie() + _comment_percer()
+    return (intro + ordre_conseille() + _pieces() + _quincaillerie() + _comment_percer()
             + etapes([_etape(i) for i in range(1, n + 1)], titre="Étapes", outils=_outils())
             + _fixation())
 
@@ -1315,15 +1412,18 @@ def _achats() -> str:
     return ("<h2>Meuble haut</h2>"
             f"<p>Le caisson haut, acheté seul, coûte <b>{prix(total())}</b>. Sa liste est celle que suit la découpe de "
             "cette page : tout le caisson, K1 et G12 compris. Pour les deux meubles ensemble, voir le total plus bas.</p>"
+            "<p><b>La fixation au mur n'est pas comptée</b> : elle se choisit après le trou d'essai. Le chevalet se fait avec les tasseaux du lot.</p>"
             + tableau_achats([Achat(nom, ref, q, pu, note_article(q, pu, st)) for nom, ref, q, pu, st in articles()],
                              "Total du meuble haut", arrondi=False)
+            + note_source("À vérifier en magasin : le profil blanc, compté au prix de la version noire (14,90 €, lu en ligne le 22/12/2026), et les "
+                          "cales, dont la fiche ne donne pas les épaisseurs. Leroy Merlin et Castorama : stock non lu.")
             + deux_meubles({"bas": "../meuble-bas/#achats", "haut": ""}))
 
 
 # ================================================================== ⑧ l'explication
 def _chapo() -> str:
     return (f"Le caisson de {cm(Z_HAUT)} à {cm(Z_HAUT1)}, au-dessus de la niche : serviettes au nord, pharmacie au "
-            f"sud, {lettres(N_PORTES)} portes coulissantes, fileur jusqu'au plafond. Chevillé au mur du fond, "
+            f"sud, {lettres(N_PORTES)} portes coulissantes, fileur jusqu'au plafond. Fixé au mur du fond, "
             'au-dessus du carrelage. <a href="../../archives/sdb-meuble-v4-haut.html">La version précédente</a> reste dans '
             "les archives.")
 
@@ -1357,18 +1457,27 @@ def _materiaux() -> str:
             + note_source(f"Prix TTC du panneau entier relevés en ligne le {RELEVE_V6}, stock non lu."))
 
 
+def _portes() -> str:
+    ecart = RAINURE["entre"] + RAINURE["l"] - TH
+    return ("<h2>Portes</h2>"
+            f"<p>Portes sans prise de main pour l'instant, choix du client. Des cuvettes encastrées peuvent s'ajouter plus tard : il y a {cm(ecart * 10)} mm "
+            f"entre les deux portes et {TH * 10:.0f} mm de bois, donc une cuvette qui affleure et ne traverse pas la porte. Les poser au bord extérieur "
+            "de chaque porte, hors du recouvrement.</p>")
+
+
 def vue_explication() -> Vue:
     pieces = lignes_debit()
     stats = [(prix(total()), "Meuble haut entier"),
              (f"{cm(Z_HAUT)} à {cm(Z_HAUT1)}", "Hauteur du caisson (cm)"),
              (str(len(etapes_montage())), "Étapes de montage"),
              (f"{sum(p['q'] for p in pieces)}", f"Pièces, en {len(pieces)} repères")]
-    return vue_lecture("explication", tete(_chapo()) + chiffres(stats) + _alcove() + _materiaux()
+    return vue_lecture("explication", tete(_chapo()) + chiffres(stats) + _alcove() + _portes() + _materiaux()
                        + note_source("Repère : origine à l'angle nord-ouest intérieur, x vers l'est, y vers le sud, z "
                                      "depuis le sol, cotes en cm (débit en mm)."))
 
 # ================================================================== ⑨ les changements et le document
 CHANGEMENTS = [
+    ("V6.9", "22/12/2026", "Corrections de la relecture de faisabilité, aspect inchangé. Portes coupées à 86,8 au lieu de 87,5 : le patin et les chants n'étaient pas comptés, elles n'entraient pas. Vis des côtés sorties des rainures, rainures à 10 mm du bord au lieu de 5, taquets sous les étagères, fileur collé. Fixation au mur choisie après le trou d'essai : le conseil pour mur creux est retiré, chevilles et vis au mur sortent des achats. Le mur se perce avec le fond seul et le caisson se lève une fois, sur un chevalet. Profil LED, cales et colle ajoutés aux achats."),
     ("V6.8", "22/12/2026", "Montage : la masse du caisson est calculée (≈ 62 kg vide, ≈ 36 à soulever à deux, ≈ 20 par cheville une fois rempli) au lieu de 25 estimés ; chevilles à choisir après le trou d'essai. Panneau de droite sans cadre blanc ; sur téléphone, les perçages pièce par pièce se lisent de nouveau (les fiches s'empilaient en bas de l'écran). Meuble, cotes et prix inchangés."),
     ("V6.7", "22/12/2026", "Deux onglets de plus : 3D (tourner le meuble, ouvrir ses portes, choisir une pièce) et Contrôles (ce qui est vérifié, ce qui reste à mesurer sur place, le plafond d'abord). Dessin, cotes, débit, achats et prix inchangés."),
     ("V6.6", "22/12/2026", "Cales de pose corrigées : 66 au lieu de 70,7. La notice se réglait encore sur l'ancien meuble bas (plan à 87,3) ; elle lit maintenant le vrai (plan à 92). Dessins de pose et des étapes refaits avec le vrai meuble bas, étapes numérotées de 1 à 3, conseil de perçage du plan retiré. Ni les pièces ni les achats ne changent."),

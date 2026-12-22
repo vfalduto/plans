@@ -10,8 +10,8 @@
    - Montage : trois étapes numérotées de 1 à 3 et aucun <li> imbriqué (il prendrait une pastille numérotée).
    - Dessins : aucun aplat noir, aucun texte hors du viewBox (Plans et Iso), aucun aplat noir dans Découpe et Montage.
    - Achats : totaux, lien « Meuble bas » vers les achats du meuble bas.
-   - Anciennes adresses (sdb-meuble-haut.html, dont #iso → #iso?k=iso, sdb-meuble-achats.html), historique (six
-     entrées, V6.8 en tête, huit versions figées) et la page sans JavaScript. */
+   - Anciennes adresses (sdb-meuble-haut.html, dont #iso → #iso?k=iso, sdb-meuble-achats.html), historique (sept
+     entrées, V6.9 en tête, huit versions figées) et la page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/sdb/meuble-haut/`;
@@ -193,7 +193,7 @@ async page => {
               figures: ol.querySelectorAll("figure.etape-figure svg").length};
     });
     verifier(e.n === 3 && e.li === 3 && e.debut === null, `montage : étapes ${JSON.stringify(e)}`);
-    verifier(e.ops === 10 && e.perc === 2 && e.figures === 3, `montage : opérations, perçages ou schémas ${JSON.stringify(e)}`);
+    verifier(e.ops === 11 && e.perc === 2 && e.figures === 3, `montage : opérations, perçages ou schémas ${JSON.stringify(e)}`);
   });
 
   // ------------------------------------------------------------------ 6. dessins : pas de noir, texte dans le viewBox
@@ -282,7 +282,7 @@ async page => {
     await ouvrir(page, DOC + "#achats");
     await vueAffichee(page, "achats", "achats");
     const total = await page.evaluate(() => document.querySelector('section[data-vue="achats"]').textContent.replace(/\s+/g, " "));
-    for (const m of ["179,82 €", "299,20 €", "479,02 €", "Total du meuble haut"]) verifier(total.includes(m), `achats : « ${m} » absent`);
+    for (const m of ["198,27 €", "299,20 €", "497,47 €", "Total du meuble haut"]) verifier(total.includes(m), `achats : « ${m} » absent`);
     const lien = page.locator('section[data-vue="achats"] a:has-text("Meuble bas")').first();
     const [reponse] = await Promise.all([page.waitForNavigation(), lien.click()]);
     const ici = await page.evaluate(() => location.pathname + location.hash);
@@ -304,7 +304,7 @@ async page => {
     }
     await ouvrir(page, DOC + "#controles");
     const c = await page.evaluate(() => document.querySelector('section[data-vue="controles"]').textContent.replace(/\s+/g, " "));
-    for (const m of ["0 point bloquant", "AVANT de découper le meuble haut", "Cales de pose : 66"]) verifier(c.includes(m), `contrôles : « ${m} » absent`);
+    for (const m of ["0 point bloquant", "AVANT de découper le meuble haut", "Chevalet de pose : 66"]) verifier(c.includes(m), `contrôles : « ${m} » absent`);
   });
 
   // ------------------------------------------------------------------ 8. anciennes adresses
@@ -350,8 +350,8 @@ async page => {
       return {n: li.length, premiere: li.length ? li[0].textContent : "",
               figees: [...document.querySelectorAll('a[href*="archives/"]')].map(a => a.href)};
     });
-    verifier(h.n === 6, `historique : ${h.n} entrées au lieu de 6`);
-    verifier(h.premiere.includes("V6.8"), `historique : la première entrée n'est pas en V6.8 : « ${h.premiere.slice(0, 60)} »`);
+    verifier(h.n === 7, `historique : ${h.n} entrées au lieu de 7`);
+    verifier(h.premiere.includes("V6.9"), `historique : la première entrée n'est pas en V6.9 : « ${h.premiere.slice(0, 60)} »`);
     verifier(h.figees.length === 8, `historique : ${h.figees.length} versions figées au lieu de 8`);
     for (const u of h.figees) {
       const statut = await page.evaluate(async u => (await fetch(u)).status, u);

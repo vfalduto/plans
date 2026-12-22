@@ -82,7 +82,7 @@ def test_decoupes_en_u_a_3_4_de_chaque_etage_au_dessus_des_bacs():
     for (y0, y1, z0, z1), etage, bac in zip(B.FENETRES, B.ETAGES, ("bac_1", "bac_2")):
         assert abs(z0 - etage - 0.75 * B.NIV_H) < EPS
         b = _b(bac)
-        assert z0 >= b.z1 and b.y0 <= y0 and y1 <= b.y1                            # le linge tombe dans le bac
+        assert z0 >= b.z1 and b.y0 - 2 <= y0 and y1 <= b.y1                        # le linge tombe dans le bac, décalé de 2 (V8.11)
         assert abs(z1 - z0 - B.FEN_H) < EPS and B.FEN_H >= 9.9                 # plus grandes que les 7,45 refusées
     assert abs(B.FENETRES[1][3] - p.z1) < EPS                                    # celle du haut s'ouvre sur le bord de la porte
     assert B.FENETRES[0][3] < B.EZ0                                            # celle du bas reste sous l'étagère
@@ -151,7 +151,8 @@ def test_machine_au_jeu_et_sur_tapis():
 
 def test_plateau_60_sur_toute_la_longueur():
     p = _b("plateau")
-    assert p.x1 - p.x0 == 60 and p.x1 == P.X1 and p.y0 <= 0.3 + EPS and P.Y1 - p.y1 <= 0.3 + EPS
+    assert p.x0 == P.X1 - 60 and p.x1 == P.X1 - 0.5             # le bord avant n'a pas bougé, 5 mm au mur du fond (V8.11)
+    assert p.y0 <= 0.3 + EPS and P.Y1 - p.y1 <= 0.3 + EPS
 
 
 def test_tuyaux_libres():
@@ -211,6 +212,7 @@ def test_vis_de_la_colonne_accessibles_des_deux_cotes():
         assert y > n.y1 and x < f.x0
         assert y > ancien.modele().CH["y0"] + ancien.modele().TH and x < ancien.modele().CH["x1"] - ancien.modele().TH
         assert B.COL_A[0] < x < B.COL_B[0]
+        assert min(y - n.y1, f.x0 - x) >= 1.5                                # V8.11 : la place de l'embout, elle n'était que de 0,55
 
 
 def test_tenue():
@@ -229,17 +231,17 @@ def test_valeurs():
 def test_donnees_copiees_de_modele_py():
     M = vieux("modele")
     c, d = B.FORMATS["chene"], M.PANNEAUX["D"][0]
-    assert (10 * c["L"], 10 * c["l"], c["prix"], c["ref"]) == (d["L"], d["l"], d["prix"], d["ref"]) and B.EP == M.PT and B.PLATEAU_P == M.PROF
+    assert (10 * c["L"], 10 * c["l"], c["prix"], c["ref"]) == (d["L"], d["l"], d["prix"], d["ref"]) and B.EP == M.PT and B.PROFONDEUR == M.PROF
     assert {k: M.VERNIS[k] for k in ("couches", "rendement", "pots")} == B.VERNIS
 
 
 def test_lit_le_meuble_haut():
-    assert (B.Z_HAUT, B.Z_HAUT1, B.LED_X, B.VERSION_HAUT) == (158, 248, 191, "V6.8")
+    assert (B.Z_HAUT, B.Z_HAUT1, B.LED_X, B.VERSION_HAUT) == (158, 248, 191, "V6.9")
 
 
 def test_changements_comme_l_ancienne_page():
-    # les seize changements de l'ancienne page à l'identique, sous la V8.6 (Iso), la V8.7 (plan à 92) la V8.8 (3D, Contrôles) la V8.9 (limiteurs) et la V8.10 (choix fait)
-    assert document.VERSION == "V8.10" and len(document.CHANGEMENTS) == 21
-    assert document.CHANGEMENTS[3][:2] == ("V8.7", "17/11/2026") and "92" in document.CHANGEMENTS[3][2]
-    assert document.CHANGEMENTS[4][:2] == ("V8.6", "17/11/2026") and "Iso" in document.CHANGEMENTS[4][2]
-    assert [(c.version, c.date, c.texte) for c in depuis_page(page_bas())] == [tuple(c) for c in document.CHANGEMENTS[5:]]
+    # les seize changements de l'ancienne page à l'identique, sous la V8.6 (Iso), la V8.7 (plan à 92) la V8.8 (3D, Contrôles) la V8.9 (limiteurs), la V8.10 (choix fait) et la V8.11 (faisabilité)
+    assert document.VERSION == "V8.11" and len(document.CHANGEMENTS) == 22
+    assert document.CHANGEMENTS[4][:2] == ("V8.7", "17/11/2026") and "92" in document.CHANGEMENTS[4][2]
+    assert document.CHANGEMENTS[5][:2] == ("V8.6", "17/11/2026") and "Iso" in document.CHANGEMENTS[5][2]
+    assert [(c.version, c.date, c.texte) for c in depuis_page(page_bas())] == [tuple(c) for c in document.CHANGEMENTS[6:]]

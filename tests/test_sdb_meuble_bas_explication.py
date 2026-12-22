@@ -1,7 +1,7 @@
 import re
 from meubles import meuble_bas as B
 from tests.outils import RACINE
-from tests.sdb_anciennes import corrige, morceaux, page_bas, texte
+from tests.sdb_anciennes import corrige, morceaux, page_bas, reecrit, texte
 
 document = vues = B
 
@@ -11,7 +11,7 @@ S = V["explication"].elements[0].scene
 
 def test_ordre_et_chiffres():
     assert re.findall(r"<h2>(.*?)</h2>", S) == ["Structure", "Colonne de prises", "Mesures", "À vérifier sur place"]
-    assert re.findall(r"<h3>(.*?)</h3>", S) == ["Placard", "Porte", "Pieds", "Tenue", "Relevées",
+    assert re.findall(r"<h3>(.*?)</h3>", S) == ["Placard", "Porte", "Pieds", "Tenue", "Électricité", "Relevées",
                                                 "Reprises des versions précédentes", "Ce qu'il reste"]
     assert re.findall(r"<dt>(.*?)</dt>", S) == ["115 × 62 à 68", "299,20 €", "9", "13"]
 
@@ -41,7 +41,13 @@ def test_rien_ne_se_perd():
     for m in morceaux(corps):
         if not m.startswith(retires):
             m = m.replace("À confirmer : le ", "Le ")    # la note devient le premier point à vérifier (ruling 14)
-            assert corrige(m) in _tout(), m
+            assert corrige(m) in _tout() or reecrit(m, _tout()), m
+
+
+def test_part_de_l_electricien():
+    e = texte(S)
+    assert "Rien n'est déclaré conforme ici." in e and "Pour l'électricien." in e
+    assert "Sa prise reste à placer" in e and "charnières et des clips Blum" in e
 
 
 def test_liens_externes_gardes():
