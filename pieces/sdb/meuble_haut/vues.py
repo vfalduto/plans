@@ -21,7 +21,7 @@ ALTS = {
     "iso": "Caisson haut, vue iso",
     "eclate": "Caisson haut, vue éclatée : les pièces écartées du centre, leurs trous marqués",
     "elevation": lambda: f"Pose du caisson haut, de face. Chevilles (points noirs) toutes au-dessus du carrelage, deux "
-                         f"cales de {cm(M.Z_HAUT - M.Z_DESSUS)} sur le plan pour porter le caisson pendant qu'on perce "
+                         f"cales de {cm(H.CALE)} sur le plan pour porter le caisson pendant qu'on perce "
                          "et qu'on visse.",
     "coupe": "Pose du caisson haut, en coupe. La vis traverse le fond du caisson et entre dans la cheville, dans le "
              "mur nu au-dessus du carrelage ; la cale tient le caisson à la bonne hauteur.",
@@ -114,7 +114,7 @@ def _outils() -> str:
         "perceuse à percussion ou perforateur, foret selon le mur (béton / maçonnerie Ø 8, ou foret bois-métal pour le placo)",
         "détecteur de câbles et de tuyaux (les prises de la niche et le robinet sont juste en dessous)",
         "niveau à bulle de 60 ou plus, mètre, crayon",
-        "deux cales de la hauteur de la niche, escabeau",
+        f"deux cales de {cm(H.CALE)}, escabeau",
         "deux personnes pour présenter le caisson",
     ]
     return "<ul>" + "".join(f"<li>{escape(o)}</li>" for o in lst) + "</ul>"
@@ -139,7 +139,6 @@ def _quincaillerie() -> str:
 
 
 def _comment_percer() -> str:
-    pl = M.AVANT_TROU_PLAN
     return ('<h2>Comment percer</h2>'
             f'<div class="percage">{D.percage_type()}</div><ul class="pistes">'
             '<li><b>Toujours deux forets</b> : dans la pièce qu’on traverse, un trou du diamètre de la vis (la vis serre '
@@ -152,15 +151,15 @@ def _comment_percer() -> str:
             '<li><b>Percer droit</b> : serrer les deux pièces en place (serre-joint, équerre), percer à travers la '
             'première jusque dans la seconde avec le foret fin, puis repercer la première au diamètre de la vis, fraiser, '
             'visser (sans colle).</li>'
-            f'<li><b>Profondeur</b> : un ruban adhésif sur le foret ; indispensable sous le plan de travail ({pl} mm au '
-            'plus dans le chêne) et dans la porte (vis 4 × 16 des supports).</li></ul>')
+            '<li><b>Profondeur</b> : un ruban adhésif sur le foret, à la profondeur donnée dans le tableau Perçages '
+            'de l’étape.</li></ul>')
 
 
 def _operation(n: int, k: int, o: dict) -> str:
     voir = " Voir « Fixer le caisson haut au mur », plus bas." if o["voir"] == "fixer-haut" else ""
     ctrl = f'<p class="ctrl"><b>Contrôle</b> {escape(o["ctrl"])}</p>' if o["ctrl"] else ""
     att = f'<p class="att"><b>Attention</b> {escape(o["att"])}</p>' if o["att"] else ""
-    return (f'<div class="op"><span class="opn">{n}.{k}</span><div class="opc"><p>{escape(o["texte"])}{voir}</p>'
+    return (f'<div class="op"><span class="opn">{H.rang(n)}.{k}</span><div class="opc"><p>{escape(o["texte"])}{voir}</p>'
             f'{ctrl}{att}</div></div>')
 
 
@@ -177,14 +176,14 @@ def _table_percages(n: int) -> str:
 
 
 def _etape(n: int) -> Etape:
-    titre, but, ops, _ = M.ETAPES[n]
+    titre, but, _, _ = M.ETAPES[n]
     pieces = "".join(f'<span class="piece"><b>{r}</b> × {q}</span>' for r, q in D.pieces_etape(n))
     quinc = _puces_quinc(H.quantites(n))
     besoin = ""
     if pieces or quinc:
         besoin = ('<div class="besoin">' + (f'<div class="pieces">{pieces}</div>' if pieces else "")
                   + (f'<div class="quinc">{quinc}</div>' if quinc else "") + "</div>")
-    lis = "".join(_operation(n, k + 1, o) for k, o in enumerate(ops))
+    lis = "".join(_operation(n, k + 1, o) for k, o in enumerate(H.operations(n)))
     corps = f'<p><b>Résultat</b> {escape(but)}</p>{besoin}<div class="ops">{lis}</div>{_table_percages(n)}'
     return Etape(titre, corps, D.dessin_etape(n))
 
@@ -209,7 +208,7 @@ def _fixation() -> str:
         f"{M.VIS_MUR['trou']} dans le mur.",
         "<b>Les réseaux</b> : passer le détecteur sur toute la zone avant de percer ; les fils des prises de la niche "
         "et le tuyau du robinet montent souvent à la verticale au-dessus d'eux.",
-        f"<b>Présenter</b> : à deux, poser le caisson sur deux cales de {cm(M.Z_HAUT - M.Z_DESSUS)} posées sur le "
+        f"<b>Présenter</b> : à deux, poser le caisson sur deux cales de {cm(H.CALE)} posées sur le "
         "plan (le dessous du caisson tombe à la bonne hauteur), le plaquer au mur du fond, vérifier le niveau sur le "
         "dessus.",
         "<b>Marquer et percer</b> : percer les six trous Ø 6 à travers le fond jusqu'au mur pour marquer, les fraiser côté intérieur, retirer le "

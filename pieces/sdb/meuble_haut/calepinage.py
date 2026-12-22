@@ -111,32 +111,6 @@ def melanges(liste):
     return ordres
 
 
-def calepinage_meubles(debit):
-    """V4.3 : deux achats. Le meuble bas d'abord (calepinage seul) ; puis le caisson haut, rangé d'abord dans les chutes
-    des panneaux du bas, puis dans des panneaux neufs. Par panneau acheté : panneaux du bas (avec les pièces du haut qui
-    y tiennent), panneaux neufs du haut, prix de chacun."""
-    bas = calepinage([p for p in debit if M.meuble(p["rep"]) == "bas"])
-    haut = pieces([p for p in debit if M.meuble(p["rep"]) == "haut"])
-    r = {}
-    for stock in set(bas) | set(haut):
-        depart = bas[stock]["retenu"]["panneaux"] if stock in bas else []
-        liste = haut.get(stock, [])
-        best = None
-        for o in melanges(liste) if liste else [[]]:
-            ps = range_(o, M.PANNEAUX[stock], M.FIL, depart)
-            if ps is None:
-                continue
-            neufs = ps[len(depart):]
-            cle = (sum(p.fmt["prix"] for p in neufs), len(neufs))
-            if best is None or cle < best[0]:
-                best = (cle, ps)
-        assert best, f"caisson haut impossible pour {stock}"
-        ps = best[1]
-        r[stock] = dict(bas=ps[:len(depart)], neufs=ps[len(depart):],
-                        essais=bas[stock]["essais"] if stock in bas else [])
-    return r
-
-
 def calepinage(debit):
     """Par panneau acheté : la solution retenue (la moins chère) et l'examen des formats proposés."""
     r = {}

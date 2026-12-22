@@ -4,6 +4,8 @@ from html import escape
 
 from commun.css_dessins import css_dessins
 from commun.modele import Document, Variante, verifier
+from pieces.sdb import iso
+from pieces.sdb.meuble_bas import modele as B
 from pieces.sdb.meuble_haut import dessins as D, modele as H, vues
 from tests.outils import RACINE
 from tests.sdb_anciennes import FIXTURES, dessin, morceaux, sans_aria, texte
@@ -36,8 +38,7 @@ def test_61_dessins_de_l_ancienne_page_repris():
 
 def test_dessins_comme_l_ancienne_page():
     assert sans_aria(D.iso_meuble("x")) == sans_aria(dessin(VIEUX, "Caisson haut"))
-    for n in (8, 9, 10):
-        assert D.dessin_etape(n) == dessin(VIEUX, f"Étape {n}")
+    assert sans_aria(D.dessin_etape(8)) == sans_aria(dessin(VIEUX, "Étape 8"))
     eclatee = re.findall(r'<svg[^>]*aria-label="Caisson haut".*?</svg>', VIEUX, re.S)[1]
     assert sans_aria(D.vue_eclatee("x")) == sans_aria(eclatee)
     assert D.percage_type() == dessin(VIEUX, "Perçage type")
@@ -46,11 +47,27 @@ def test_dessins_comme_l_ancienne_page():
         assert sans_aria(D.piece_seule(rep, nom)) == sans_aria(dessin(VIEUX, nom)), rep
 
 
-def test_poses_comme_l_ancienne_page_avec_un_motif_par_dessin():
-    face = dessin(VIEUX, "Pose du caisson haut, de face").replace('stroke="var(--muted)" stroke-width=".3"', "")
-    nouveau = D.pose_de_face().replace('style="stroke:var(--muted);stroke-width:.3"', "")
-    assert re.sub(r' aria-label="[^"]*"', "", face).replace("carreau", "c") == \
-        re.sub(r' aria-label="[^"]*"', "", nouveau).replace("carreau-face", "c")
+def test_la_pose_suit_le_vrai_meuble_bas():
+    """Le caisson se pose sur des cales, elles-mêmes sur le plan du meuble bas : textes, étapes et dessins prennent la
+    hauteur de pieces/sdb/meuble_bas/modele.py, jamais celle de l'ancien meuble (plan à 87,3, cales de 70,7)."""
+    assert H.CALE == B.Z_HAUT - B.Z_DESSUS == M.CH["z0"] - B.Z_DESSUS
+    assert B.Z_DESSUS + H.CALE + (M.CH["z1"] - M.CH["z0"]) <= M.H          # le caisson posé tient sous le plafond
+    page = texte(" ".join(_scenes(v) for v in V.values())) + " ".join(vues.alt(k) for k in vues.ALTS)
+    cales = re.findall(r"deux cales de (\d+(?:,\d+)?)", page)
+    assert len(cales) >= 4 and set(cales) == {H.cm(H.CALE)}
+    ancienne = H.cm(M.Z_HAUT - M.Z_DESSUS)
+    for t in (page, D.pose_de_face(), D.pose_en_coupe()):
+        assert ancienne not in t, "cote de l'ancien meuble bas"
+    assert f">cale {H.cm(H.CALE)}<" in D.pose_de_face()
+    for svg in (D.pose_de_face(), D.pose_en_coupe()):                      # le plan dessiné est celui du meuble bas
+        assert re.search(rf'<rect class="top"[^>]* y="-{B.Z_DESSUS}"', svg)
+    for n in (9, 10):                                                      # et les étapes montrent ce meuble-là
+        plateau = next(b for b in B.blocs() if b.nom == "plateau")
+        coin = "{:.2f},{:.2f}".format(*iso.proj(plateau.x0, plateau.y1, plateau.z1))
+        assert coin in D.dessin_etape(n)
+
+
+def test_un_motif_par_dessin():
     assert 'id="carreau-face"' in D.pose_de_face() and 'id="carreau-coupe"' in D.pose_en_coupe()
     assert "carreau-coupe" not in D.pose_de_face() and 'id="carreau"' not in "".join(_scenes(v) for v in V.values())
 
@@ -122,6 +139,8 @@ RETIRES = (
     "8. Caisson haut", "9. Pose du caisson haut", "10. Finitions",          # ordre de travail : les étapes elles-mêmes
     "Le résultat de l’étape",                         # note sous le dessin : légende de l'intro du Montage
     "9.1Poser le caisson haut sur deux cales",        # son lien devient une phrase
+    "Présenter : à deux", "deux cales de la hauteur",  # V6.6 : cales au vrai meuble bas (66)
+    "Profondeur : un ruban adhésif",                  # V6.6 : parlait du plan et de la porte de l'ancien meuble bas
     "Une vue éclatée par sous-ensemble",              # légende des fiches : l'éclatée est dans Plans
     "Long.", "Larg.",                                  # en-têtes : « Longueur », « Largeur »
     "Le caisson haut, acheté seul",                   # section Achats : liens retirés
@@ -131,6 +150,7 @@ RETIRES = (
 
 
 def _normalise(t):
+    t = re.sub(r"^(8|9|10)\.(\d)(?=\D)", lambda m: f"{int(m[1]) - 7}.{m[2]}", t)     # V6.6 : étapes 1 à 3
     t = re.sub(r"^(\w+) — (.*?) · ", r"\1, \2 : ", t)
     return t.replace(" · ", ", ").replace(" → ", ", vers ")
 

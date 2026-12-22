@@ -11,7 +11,7 @@ from collections import Counter
 from html import escape
 
 from pieces.sdb import dessin_cotes as DC, iso
-from pieces.sdb.meuble_haut.modele import M, cm
+from pieces.sdb.meuble_haut.modele import B, CALE, M, cm, rang
 
 f, text = DC.f, DC.text
 
@@ -82,7 +82,7 @@ def _cales(xs, ys):
     """Deux cales de la hauteur de la niche, sous le caisson haut."""
     r = []
     for y in (12, M.Y1 - 22):
-        cale = M.Bloc("cale", "cale", M.CH["x0"] + 8, M.CH["x0"] + 18, y, y + 10, M.Z_DESSUS, M.Z_HAUT)
+        cale = M.Bloc("cale", "cale", M.CH["x0"] + 8, M.CH["x0"] + 18, y, y + 10, B.Z_DESSUS, M.Z_HAUT)
         for fc, nn in iso.faces(cale):
             if sum(a * b for a, b in zip(nn, iso.VUE)) > 0:
                 r.append(f'<polygon class="ical" points="{iso.pts_svg([iso.proj(*q) for q in fc])}"/>')
@@ -95,18 +95,18 @@ def trous_etape(n, bl):
 
 
 def dessin_etape(n: int) -> str:
-    """Le résultat de l'étape n (8, 9 ou 10) : l'étape 8 le caisson seul ; les étapes 9 et 10 avec les murs et toutes
-    les pièces posées jusque-là (le modèle V6 du meuble bas comprise)."""
+    """Le résultat de l'étape n (8, 9 ou 10) : l'étape 8 le caisson seul ; les étapes 9 et 10 avec les murs, le
+    vrai meuble bas (sans sa colonne de prises, posée après le meuble haut) et les pièces du haut posées jusque-là."""
     tout = M.version("d")
     neuves = {b.nom for b in tout if b.etape == n and b.role not in ("prise",)}
     if n == 8:
         bl = [b for b in tout if b.groupe == "caisson_haut" and b.etape <= n and b.role != "led"]
-        return iso.dessin(bl, neuves, titre=f"Étape {n}", trous=trous_etape(n, bl))
-    bl = [b for b in tout if 0 < b.etape <= n and b.role != "prise"]
+        return iso.dessin(bl, neuves, titre=f"Étape {rang(n)}", trous=trous_etape(n, bl))
+    bl = [b for b in B.blocs() if b.groupe != "colonne"] + [b for b in tout if b.groupe == "caisson_haut" and b.etape <= n]
     if n == M.POSE_HAUT:
         neuves = {b.nom for b in tout if b.groupe == "caisson_haut" and b.etape <= n}
-        return iso.dessin(bl, neuves, murs=True, reperes=False, extra=_cales, titre=f"Étape {n}")
-    return iso.dessin(bl, neuves, murs=n >= 4, titre=f"Étape {n}", trous=trous_etape(n, bl))
+        return iso.dessin(bl, neuves, murs=True, reperes=False, extra=_cales, titre=f"Étape {rang(n)}")
+    return iso.dessin(bl, neuves, murs=n >= 4, titre=f"Étape {rang(n)}", trous=trous_etape(n, bl))
 
 
 def pieces_etape(n):
@@ -346,20 +346,20 @@ def pose_de_face(label="Pose du caisson haut, de face") -> str:
          rect(0, -cr, M.Y1, 0, "", ' style="fill:url(#carreau-face);stroke:none"'),
          f'<line x1="0" y1="{-cr}" x2="{M.Y1}" y2="{-cr}" style="stroke:var(--ink);stroke-width:.4;stroke-dasharray:2 1.5"/>',
          text(M.Y1 - 2, -cr + 4, f"fin du carrelage {cr}", "lblx", "end"),
-         rect(M.YM0, -M.Z_DESSUS, M.YM1, -M.Z_PLAN, "top"),
-         text(M.Y1 / 2, -M.Z_PLAN + 5, "plan de travail", "lblx"),
+         rect(B.PY0, -B.Z_DESSUS, B.PY1, -B.Z_DESSOUS, "top"),
+         text(M.Y1 / 2, -B.Z_DESSOUS + 5, "plan de travail", "lblx"),
          rect(ch["y0"], -ch["z1"], ch["y1"], -ch["z0"], "", _CAISSON),
          f'<line x1="{M.CENTRE}" y1="{-ch["z1"]}" x2="{M.CENTRE}" y2="{-ch["z0"]}" style="stroke:var(--ink);stroke-width:.3;stroke-dasharray:1 1"/>',
          text(M.Y1 / 2, -(ch["z0"] + 8), "caisson haut (vu à travers)", "lblx")]
     for y0, y1 in cal:
-        o.append(rect(y0, -M.Z_HAUT, y1, -M.Z_DESSUS, "dg"))
-    o.append(text(cal[0][1] + 2, -(M.Z_DESSUS + M.Z_HAUT) / 2, f"cale {cm(M.Z_HAUT - M.Z_DESSUS)}", "lblx", "start"))
+        o.append(rect(y0, -M.Z_HAUT, y1, -B.Z_DESSUS, "dg"))
+    o.append(text(cal[0][1] + 2, -(B.Z_DESSUS + M.Z_HAUT) / 2, f"cale {cm(CALE)}", "lblx", "start"))
     for t in tr:
         o.append(f'<circle cx="{t["y"]:.1f}" cy="{-t["z"]:.1f}" r="1.6" style="fill:var(--ink)"/>')
     o.append(cote_v(-cr, -zs[0], M.Y1 + 5, cm(zs[0] - cr)))
     o.append(cote_v(-zs[0], -zs[-1], M.Y1 + 5, cm(zs[-1] - zs[0])))
     o.append(cote_v(0, -cr, M.Y1 + 12, str(cr)))
-    o.append(cote_v(-M.Z_DESSUS, -M.Z_HAUT, -6, cm(M.Z_HAUT - M.Z_DESSUS)))
+    o.append(cote_v(-B.Z_DESSUS, -M.Z_HAUT, -6, cm(CALE)))
     o.append(cote_h(0, 10, -zs[-1] - 4, "10"))
     o.append(cote_h(M.Y1 - 10, M.Y1, -zs[-1] - 4, "10"))
     o.append(text(1, 6, "nord", "lblx muted", "start"))
@@ -372,18 +372,18 @@ def pose_en_coupe(label="Pose du caisson haut, en coupe") -> str:
     """Coupe par une cheville : la vis, la cale de l'épaisseur du carrelage, la cale sur le plan. Cotes en cm."""
     ch, cr = M.CH, M.CARRELAGE
     zs = _cheville_z()
-    x0 = M.FACE - 6
+    x0 = B.PX0 - 6
     hx = M.X1 - M.F
     ep = M.EP_CARRELAGE
     # X1 = surface du carreau ; au-dessus du carrelage, le mur nu est ep plus loin
     o = [_motif("carreau-coupe"), rect(M.X1 + ep, -M.H, M.X1 + 8, 0, "w"),
          rect(M.X1, -cr, M.X1 + ep, 0, "", ' style="fill:url(#carreau-coupe);stroke:var(--ink);stroke-width:.3"'),
          text(M.X1 - 2, -cr + 6, "carrelage", "lblx", "end"),
-         rect(M.FACE, -M.Z_DESSUS, M.PLAN_X1, -M.Z_PLAN, "top"),
+         rect(B.PX0, -B.Z_DESSUS, B.PX1, -B.Z_DESSOUS, "top"),
          rect(ch["x0"], -ch["z1"], M.X1, -ch["z0"], "", _CAISSON),
          rect(hx, -ch["z1"], M.X1, -ch["z0"], "cab"),
-         rect(ch["x0"] + 8, -M.Z_HAUT, ch["x0"] + 18, -M.Z_DESSUS, "dg"),
-         text(ch["x0"] + 7, -(M.Z_DESSUS + M.Z_HAUT) / 2, "cale", "lblx", "end")]
+         rect(ch["x0"] + 8, -M.Z_HAUT, ch["x0"] + 18, -B.Z_DESSUS, "dg"),
+         text(ch["x0"] + 7, -(B.Z_DESSUS + M.Z_HAUT) / 2, "cale", "lblx", "end")]
     for z in zs:
         o.append(rect(M.X1, -(z + 2), M.X1 + ep, -(z - 2), "dg"))     # cale de l'épaisseur du carrelage
         o.append(f'<line x1="{hx - 1.5}" y1="{-z}" x2="{M.X1 + ep + 6}" y2="{-z}" style="stroke:var(--ink);stroke-width:.6"/>')

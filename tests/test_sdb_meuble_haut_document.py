@@ -18,17 +18,16 @@ def test_document():
     assert (d.piece, d.id, d.nom, d.type, d.css, d.generer, d.options) == \
         ("sdb", "meuble-haut", "Meuble haut", "construction", dessins.CSS_DOCUMENT, vues.vues, ())
     (v,) = d.variantes
-    assert (v.id, v.nom, v.version, v.figees) == ("", "Meuble haut", "V6.5", document.FIGEES)
+    assert (v.id, v.nom, v.version, v.figees) == ("", "Meuble haut", document.VERSION, document.FIGEES)
     assert v.figees[0] == ("V6.2", "archives/sdb-meuble-v4-haut.html")
-    assert len(v.changements) == 3 and [c.version for c in v.changements] == ["V6.5", "V6.4", "V6.3"]
+    assert [c.version for c in v.changements][-3:] == ["V6.5", "V6.4", "V6.3"]
 
 
 def test_changements_comme_modele_py():
-    """V6.4 et V6.3 à l'identique de modele.py (figé à la V6.4) ; la V6.5 (onglet Iso) s'ajoute en tête."""
+    """V6.4 et V6.3 à l'identique de modele.py (figé à la V6.4) ; les suivants s'ajoutent en tête."""
     M = ancien("modele")
-    assert [tuple(c) for c in document.CHANGEMENTS[1:]] == [c for c in M.CHANGEMENTS if c[0] in ("V6.4", "V6.3")]
-    assert M.VERSION == "V6.4" and document.VERSION == document.CHANGEMENTS[0][0] == "V6.5"
-    assert document.CHANGEMENTS[0][1] == "17/11/2026" and "Iso" in document.CHANGEMENTS[0][2]
+    assert [tuple(c) for c in document.CHANGEMENTS[-2:]] == [c for c in M.CHANGEMENTS if c[0] in ("V6.4", "V6.3")]
+    assert M.VERSION == "V6.4" and document.VERSION == document.CHANGEMENTS[0][0]
 
 
 def test_archives_existent():
@@ -56,9 +55,9 @@ def test_redirection_des_achats():
 
 
 def test_journal_garde_deux_changements():
-    """Les deux changements de modele.py restent au journal, sous la V6.5 (onglet Iso)."""
+    """Les deux changements de modele.py restent au journal, sous les suivants."""
     lignes = [e for e in entrees(charger_site().SITE) if (e.piece, e.document) == ("Salle de bain", "Meuble haut")]
-    assert [e.version for e in lignes] == ["V6.5", "V6.4", "V6.3"]
+    assert [e.version for e in lignes][-3:] == ["V6.5", "V6.4", "V6.3"]
     assert [(e.version, e.texte) for e in lignes] == [(c.version, c.texte) for c in document.DOCUMENT.variantes[0].changements]
 
 

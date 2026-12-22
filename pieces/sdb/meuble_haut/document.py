@@ -4,8 +4,9 @@
 
 from pieces.sdb.archives import FIGEES_COMMUNES
 
-VERSION = "V6.5"
+VERSION = "V6.6"
 CHANGEMENTS = [
+    ("V6.6", "22/12/2026", "Cales de pose corrigées : 66 au lieu de 70,7. La notice se réglait encore sur l'ancien meuble bas (plan à 87,3) ; elle lit maintenant le vrai (plan à 92). Dessins de pose et des étapes refaits avec le vrai meuble bas, étapes numérotées de 1 à 3, conseil de perçage du plan retiré. Ni les pièces ni les achats ne changent."),
     ("V6.5", "17/11/2026", "Plans séparés en deux onglets : Plans (dessins cotés, avec Mesurer) et Iso (vues axonométriques : iso et éclatée)."),
     ("V6.4", "04/11/2026", "Liste d'achats sortie dans une page à part, pour les deux meubles."),
     ("V6.3", "04/11/2026", "Meuble haut sorti en page autonome, avec sa propre découpe et ses propres achats ; les autres documents du meuble linge sont archivés."),
