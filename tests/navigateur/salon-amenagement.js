@@ -16,7 +16,7 @@ async page => {
   const VUES = ["plan", "coupes", "iso", "camera", "explication", "projection"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
   const REPERES = {plan: [""], coupes: ["A", "B", "C", "D"], iso: ["no", "se"], camera: [], explication: [""],
-                   projection: ["plafond", "canape", "appoint", "enfilade", "t122", "t157", "t192"]};
+                   projection: ["plafond", "sur-canape", "appoint", "sur-enfilade", "t122", "t157", "t192"]};
   const ZONES = ["enfilade", "etageres", "canape", "desserte", "chaises", "table", "table-basse", "siege", "meuble-bas",
                  "ecran", "projecteur", "clim"];
   const echecs = [], erreurs = [];
@@ -364,6 +364,14 @@ async page => {
     await ouvrir(page, DOC + "#explication");
     await page.click('section[data-vue="explication"] ol.principes li:nth-child(3) a');
     await attendre(page, () => location.hash === "#plan?k=canape", null, "explication : « Montrer sur le plan » du canapé");
+    await attendre(page, () => document.querySelector('section[data-vue="plan"] .fiche-nom').textContent.includes("Canapé"), null,
+                   "explication : la fiche du canapé ne s'ouvre pas");
+    for (const [id, nom] of [["enfilade", "Enfilade"], ["canape", "Canapé"]]) {
+      await ouvrir(page, `${DOC}#plan?k=${id}`);
+      await attendre(page, ([h, n]) => location.hash === h && document.querySelector('section[data-vue="plan"]').checkVisibility()
+        && document.querySelector('section[data-vue="plan"] .fiche-nom').textContent.includes(n), [`#plan?k=${id}`, nom],
+                     `#plan?k=${id} : la fiche ne s'ouvre pas`);
+    }
     // les liens vers les deux meubles répondent
     const statuts = await page.evaluate(async b => Promise.all(["/salon/etageres/", "/salon/enfilade/"].map(u => fetch(b + u).then(x => x.status))), BASE);
     verifier(egal(statuts, [200, 200]), `explication : liens des meubles ${JSON.stringify(statuts)}`);

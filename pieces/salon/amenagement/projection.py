@@ -48,11 +48,12 @@ _PLANTE = next(b for b in M.DECO if b.nom == "plante_sud")
 
 # (k, bouton, titre, objectif (x, y, z), monté à l'envers, remarques)
 _e, _mo = M.ENFILADE, M.MONTANTS
+# Le premier champ sert d'adresse (#projection?k=…) : jamais l'id d'un meuble du plan (#plan?k=…), site.js les confondrait.
 POSITIONS = (
     ("plafond", "Plafond", "Au plafond, au-dessus du canapé (position du plan)", (CENTRE, M.PROJECTEUR["cy"] + 12.5, BAS + LARGEUR_MAX * 9 / 16),
      True, "Monté à l'envers, sans correction. La fiche prévoit la projection « plafond avant » : il se suspend "
            "par le pas de vis 1/4\" du pied. Le faisceau passe au-dessus des têtes, du canapé jusqu'au mur."),
-    ("canape", "Tablette canapé", "Sur une tablette au-dessus du canapé, mur nord, à 127",
+    ("sur-canape", "Tablette canapé", "Sur une tablette au-dessus du canapé, mur nord, à 127",
      (CENTRE, 12, 127 + OBJECTIF), False,
      "Tablette de 30 de profondeur à 127, 44 au-dessus du dossier. Au droit des têtes (≈ 30 du mur), le bas du "
      "faisceau passe vers 126 : une personne grande assise au fond peut l'effleurer."),
@@ -60,7 +61,7 @@ POSITIONS = (
      (M.CANAPE["x1"] + 17, 50, 60 + OBJECTIF), False,
      "À la place du lampadaire. Le faisceau traverse le passage entre le canapé et le meuble bas, à hauteur de "
      "corps : toute personne qui passe fait une ombre."),
-    ("enfilade", "Enfilade", "Sur l'enfilade, bout nord, tourné vers le mur sud",
+    ("sur-enfilade", "Enfilade", "Sur l'enfilade, bout nord, tourné vers le mur sud",
      (35, _e["y0"] + 6, _e["z1"] + OBJECTIF), False,
      "Le faisceau passe sous la tablette 122 et frôle le bout ouest du canapé. Il coupe l'allée de 60 devant "
      "l'enfilade et l'arrivée par le passage."),

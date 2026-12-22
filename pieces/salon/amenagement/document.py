@@ -17,7 +17,7 @@ from pieces.salon.etageres.document import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVR
 from pieces.salon.piece import (BAIE, CLIM, COFFRE, DECROCHE, ENVELOPPE, EP, PASSAGE, POUTRE, Bloc, Cyl, H,  # noqa: F401
                                 L, P)
 
-VERSION = "V4.32"
+VERSION = "V4.33"
 
 # versions figées de l'aménagement, déjà dans archives/ (une copie chacune) : (version affichée par la page, chemin
 # sous site/). La V3.1 est celle que la V4.0 a archivée.
@@ -404,6 +404,9 @@ RENDUS = [("Vue isométrique depuis le sud-est (murs sud et est coupés) : table
 COUPE_C = TABLE["cy"]  # y, regard vers le nord : à travers la table (plan.py)
 
 CHANGEMENTS = [
+    ("V4.33", "22/12/2026",
+     "Liens réparés : « Montrer sur le plan » et les adresses de l'enfilade et du canapé ouvrent de nouveau la fiche du meuble, "
+     "et non l'onglet Projection. Aucune position ni cote ne change."),
     ("V4.32", "30/11/2026",
      "Projection : fiche Son-Vidéo intégrée. Montage au plafond prévu par XGIMI (plafond avant et arrière) ; angle de "
      "projection latérale de 40° au plus pour la correction automatique (note de la fiche 4K : les sept positions "

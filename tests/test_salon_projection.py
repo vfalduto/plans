@@ -31,7 +31,7 @@ def test_plafond_sans_correction():
 
 def test_mur_ouest_en_biais():
     """De l'enfilade et des tablettes, la correction trapézoïdale coûte au moins un quart de la puce."""
-    for k in ("enfilade", "t122", "t157", "t192"):
+    for k in ("sur-enfilade", "t122", "t157", "t192"):
         c = P.calcul(k)
         assert c["part"] < 0.75 and abs(c["lacet"]) > 15
 
@@ -63,3 +63,9 @@ def test_dans_les_limites_de_la_fiche_son_video():
         c = P.calcul(k)
         assert abs(c["lacet"]) <= P.LATERAL_MAX
         assert P.DIAGONALE_CONSEILLEE[0] <= c["pouces"] <= P.DIAGONALE_CONSEILLEE[1]
+
+
+def test_aucune_position_ne_porte_le_nom_d_un_meuble():
+    """#plan?k=<meuble> : site.js ouvrirait l'onglet Projection à la place de la fiche."""
+    from pieces.salon.amenagement import zones
+    assert not {p[0] for p in P.POSITIONS} & {z.id for z in zones.zones()}
