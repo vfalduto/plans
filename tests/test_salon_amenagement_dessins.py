@@ -8,6 +8,7 @@ import re
 import pytest
 
 from pieces.salon.amenagement import dessins, options
+from pieces.salon.piece import Cyl
 from tests.outils import RACINE
 
 FIXTURES = RACINE / "tests" / "fixtures" / "salon"
@@ -98,6 +99,15 @@ def _vu(svg, etat):
     return re.sub(r"</?g>", "", texte)
 
 
+def _anciens_pieds(meubles):
+    """L'enfilade de l'ancienne page n'avait que quatre pieds, plus fins ; elle en a douze depuis sa V1.10."""
+    pied, e = (lambda b: b.nom.startswith("enfilade_pied")), dessins.M.ENFILADE
+    rang = next(i for i, b in enumerate(meubles) if pied(b))
+    anciens = [Cyl("pied", f"enfilade_pied_{x}_{y}", x, y, 1.6, 0, e["pieds"])
+               for y in (e["y0"] + 6, e["y1"] - 6) for x in (6, e["p"] - 8)]
+    return meubles[:rang] + anciens + [b for b in meubles[rang:] if not pied(b)]
+
+
 @pytest.mark.parametrize("etat", ETATS, ids=lambda e: "-".join(e.values()))
 @pytest.mark.parametrize("nom", DESSINS)
 def test_dessin_dans_chaque_etat(nom, etat, monkeypatch):
@@ -106,6 +116,7 @@ def test_dessin_dans_chaque_etat(nom, etat, monkeypatch):
     monkeypatch.setattr(dessins, "DY_TABLE_RONDE", (10, 3))
     monkeypatch.setattr(dessins, "Y_COTE_ENFILADE", 18)
     monkeypatch.setattr(dessins, "Y_COTE_MODULE", 9)
+    monkeypatch.setattr(dessins.M, "MEUBLES", _anciens_pieds(dessins.M.MEUBLES))
     fichier, dessiner = DESSINS[nom]
     config = {"quotidien": "f", "ouverte": "o"}[etat["table"]]
     ancien = (FIXTURES / fichier.format(config)).read_text(encoding="utf-8")

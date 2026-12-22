@@ -40,6 +40,25 @@ def test_rien_de_bloquant():
     assert all(a.niveau in ("bloquant", "verifier", "conseil", "ok") for a in alertes)
 
 
+def test_pieds_sous_les_fonds():
+    for ch in enfilade.chiffrages():
+        pieds = [p for p in ch["m"].planches if p.piece == "Pied"]
+        assert len(pieds) == 4 * enfilade.N
+        for p in pieds:
+            fond = next(q for q in ch["m"].planches if q.piece == "Fond" and q.ou == p.ou)
+            y = sum(p.y) / 2
+            assert fond.y[0] <= y - enfilade.PLATINE[1] / 2 and y + enfilade.PLATINE[1] / 2 <= fond.y[1]
+
+
+def test_les_vis_et_les_pieds_sont_controles():
+    for ch in enfilade.chiffrages():
+        titres = {a.titre: a.niveau for a in enfilade.controles(ch)}
+        assert [n for t, n in titres.items() if t.startswith("Pieds")] == ["ok"]
+        assert titres["Les vis tiennent dans leur bois sans ressortir"] == titres["Les vis de liaison restent accessibles"] == "ok"
+    e = fiche_avec("VIS_LIAISON = dict(z=(35, 56)", "VIS_LIAISON = dict(z=(26, 56)")
+    assert any("derrière la coulisse" in a.titre and a.niveau == "bloquant" for a in e.controles(e.chiffrer(e.RETENUE)))
+
+
 def test_achats():
     for v in enfilade.VARIANTES:
         ch = chiffrage(enfilade.meuble(v))

@@ -250,7 +250,7 @@ async page => {
     await ouvrir(page, DOC + "#achats");
     await vueAffichee(page, "achats", "achats");
     const total = await page.evaluate(() => document.querySelector('section[data-vue="achats"]').textContent.replace(/\s+/g, " "));
-    verifier(total.includes("1030,04 €"), "achats : le total « 1030,04 € » est absent");
+    verifier(total.includes("1258,87 €"), "achats : le total « 1258,87 € » est absent");
     await ouvrir(page, DOC + "#explication");
     await vueAffichee(page, "explication", "explication");
     const e = await page.evaluate(() => {

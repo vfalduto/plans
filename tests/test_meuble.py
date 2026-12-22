@@ -309,3 +309,33 @@ def test_biais_coulissante_et_bac_dans_la_3d():
     modele = json.loads(re.search(r"<script[^>]*>(.*?)</script>", scene, re.S).group(1))["modele"]
     assert modele["planches"][0]["a"] == 45 and "a" not in modele["planches"][1]
     assert modele["mobiles"] == [{"n": "porte", "course": [0, 28]}, {"n": "bac", "course": 30, "apres": 0}]
+
+
+def _sur_pieds(xs, **pied):
+    ps = [Planche("Caisse", "caisse", "", (0, 60), (0, 80), (15, 80), matiere="melamine")]
+    ps += [Planche("Pied", f"pied {x} {y}", "", (x - 1, x + 1), (y - 1, y + 1), (0, 15), matiere="noir") for x in xs for y in (6, 74)]
+    ligne = dict(poste="Pied", ref="", mag="m", prix=1, statut="estimé", url=None, q=dict(compte="pieds"), **pied)
+    return Meuble("Essai", "acheté", ps, quincaillerie=[ligne], charges=[Charge("Caisse", 100, "essai")])
+
+
+def test_charge_par_pied():
+    m = _sur_pieds((5, 55), kg=1000)
+    kg = list(controles.charges_pieds(m).values())
+    total = sum(kg)
+    assert max(kg) - min(kg) < 1e-6 and total == pytest.approx(100)
+    assert [a.niveau for a in controles.pieds(m)] == ["ok"]
+    assert [a.niveau for a in controles.pieds(_sur_pieds((5, 55), kg=total / 4 - 1))] == ["bloquant"]
+    assert [a.niveau for a in controles.pieds(_sur_pieds((5, 55)))] == ["verifier"]        # charge admise inconnue
+    decales = list(controles.charges_pieds(_sur_pieds((20, 55), kg=1000)).values())
+    assert abs(sum(decales) - total) < 1e-6 and decales[0] > decales[-1]                   # le plus près du poids porte plus
+    assert "bascule" in controles.pieds(_sur_pieds((45, 55), kg=1000))[0].titre
+
+
+def test_vis():
+    niveaux = lambda *a, **k: [x.niveau for x in controles.vis([controles.Vis("v", *a, **k)])]  # noqa: E731
+    assert niveaux(3, 1.8, 1.8, rondelle=0.15) == ["ok"]
+    assert niveaux(4, 1.8, 1.8) == ["bloquant"] and niveaux(2, 1.8, 1.8) == ["verifier"]
+    assert controles.vis([]) == []
+    zone = [("coulisse", (5, 55), (20, 25))]
+    assert [a.niveau for a in controles.vis_cachees([("vis", 10, 23)], zone)] == ["bloquant"]
+    assert [a.niveau for a in controles.vis_cachees([("vis", 10, 35)], zone)] == ["ok"]

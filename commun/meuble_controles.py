@@ -7,7 +7,7 @@ n'arrête la construction de la page. Ils aident à éviter les erreurs, sans re
 import math
 from dataclasses import dataclass
 
-from commun.meuble import PHYSIQUE, Coulissante, Porte, Tiroir, chiffrage, cote, cote_juste
+from commun.meuble import PHYSIQUE, Coulissante, Porte, Tiroir, chiffrage, cote, cote_juste, poids
 
 NIVEAUX = {"bloquant": "Bloquant", "verifier": "À vérifier sur place", "conseil": "Conseil", "ok": "Contrôlé, rien à signaler"}
 JEU = 0.1                    # cm : deux pièces qui se frôlent ne se cognent pas
@@ -386,5 +386,109 @@ def cotes_supposees(m):
 def controler(m, obstacles=(), ch=None):
     """Toutes les alertes, les plus graves d'abord."""
     ch = ch or chiffrage(m)
-    alertes = (panneaux(m, ch) + volumes(m, obstacles) + ouvertures(m, obstacles) + fleches(m) + cotes_supposees(m))
+    alertes = (panneaux(m, ch) + volumes(m, obstacles) + ouvertures(m, obstacles) + fleches(m) + cotes_supposees(m) + pieds(m))
     return sorted(alertes, key=lambda a: list(NIVEAUX).index(a.niveau))
+
+
+# ------------------------------------------------------------------ pieds et vis
+CHARGE_TIROIR = 25           # kg : un tiroir plein, linge ou couverts
+
+
+def charges_pieds(m):
+    """{nom du pied : kg}, meuble chargé et fermé. Les pieds qui portent le même `ou` tiennent leur caisson à eux seuls : un
+    caisson ne s'appuie pas sur ses voisins, c'est le cas le plus dur. Le poids se partage selon la place de chaque pied."""
+    files = {}
+    for p in m.planches:
+        if p.piece == "Pied":
+            files.setdefault(p.ou, []).append(p)
+    if not files:
+        return {}
+    zones = {ou: hors_tout_y([p for p in m.planches if p.ou == ou and p.piece != "Pied"] or m.planches) for ou in files}
+    poses = [(poids(m, lambda q, p=p: q is p), p.centre, p.y) for p in m.planches if p.piece != "Pied" and not p.butee]
+    poses += [(c.kg, p.centre, p.y) for c in m.charges for p in m.planches if p.piece == c.piece]
+    for t in m.mobiles:
+        siennes = [p for p in m.planches if p.mobile == t.nom] if isinstance(t, Tiroir) else []
+        if siennes:
+            x, y = ([min(p.bornes[i][0] for p in siennes), max(p.bornes[i][1] for p in siennes)] for i in (0, 1))
+            poses.append((CHARGE_TIROIR, (sum(x) / 2, sum(y) / 2), y))
+    sortie = {}
+    for ou, lot in files.items():
+        siens = []                                               # ce qui tombe sur ce caisson : (kg, x, y)
+        for kg, c, (y0, y1) in poses:
+            commun = min(y1, zones[ou][1]) - max(y0, zones[ou][0])
+            if commun > 1e-6:
+                siens.append((kg * commun / (y1 - y0), c[0], (min(y1, zones[ou][1]) + max(y0, zones[ou][0])) / 2))
+        total = sum(k for k, *_ in siens)
+        gx, gy = (sum(k * c[i] for k, *c in siens) / total for i in (0, 1))
+        sortie.update(zip((p.nom for p in lot), _partage(total, gx, gy, [p.centre for p in lot])))
+    return sortie
+
+
+def hors_tout_y(planches):
+    return min(p.y[0] for p in planches), max(p.y[1] for p in planches)
+
+
+def _partage(total, gx, gy, points):
+    """Le poids `total`, posé en (gx, gy), partagé entre des appuis également raides sous un meuble rigide."""
+    n = len(points)
+    mx, my = sum(p[0] for p in points) / n, sum(p[1] for p in points) / n
+    xs, ys = [p[0] - mx for p in points], [p[1] - my for p in points]
+    ixx, iyy, ixy = sum(x * x for x in xs), sum(y * y for y in ys), sum(x * y for x, y in zip(xs, ys))
+    det, ex, ey = ixx * iyy - ixy ** 2, gx - mx, gy - my
+    if det < 1e-6:                                               # pieds alignés : à parts égales
+        return [total / n] * n
+    a, b = (ex * iyy - ey * ixy) / det, (ey * ixx - ex * ixy) / det
+    return [total * (1 / n + a * x + b * y) for x, y in zip(xs, ys)]
+
+
+def pieds(m):
+    """Le pied le plus chargé contre la charge admise : la clé `kg` de la ligne de quincaillerie comptée en « pieds »."""
+    charges = charges_pieds(m)
+    if not charges:
+        return []
+    nom, kg = max(charges.items(), key=lambda t: t[1])
+    ligne = next((q for q in m.quincaillerie if q["q"].get("compte") == "pieds"), {})
+    source = ((ligne["poste"], ligne["url"]),) if ligne.get("url") else ()
+    detail = (f"{len(charges)} pieds, {sum(charges.values()):.0f} kg en tout : le meuble, ses charges supposées et {CHARGE_TIROIR} kg par "
+              "tiroir, tout fermé et rien sur le dessus ; chaque caisson sur ses seuls pieds.")
+    if "kg" not in ligne:
+        return [Alerte("verifier", f"Pieds : {kg:.0f} kg sur le plus chargé, charge admise inconnue", detail, source)]
+    if min(charges.values()) < 0:
+        return [Alerte("bloquant", "Pieds mal placés : le meuble bascule", detail, source)]
+    niveau = "bloquant" if kg > ligne["kg"] else "verifier" if kg > ligne["kg"] / 1.5 else "ok"
+    return [Alerte(niveau, f"Pieds : {kg:.0f} kg sur le plus chargé, {ligne['kg']} admis",
+                   detail + {"bloquant": " Mettre plus de pieds, ou de plus solides.", "verifier": " Peu de marge.", "ok": ""}[niveau], source)]
+
+
+@dataclass(frozen=True)
+class Vis:
+    """Une vis, en cm : elle traverse `traverse` (et une rondelle), puis entre dans une pièce qui offre `dans` de bois."""
+    nom: str
+    longueur: float
+    traverse: float
+    dans: float
+    rondelle: float = 0
+
+
+def vis(liste):
+    """Une vis qui ressort est bloquante ; une vis qui tient dans moins de 8 mm de bois est à vérifier."""
+    sortie = []
+    for v in liste:
+        prise = v.longueur - v.rondelle - v.traverse
+        mm = lambda x: cote(x * 10)  # noqa: E731
+        if prise > v.dans - 0.1:
+            sortie.append(Alerte("bloquant", f"Vis trop longue : {v.nom}", f"Elle entre de {mm(prise)} mm dans {mm(v.dans)} mm de bois : elle ressort."))
+        elif prise < 0.8:
+            sortie.append(Alerte("verifier", f"Vis trop courte : {v.nom}", f"Elle n'entre que de {mm(max(prise, 0))} mm dans le bois."))
+    if liste and not sortie:
+        sortie.append(Alerte("ok", "Les vis tiennent dans leur bois sans ressortir", "; ".join(
+            f"{v.nom} : {cote((v.longueur - v.rondelle - v.traverse) * 10)} mm de prise" for v in liste).replace(";", " ;") + "."))
+    return sortie
+
+
+def vis_cachees(points, zones, tete=0.6):
+    """Des têtes de vis (nom, x, z) contre ce qui se pose sur la même face (nom, (x0, x1), (z0, z1)) : coulisse, étagère…"""
+    sortie = [Alerte("bloquant", f"{nom} derrière {zone}", "On ne peut ni la visser ni la resserrer : la déplacer.")
+              for nom, x, z in points for zone, (x0, x1), (z0, z1) in zones if x0 - tete < x < x1 + tete and z0 - tete < z < z1 + tete]
+    return sortie or ([Alerte("ok", "Les vis de liaison restent accessibles", f"{len(points)} têtes, {len(zones)} pièces regardées.")]
+                      if points else [])

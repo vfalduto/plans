@@ -20,7 +20,8 @@ from commun.blocs_construction import DessinMeuble, Etape, etapes, rendus_meuble
 from commun.dessin import f, rect, text
 from commun.meuble import (Charge, Cotes, Meuble, Planche, Porte, Tiroir, bas, chiffrage, cote, debit, hors_tout, poids,
                            prix, volumes)
-from commun.meuble_controles import NIVEAUX, Alerte, Obstacle, angle_libre, arret, controler
+from commun.meuble_controles import (NIVEAUX, Alerte, Obstacle, Vis, angle_libre, arret, charges_pieds, controler, vis,
+                                      vis_cachees)
 from commun.meuble_dessins import (CSS as CSS_DESSINS, FLECHE, boite, cote_h, cote_v, cote_v_mince, en_cm, iso_svg,
                                    projeter, svg)
 from commun.meuble_pages import (lettre, lien, plans_de_decoupe, sections_achats, tableau, vue_3d, vue_controles)
@@ -28,8 +29,9 @@ from commun.modele import Camera, Vue
 from commun.rendu_cache import CacheRendu
 from pieces.salon.piece import ENVELOPPE, PASSAGE, Bloc, Cyl
 
-VERSION, DATE = "V1.9", "22/12/2026"
+VERSION, DATE = "V1.10", "22/12/2026"
 RELEVE = "29/10/2026"   # date de la recherche de prix (en ligne, sans visite en magasin)
+RELEVE_2 = "22/12/2026"   # pieds, charnières, embases, poussoirs, coulisses
 NATURE = "fabriqué"
 ETAT = "à construire, composition C retenue"
 RENDUS_SITE = Path(__file__).resolve().parents[1] / "site" / "salon" / "enfilade" / "rendus"
@@ -37,7 +39,11 @@ RENDUS_SITE = Path(__file__).resolve().parents[1] / "site" / "salon" / "enfilade
 # ================================================================== ① le meuble et ses cotes
 # Position validée par le propriétaire : mur ouest, entre le coin nord et le cadre du passage. Trois caissons de 80
 # centrés sur le mur (V4.25 du salon), 60 de profond au lieu de 45 (V4.26).
-LM_PIED = "https://www.leroymerlin.fr/produits/pied-de-meuble-carre-hettich-noir-2-5x2-5-cm-x-15-cm-69165075.html"
+PIED_NOIR = "https://www.panobois.fr/produit/pied-de-meuble-carre-aluminium/"
+KA4532 = "https://www.fobi.fr/coulisses-a-billes-ka-4532-push-to-open-p28592"
+INTERMAT = "https://www.bricozor.com/charnieres-invisibles-push-to-open-110deg-intermat-9973-hettich.963.html"
+EMBASE = "https://www.bricozor.com/embases-montant-central-vis-premontees-hettich.html"
+POUSSOIR = "https://www.bricozor.com/butee-p2o-pour-portes-sans-poignee-modele-aimant-xl-lineaire-hettich.html"
 LM_HDF = "https://www.leroymerlin.fr/produits/panneau-fibres-dures-ep-3-2-mm-decoupe-sur-mesure-70826840.html"
 
 COTES = Cotes()   # COTES(nom, valeur, origine : mesurée, fiche, supposée ou choisie, détail) note la cote et rend sa valeur
@@ -46,21 +52,28 @@ NICHE = COTES("Place sur le mur ouest", PASSAGE["y0"] - PASSAGE["cadre"], "mesur
 CAISSON = COTES("Largeur d'un caisson", 80, "choisie", "trois caissons égaux")
 P = COTES("Profondeur", 60, "choisie", "façades comprises ; l'allée devant garde 60")
 Z1 = COTES("Hauteur", 80, "choisie", "dessus compris")
-ZP = COTES("Pieds", 15, "fiche", "pied carré Hettich", url=LM_PIED)
+ZP = COTES("Pieds", 15, "fiche", "aluminium noir, vérin de 0 à 1,5 en plus", url=PIED_NOIR)
+PIED = COTES("Côté d'un pied", 3.5, "fiche", url=PIED_NOIR)
+PIED_KG = 100                            # charge admise par pied, même fiche
+PLATINE = (9, 5)                         # platine du pied : en profondeur, le long du mur
 EP = COTES("Épaisseur du chêne", 1.8, "fiche", "tablette Weldom, référence 82025610", critique=True)
 FAC = 1.8                                # façades : le même chêne de 18
-TAMPON = COTES("Tampons entre caisson et façades", 0.2, "supposée", "silicone de 2 mm, à choisir en rayon")
+# Pour ouvrir par pression, la façade doit pouvoir s'enfoncer : 4 mm demandés par les coulisses, 1,4 mm par le poussoir des
+# portes. Rien ne se colle dans ce jeu.
+RECUL = COTES("Jeu derrière les façades", 0.4, "fiche", "demandé par les coulisses à pression", critique=True, url=KA4532)
+TAMPON = COTES("Tampons de la butée", 0.2, "supposée", "silicone de 2 mm, à choisir en rayon")
 DOS = COTES("Épaisseur du dos", 0.32, "fiche", "fibres dures, vissées en applique", url=LM_HDF)
 JEU = COTES("Jeu entre deux façades", 0.3, "choisie")
+JEU_PORTES = COTES("Jeu entre deux portes", 0.5, "choisie", "chaque porte de chêne peut gonfler de 2 à 3 mm vers le milieu")
 BORD = JEU / 2                           # au bord d'un caisson : la moitié du jeu
 TRAV = COTES("Traverses hautes", 10, "choisie", "avant et arrière, à la place d'un plafond")
 TRAIT = COTES("Trait de scie", 0.3, "supposée", "à lire sur la lame")
-COULISSE = COTES("Course des coulisses", 50, "supposée", "référence à choisir : relever la longueur avant de couper les boîtes",
-                 critique=True)
-EP_COUL = COTES("Épaisseur d'une coulisse", 1.27, "supposée",
-                "usuelle pour une coulisse à billes : la lire sur la fiche achetée, elle fixe la largeur des boîtes", critique=True)
+COULISSE = COTES("Course des coulisses", 50, "fiche", "Hettich KA 4532, 50,4 de profondeur au moins dans le caisson", critique=True,
+                 url=KA4532)
+EP_COUL = COTES("Épaisseur d'une coulisse", 1.27, "fiche", "elle fixe la largeur des boîtes", critique=True, url=KA4532)
+H_COUL = 4.6                             # hauteur d'une coulisse, même fiche
 H_BOITE = COTES("Hauteur des boîtes de tiroir", 14, "choisie")
-CALE_BOITE = 2.5                         # dessous de la boîte au-dessus du bas de sa façade
+CALE_BOITE = 4                           # dessous de la boîte au-dessus du bas de sa façade
 PROF_ETAGERE = COTES("Profondeur des étagères", 55, "choisie", "refendues dans des tablettes de 60")
 CHARNIERE = dict(axe=COTES("Axe des coupelles de charnière", 2.2, "supposée",
                            "du chant de la porte : à lire sur la notice de la charnière avant de percer", critique=True),
@@ -85,9 +98,11 @@ ETAGERES_CAISSONS = [[33], [], [22, 20]]
 N = len(MODULES)
 L = N * CAISSON
 NORD = round((NICHE - L) / 2, 1)         # jour entre le mur nord et le bout nord du meuble (centré sur le mur)
-RETRAIT = round(TAMPON + FAC, 2)         # du nu du caisson au nu des façades
+RETRAIT = round(RECUL + FAC, 2)         # du nu du caisson au nu des façades
 PC = round(P - RETRAIT - DOS, 2)         # profondeur des côtés
 PIEDS_X = (5, round(P - RETRAIT - 5, 1))   # rangées de pieds : à 5 du mur et à 5 du nu du caisson
+PIED_BOUT = 6                            # du bout d'un caisson au milieu du pied : la platine est toute sous le fond
+VIS_LIAISON = dict(z=(35, 56), x=(12, 46))   # quatre par jonction : entre les coulisses, hors des étagères et des charnières
 
 
 def geometrie(ep_d, n_d=N):
@@ -105,9 +120,9 @@ def geometrie(ep_d, n_d=N):
         yb = g["Y"][k + 1] - BORD
         n = len(types)
         if types[0] == "porte":
-            w = bas((yb - ya - (n - 1) * JEU) / n)
+            w = bas((yb - ya - (n - 1) * JEU_PORTES) / n)
             for i in range(n):
-                y0 = round(ya + i * (w + JEU), 2)
+                y0 = round(ya, 2) if i == 0 else round(yb - w, 2)
                 facs.append(dict(type="porte", k=k, y0=y0, y1=round(y0 + w, 2), z0=g["za"], z1=g["zb"],
                                  charniere="n" if i == 0 else "s"))   # charnières côté extérieur du module
         else:
@@ -116,7 +131,7 @@ def geometrie(ep_d, n_d=N):
                 z0 = round(g["za"] + i * (h + JEU), 2)
                 facs.append(dict(type="tiroir", k=k, y0=round(ya, 2), y1=round(yb, 2), z0=z0, z1=round(z0 + h, 2)))
     g["facades"] = facs
-    g["pieds_y"] = [5] + g["Y"][1:-1] + [round(L - 5, 1)]            # sous les bords et à cheval sur les jonctions
+    g["pieds_y"] = [y for a, b in zip(g["Y"], g["Y"][1:]) for y in (round(a + PIED_BOUT, 1), round(b - PIED_BOUT, 1))]
     g["etageres"] = []
     for k, vides in enumerate(ETAGERES_CAISSONS):
         z = g["zi0"]
@@ -210,10 +225,10 @@ def planches(v, g):
     y = round(BUTEE["couches"] * EP - NORD, 2)
     ps.append(Planche("Tampon", "butée, tampons", "mur nord", (xb - demi, xb + demi), (y, round(y + TAMPON, 2)),
                       (zb - demi, zb + demi), "z", matiere="noir", butee=OUVERTS[0]))
-    for y in g["pieds_y"]:
+    for i, y in enumerate(g["pieds_y"]):               # deux files par caisson : `ou` dit lequel il porte
         for x in PIEDS_X:
-            ps.append(Planche("Pied", f"pied {cote(x)} / {cote(y)}", "", (x - 1.25, x + 1.25), (max(y - 1.25, 0), min(y + 1.25, L)),
-                              (0, ZP), "z", matiere="noir"))
+            ps.append(Planche("Pied", f"pied {cote(x)} / {cote(y)}", f"M{i // 2 + 1}", (x - PIED / 2, x + PIED / 2),
+                              (y - PIED / 2, y + PIED / 2), (0, ZP), "z", matiere="noir"))
     return ps, mobiles
 
 
@@ -226,6 +241,9 @@ MAGASINS = {
     "lm": dict(nom="Leroy Merlin", court="Leroy Merlin", url="https://www.leroymerlin.fr/"),
     "bd": dict(nom="Brico Dépôt", court="Brico Dépôt", url="https://www.bricodepot.fr/"),
     "casto": dict(nom="Castorama", court="Castorama", url="https://www.castorama.fr/"),
+    "panobois": dict(nom="Panobois (en ligne)", court="Panobois", url="https://www.panobois.fr/"),
+    "fobi": dict(nom="Fobi (en ligne)", court="Fobi", url="https://www.fobi.fr/"),
+    "bricozor": dict(nom="Bricozor (en ligne)", court="Bricozor", url="https://www.bricozor.com/"),
 }
 
 LM_PT = "https://www.leroymerlin.fr/produits/plan-de-travail-standard-chene-lamelle-l-300-x-p-65-cm-ep-36-mm-80156840.html"
@@ -235,7 +253,6 @@ LM_PT25 = "https://www.leroymerlin.fr/produits/plan-de-travail-chene-massif-plei
 LM_T20 = "https://www.leroymerlin.fr/produits/tablette-chene-pleine-lame-l-250-cm-x-l-60-cm-x-ep-20-mm-70626031.html"
 CASTO_PT = "https://www.castorama.fr/vb/plan-de-travail-chene-massif"
 CASTO_PT26 = "https://www.castorama.fr/plan-de-travail-en-chene-massif-l-250-x-l-65-x-ep-2-6-cm/3428350070417_CAFR.prd"
-REF_COUL = "https://www.domomat.com/43451-paire-de-coulisses-pour-tiroirs-a-billes-45-x-450-mm-fermeture-amortie-zingue-emuca-4301805.html"
 BD_CHEVILLE = "https://www.bricodepot.fr/p/3663602925965/lot-de-4-chevilles-nylon-univ-avec-vis-8-x-40-mm"
 REF_HUILE = "https://www.bricodepot.fr/p/3239913831006/huile-meubles-et-boiseries-biosourcee-nature-protect-incolore-mat-0-5l"
 
@@ -268,33 +285,35 @@ HUILE = dict(couches=2, rendement=15)   # m² par litre et par couche (ordre de 
 # Quincaillerie et consommables. q : la quantité, tirée des comptes du meuble (commun/meuble.py, quantite) : par × compte,
 # arrondi au sachet supérieur s'il y a un sachet ; ou fixe.
 QUINC = [
-    dict(poste="Charnière invisible Ø 35, 110°, en applique", ref="9154863", mag="weldom", prix=5.35,
-         statut="relevé", url=None, q=dict(compte="portes", par=2), note="2 par porte ; prix supposé à l'unité"),
-    dict(poste="Poussoir magnétique (ouverture par pression)", ref="à choisir", mag="weldom", prix=3.90,
-         statut="estimé", url=None, q=dict(compte="portes"), note="1 par porte, en haut côté ouverture"),
-    dict(poste="Coulisses à billes 500, sortie totale, ouverture par pression (paire)", ref="à choisir", mag="lm",
-         prix=19.90, statut="estimé", url=REF_COUL, q=dict(compte="tiroirs"),
-         note="25 kg ; repère : paire Emuca 450 amortie à 13,33 € (500 à relever)"),
-    dict(poste="Pied de meuble carré noir 2,5 × 2,5 × 15, patin fileté M10", ref="69165075", mag="lm", prix=3.59,
-         statut="relevé", url=LM_PIED, q=dict(compte="pieds"), note="50 kg chacun ; platine 6 × 6"),
+    # ouverture par pression : ces quatre lignes vont ensemble (charnière sans ressort, poussoir qui retient, jeu de RECUL)
+    dict(poste="Charnière Ø 35, 110°, sans ressort (Hettich Intermat 9973, coudure 0)", ref="9973", mag="bricozor", prix=1.30,
+         statut="relevé", url=INTERMAT, q=dict(compte="portes", par=2), note="2 par porte ; portes de 15 à 25 mm"),
+    dict(poste="Embase pour ces charnières, distance 0, vis Ø 5 montées", ref="9071665", mag="bricozor", prix=1.20,
+         statut="relevé", url=EMBASE, q=dict(compte="portes", par=2), note="1 par charnière"),
+    dict(poste="Poussoir à aimant à visser, course courte (Hettich Push to open)", ref="9375968", mag="bricozor", prix=5.90,
+         statut="relevé", url=POUSSOIR, q=dict(compte="portes"), note="1 par porte, en haut côté ouverture ; il ouvre et retient la porte"),
+    dict(poste="Coulisses à billes 500, sortie totale, ouverture par pression (Hettich KA 4532, la paire)", ref="9114285",
+         mag="fobi", prix=59.27, statut="relevé", url=KA4532, q=dict(compte="tiroirs"), note="35 kg ; 5 en stock ce jour-là"),
+    dict(poste="Pied carré aluminium noir mat 3,5 × 3,5 × 15, vérin de 0 à 15 mm", ref="ALU-NOIR-150", mag="panobois", prix=13.37,
+         statut="relevé", url=PIED_NOIR, kg=PIED_KG, q=dict(compte="pieds"), note=f"{PIED_KG} kg ; platine 9 × 5"),
     dict(poste="Tampons silicone 2 mm (sachet de 20)", ref="à choisir", mag="weldom", prix=2.90, statut="estimé",
-         url=None, q=dict(compte="facades", par=4, sachet=20), note="4 par façade, 4 sur la butée (dans le reste du sachet)"),
+         url=None, q=dict(fixe=1), note="4 sur la butée de la porte nord, aucun derrière les façades"),
     dict(poste="Taquets d'étagère Ø 5 (sachet de 16)", ref="à choisir", mag="weldom", prix=2.90, statut="estimé",
          url=None, q=dict(compte="etageres", par=4, sachet=16), note="4 par étagère"),
     dict(poste="Vis de liaison de meuble Ø 5 pour 2 × 18 (sachet de 4)", ref="à choisir", mag="weldom", prix=3.50,
          statut="estimé", url=None, q=dict(compte="jonctions"), note="4 par jonction de caissons"),
-    dict(poste="Équerres de fixation à trou oblong (sachet de 4)", ref="à choisir", mag="weldom", prix=3.90,
-         statut="estimé", url=None, q=dict(compte="caissons"), note="dessus : 4 par caisson, le bois massif travaille"),
+    dict(poste="Rondelles larges Ø 4 (sachet)", ref="à choisir", mag="weldom", prix=2.50, statut="estimé", url=None,
+         q=dict(fixe=1), note="sous les vis du dessus : 4 par caisson"),
     dict(poste="Équerre acier 40 × 40 (anti-basculement)", ref="à choisir", mag="weldom", prix=1.20, statut="estimé",
          url=None, q=dict(compte="caissons"), note="1 par caisson, sous la traverse arrière"),
     dict(poste="Chevilles et vis pour la cloison (selon sa nature)", ref="à choisir", mag="weldom", prix=5.90,
          statut="estimé", url=None, q=dict(fixe=1), note="Molly si plaque de plâtre"),
     dict(poste="Lot de 4 chevilles universelles 8 × 40 avec vis", ref="3663602925965", mag="bd", prix=2.09,
-         statut="relevé", url=BD_CHEVILLE, q=dict(fixe=1), note="une seule sert, pour la butée ; relevé le 22/12/2026"),
+         statut="relevé", url=BD_CHEVILLE, q=dict(fixe=1), note="une seule sert, pour la butée ; vis de 60 si celle du lot est plus courte ; relevé le 22/12/2026"),
     dict(poste="Vis bois 4 × 50 (boîte de 100)", ref="à choisir", mag="weldom", prix=7.90, statut="estimé",
          url=None, q=dict(fixe=1), note="caissons et boîtes de tiroir, avec avant-trous"),
     dict(poste="Vis 3,5 × 16 (boîte de 200)", ref="à choisir", mag="weldom", prix=5.90, statut="estimé", url=None,
-         q=dict(fixe=1), note="dos, fonds, pieds, coulisses, charnières"),
+         q=dict(fixe=2), note="dos, fonds, pieds, coulisses, charnières : un peu plus de 200"),
     dict(poste="Vis 3,5 × 30 (boîte de 100)", ref="à choisir", mag="weldom", prix=4.90, statut="estimé", url=None,
          q=dict(fixe=1), note="façades de tiroir, dessus"),
     dict(poste="Tourillons Ø 8 × 35 et colle à bois", ref="à choisir", mag="weldom", prix=8.80, statut="estimé",
@@ -309,6 +328,10 @@ OUTILLAGE = [   # à acheter seulement si l'atelier ne les a pas (hors total du 
     ("Mèche Forstner Ø 35 avec butée", 12.90),
     ("Gabarit de perçage pour taquets Ø 5 (ou tasseau percé maison)", 14.90),
     ("Foret à bois Ø 5 avec bague de butée", 4.90),
+    ("Forets à bois Ø 2,5, 4 et 10", 8.90),
+    ("Mèche à béton Ø 8 (butée et mur)", 4.90),
+    ("Centreurs de tourillons Ø 8", 5.90),
+    ("Deux serre-joints de 100", 29.90),
 ]
 CHANT = dict(poste="Chant thermocollant décor chêne, rouleau de 5 m", mag="lm", rouleau=5, prix=6.90, statut="estimé",
              groupes=("facade", "dessus"))
@@ -389,6 +412,23 @@ def obstacles():
     return sortie
 
 
+VIS_DESSUS = Vis("dessus, à travers la traverse", 3, EP, EP, rondelle=0.15)
+
+
+def controles(ch):
+    """Les contrôles communs, puis ceux des vis de ce meuble ; les plus graves d'abord."""
+    m, g = ch["m"], ch["g"]
+    liste = [Vis(VIS_DESSUS.nom, VIS_DESSUS.longueur, EP, g["ep_d"], VIS_DESSUS.rondelle), Vis("façades de tiroir", 3, EP, FAC),
+             Vis("platines des pieds", 1.6, 0.2, EP), Vis("coulisses", 1.6, 0.1, EP), Vis("embases de charnière", 1.2, 0, EP),
+             Vis("charnières", 1.6, 0.1, FAC), Vis("dos", 1.6, DOS, PC)]
+    tetes = [(f"vis de liaison à {cote(z)} du sol", x, z) for z in VIS_LIAISON["z"] for x in VIS_LIAISON["x"]]
+    zones = [(f"la coulisse de {t.nom}", (DOS + PC - COULISSE, DOS + PC), (z - H_COUL / 2, z + H_COUL / 2))
+             for t in m.mobiles if isinstance(t, Tiroir)
+             for z in [next(sum(p.z) / 2 for p in m.planches if p.mobile == t.nom and p.piece == "Côté de tiroir")]]
+    zones += [(p.nom, p.x, p.z) for p in m.planches if p.piece == "Étagère"]
+    return sorted(controler(m, obstacles(), ch) + vis(liste) + vis_cachees(tetes, zones), key=lambda a: list(NIVEAUX).index(a.niveau))
+
+
 def angle_nord(m):
     """L'angle où la porte nord touche le mur."""
     return angle_libre(m, OUVERTS[0], obstacles())
@@ -415,31 +455,33 @@ for _i, ((_y0, _y1), (_facades, _contenu)) in enumerate(zip(ENFILADE["modules"],
             _a, _b = _e["z1"] - (_k + 1) * _h, _e["z1"] - _k * _h
             BLOCS.append(Bloc("facade", f"enfilade_m{_i + 1}_tiroir{_k + 1}", _xf, _e["p"], _y0 + 0.2, _y1 - 0.2,
                               _a + 0.2, _b - 0.2, contenu=_contenu if _k == 0 else ""))
-for _y in (_e["y0"] + 6, _e["y1"] - 6):
-    for _x in (6, _e["p"] - 8):
-        BLOCS.append(Cyl("pied", f"enfilade_pied_{_x}_{_y}", _x, _y, 1.6, 0, _e["pieds"]))
+for _y in (round(_e["y0"] + y, 1) for y in geometrie(EP)["pieds_y"]):
+    for _x in PIEDS_X:
+        BLOCS.append(Cyl("pied", f"enfilade_pied_{_x}_{_y}", _x, _y, PIED / 2, 0, _e["pieds"]))
 VOLUME_ENFILADE = (_xf - 2 * _e["ep"]) * (_e["y1"] - _e["y0"] - (len(MODULES) + 1) * _e["ep"]) \
     * (_e["z1"] - _e["pieds"] - 2 * _e["ep"]) / 1000   # litres utiles
 
 # ================================================================== ⑤ le montage
-OUTILS = ["perceuse-visseuse, forets bois Ø 3, 5 et 8, mèche Forstner Ø 35",
+OUTILS = ["perceuse-visseuse, forets bois Ø 2,5, 3, 4, 5, 8 et 10, mèche Forstner Ø 35, mèche à béton Ø 8",
           "scie circulaire sur rail (ou découpe en magasin), scie sauteuse",
-          "4 serre-joints, équerre, mètre, niveau, compas", "ponceuse orbitale et abrasifs, chiffons pour l'huile",
+          "4 serre-joints, dont deux de 90 au moins, centreurs de tourillons Ø 8, équerre, mètre, niveau, compas", "ponceuse orbitale et abrasifs, chiffons pour l'huile",
           "gabarit de perçage des taquets (ou tasseau percé)"]
 
 
 def etapes_montage(v: dict, g: dict) -> list[str]:
     w = mots(v)
     finir = [f"{'Chêne' if w['tout_chene'] else 'Chêne et contreplaqué' if v['caisson'] == 'CP18' else 'Chêne (façades, joues, dessus)'} : "
-             "poncer 120 puis 180, huiler deux couches toutes faces (égrener au 240 entre les couches), laisser "
-             "sécher selon la notice avant de manipuler."] if w["chene"] else [
+             "poncer 120 puis 180. Ne pas huiler encore : la colle ne prend pas sur l'huile."] if w["chene"] else [
              "Chants : coller au fer le chant décor chêne sur les bords coupés des façades, des joues et des dessus, araser. "
              "Rien à huiler."]
-    dessus = ("Poser le dessus d'une pièce, à deux : équerres à trou oblong sous les traverses (trou oblong en travers du "
-              "fil), vis 3,5 × 30 dans le dessus, sans colle.") if w["seul"] else (
-              "Poser les trois dessus, un par caisson, bord à bord : deux tourillons Ø 8 non collés par joint pour "
-              "l'affleurement, équerres à trou oblong sous les traverses (trou oblong en travers du fil), vis 3,5 × 30 dans "
-              "le dessus, sans colle.")
+    huiler = [f"Huiler {'tout le chêne' if v['caisson'] != 'CP18' else 'le chêne et le contreplaqué'}, deux couches, toutes les faces (égrener au 240 "
+              "entre les couches). Laisser nues, sous du ruban, les places encore à coller : les faces des deux carrés de la butée "
+              "qui se touchent. Laisser sécher selon la notice."] if w["chene"] else []
+    par_dessous = ("Visser par-dessous, à travers les traverses, vis 3,5 × 30 avec une rondelle large, sans colle : elles entrent "
+                   f"de {cote((VIS_DESSUS.longueur - VIS_DESSUS.rondelle - VIS_DESSUS.traverse) * 10)} mm dans le dessus. Avant-trous Ø 2,5 sur 8 mm, foret marqué au ruban.")
+    dessus = (f"Poser le dessus d'une pièce, à deux, à fleur des façades. {par_dessous}") if w["seul"] else (
+              "Poser les trois dessus, un par caisson, bord à bord, à fleur des façades : deux tourillons Ø 8 non collés par "
+              f"joint pour l'affleurement. {par_dessous}")
     xb, zb = axe_butee(g["facades"][0])
     m = meuble(v)
     return [
@@ -449,23 +491,33 @@ def etapes_montage(v: dict, g: dict) -> list[str]:
         *finir,
         "Percer à plat, avant d'assembler : rangées de trous Ø 5 pour les taquets (gabarit, foret à butée, 12 mm de "
         "profondeur) dans les côtés de M1 et M3, coupelles Ø 35 dans les portes (axe à 2,2 du chant, à 10 du haut et "
-        "du bas, 12 mm de profondeur), embases de charnières et coulisses sur les côtés.",
+        "du bas, 12 mm de profondeur). Dans les traverses, pour les vis du dessus : deux trous Ø 4 à l'avant, et à l'arrière deux "
+        "trous allongés de 5 × 12 dans le sens de la profondeur (deux trous Ø 5 côte à côte, réunis au foret) : le devant reste à "
+        "fleur, le bois bouge vers le mur.",
+        f"Essai sur deux chutes : une charnière, son embase, un poussoir. La porte fermée doit rester à {cote(RECUL * 10)} mm du chant, "
+        "s'enfoncer et s'ouvrir. Noter la place de l'embase, puis percer les huit. Chercher de même la place des coulisses.",
         "Monter chaque caisson : fond et traverses entre les côtés, collés et vissés 4 × 50 avec avant-trous Ø 3 "
         "(trois par about de fond, deux par traverse). Joue nord de M1 et joue sud de M3 par tourillons Ø 8 collés. "
         "Contrôler l'équerrage (diagonales égales).",
+        "Boîtes de tiroir : quatre côtés vissés 4 × 50, avec avant-trous.",
+        *huiler,
         "Visser le dos (fibres dures) en applique, vis 3,5 × 16 tous les 15 cm, caisson d'équerre : le caisson devient "
         "rigide.",
-        "Tiroirs : boîtes vissées 4 × 50, fond vissé dessous ; coulisses sur les côtés de M2 et sur les boîtes ; "
-        "essayer à vide.",
+        "Tiroirs : fond vissé dessous ; coulisses sur les côtés de M2 et sur les boîtes ; essayer à vide.",
         "Sur place : poser les trois caissons sur le dos (sur une couverture), les aligner, serre-joints, percer Ø 5 à "
-        "travers les deux côtés et poser quatre vis de liaison par jonction.",
-        f"Visser les {len(g['pieds_y']) * len(PIEDS_X)} pieds (platines vissées 3,5 × 16, à cheval sur les jonctions), "
-        "redresser, pousser contre le mur, régler les patins au niveau sur toute la longueur ; centrer le meuble "
-        f"sur le mur ({cote(NORD)} de chaque côté).",
-        "Fixer au mur : une équerre sous chaque traverse arrière, chevilles adaptées à la cloison.",
+        f"travers les deux côtés et poser quatre vis de liaison par jonction, à {cote(VIS_LIAISON['z'][0])} et {cote(VIS_LIAISON['z'][1])} du sol "
+        f"une fois debout ({cote(VIS_LIAISON['z'][0] - ZP)} et {cote(VIS_LIAISON['z'][1] - ZP)} du bas du caisson), à {cote(VIS_LIAISON['x'][0])} et "
+        f"{cote(VIS_LIAISON['x'][1])} du mur : entre les coulisses, hors des étagères.",
+        f"Visser les {_pieds(g)} pieds, quatre par caisson, vis 3,5 × 16 : milieu à {cote(PIED_BOUT)} de chaque bout du caisson, "
+        f"platine toute sous le fond, jamais sur une jonction. Redresser à deux en portant ({round(poids(m, lambda p: p.piece in COQUE))} kg environ, "
+        "sans les portes ni le dessus) : ne pas faire tourner le meuble sur ses pieds. Pousser contre le mur, régler les vérins au "
+        f"niveau ; centrer le meuble sur le mur ({cote(NORD)} de chaque côté).",
+        "Fixer au mur : une équerre sous chaque traverse arrière, chevilles adaptées à la cloison. Ne rien mettre dans les tiroirs "
+        "avant : sortis et pleins, ils feraient basculer le meuble.",
         dessus,
-        "Portes : clipser sur les embases, régler les jeux de 3 mm ; poser poussoirs et tampons. Façades de tiroir : "
-        "caler les jeux, visser par l'intérieur 3,5 × 30. Taquets et étagères en dernier.",
+        f"Portes : clipser sur les embases, régler {cote(JEU_PORTES * 10)} mm entre les deux portes et {cote(RECUL * 10)} mm derrière ; visser les poussoirs "
+        f"sous la traverse avant, côté ouverture. Façades de tiroir : jeux de {cote(JEU * 10)} mm, {cote(RECUL * 10)} mm derrière, visser par "
+        "l'intérieur 3,5 × 30. Aucun tampon derrière les façades : il empêcherait d'appuyer. Taquets et étagères en dernier.",
         f"Butée de la porte nord, porte réglée : coller deux carrés de {cote(BUTEE['cote'])} l'un sur l'autre "
         f"({cote(BUTEE['couches'] * EP)} d'épaisseur), percer au centre Ø 5, puis Ø 10 sur 2 de profondeur pour noyer la "
         f"tête de vis. Sur le mur nord, marquer le milieu à {xb} du mur ouest et {zb} du sol : c'est devant le meuble, "
@@ -558,9 +610,6 @@ def profil_svg(m, g, label):
         facs = [fc for fc in g["facades"] if fc["k"] == mod]
         plan = g["Y"][mod] + g["W"][mod] / (4 if kind == "porte" else 2)   # au milieu de la porte nord, ou des tiroirs
         s += projeter(m, [p for p in m.planches if p.ou in (f"M{mod + 1}", "")], "profil", X, V, coupe=plan)
-        for fc in facs[:1] if kind == "porte" else facs:
-            for z in ((fc["z0"] + 3, fc["z1"] - 3) if kind == "porte" else ((fc["z0"] + fc["z1"]) / 2,)):
-                s.append(rect(X(fr), V(z + 0.6), X(fr + TAMPON), V(z - 0.6), "dark"))
         if kind == "porte":
             fc = facs[0]
             for z in (fc["z0"] + CHARNIERE["bout"], fc["z1"] - CHARNIERE["bout"]):
@@ -624,7 +673,8 @@ def dessus_svg(m, g, label):
         o += [text(U((y0 + y1) / 2), V(fr / 2) + 4, f"M{kk + 1}", "tb")]
     for y in g["pieds_y"]:
         for x in PIEDS_X:
-            o.append(boite(U(max(y - 1.25, 0)), V(x - 1.25), U(min(y + 1.25, L)), V(x + 1.25), "acierh"))
+            o += [boite(U(y - PLATINE[1] / 2), V(x - PLATINE[0] / 2), U(y + PLATINE[1] / 2), V(x + PLATINE[0] / 2), "acierh"),
+                  boite(U(y - PIED / 2), V(x - PIED / 2), U(y + PIED / 2), V(x + PIED / 2), "acierh")]
     o.append(boite(U(0), V(0), U(L), V(P), "upper"))
     for fc in g["facades"]:
         if fc["type"] == "tiroir":
@@ -676,10 +726,10 @@ def eclate_svg(m, g, label):
         o += projeter(m, coque, "face", lambda y, X=X, kk=kk: X(y - g["Y"][kk]), V)
         o += [text(X(w / 2), V(ZP + g["HC"] / 2) + 4, f"caisson M{kk + 1}", "t"),
               text(X(w / 2), V(ZP + g["HC"] / 2) + 18, f'{cote(w)} × {cote(PC + DOS)} × {cote(g["HC"])}', "tx muted")]
-        for y in (3, w - 3):
-            o.append(boite(X(y + 1.25), V(ZP - 8), X(y - 1.25), V(-8), "mont"))
+        for y in (PIED_BOUT, w - PIED_BOUT):
+            o.append(boite(X(y + PIED / 2), V(ZP - 8), X(y - PIED / 2), V(-8), "mont"))
         if kk < N - 1:                                    # vis de liaison avec le caisson voisin (au sud)
-            for z in (ZP + 8, ZP + g["HC"] - 8):
+            for z in VIS_LIAISON["z"]:
                 o.append(f'<line class="fl2" x1="{f(X(w) - 4)}" y1="{f(V(z))}" x2="{f(X(w) - gap * k + 6)}" y2="{f(V(z))}"/>')
     for kk in range(N - 1):
         o += [text(xs[kk] - gap * k / 2, V(ZP + g["HC"] / 2) - 6, "4 vis", "tx"),
@@ -687,14 +737,14 @@ def eclate_svg(m, g, label):
     tot = u - gap * k
     if g["n_d"] == 1:
         o += [boite(0, V(Z1 + lev), tot, V(Z1 + lev - g["ep_d"]), "shelfc"),
-              text(tot / 2, V(Z1 + lev) - 6, f'dessus d\'une pièce {cote(L)} × {f(P)} × {cote(g["ep_d"])}, posé sur équerres à trou oblong', "ts")]
+              text(tot / 2, V(Z1 + lev) - 6, f'dessus d\'une pièce {cote(L)} × {f(P)} × {cote(g["ep_d"])}, vissé par-dessous à travers les traverses', "ts")]
     else:
         for kk in range(N):
             o.append(boite(xs[kk], V(Z1 + lev), xs[kk] + g["W"][kk] * k, V(Z1 + lev - g["ep_d"]), "shelfc"))
-        o.append(text(tot / 2, V(Z1 + lev) - 6, f'un dessus par caisson, {cote(g["W"][0])} × {f(P)} × {cote(g["ep_d"])}, posé sur équerres à trou oblong', "ts"))
+        o.append(text(tot / 2, V(Z1 + lev) - 6, f'un dessus par caisson, {cote(g["W"][0])} × {f(P)} × {cote(g["ep_d"])}, vissé par-dessous à travers les traverses', "ts"))
     o += [
           f'<line class="fl2" x1="{f(tot / 2)}" y1="{f(V(Z1 + lev - g["ep_d"]) + 3)}" x2="{f(tot / 2)}" y2="{f(V(ZP + g["HC"]) - 4)}"/>',
-          text(tot / 2, V(-8) + 16, f'{len(g["pieds_y"]) * len(PIEDS_X)} pieds réglables : sous les bouts et à cheval sur chaque jonction', "ts")]
+          text(tot / 2, V(-8) + 16, f'{_pieds(g)} pieds réglables, quatre sous chaque caisson ; vis de liaison à {cote(VIS_LIAISON["z"][0])} et {cote(VIS_LIAISON["z"][1])} du sol', "ts")]
     return svg(f"-10 {f(V(Z1 + lev) - 24)} {f(tot + 20)} {f((Z1 + lev + 8) * k + 50)}", "".join(o),
                label)
 
@@ -718,8 +768,9 @@ def comparaison_svg(g, titre, autres=None):
         if plinthe:                                   # socle plein, en retrait de 2 sous le devant
             o.append(rect((y0 + 1) * k, V(zp) + dy, (y0 + l - 1) * k, V(0) + dy, "mont"))
         else:
-            for y in (y0 + 4, y0 + l - 4):
-                o.append(rect((y - 1.25) * k, V(zp) + dy, (y + 1.25) * k, V(0) + dy, "mont"))
+            files, r = ([NORD + y for y in g["pieds_y"]], PIED / 2) if i == 0 else ((y0 + 4, y0 + l - 4), 1.25)
+            for y in files:
+                o.append(rect((y - r) * k, V(zp) + dy, (y + r) * k, V(0) + dy, "mont"))
         for y in jonctions:
             o.append(f'<line class="ouv" x1="{f(y * k)}" y1="{f(V(h) + dy)}" x2="{f(y * k)}" y2="{f(V(zp) + dy)}"/>')
     return svg(f"-10 {f(V(95))} {f(lt * k + 20)} {f(V(0) - V(95) + (len(rangs) - 1) * 120 * k + 40)}", "".join(o), titre)
@@ -740,7 +791,7 @@ def alts(ch: dict) -> dict[str, str]:
             f"jonctions des caissons{' et les joints du dessus' if g['n_d'] > 1 else ''}. "
             f"{lettre(len(portes)).capitalize()} portes de {cote(l1)}"
             f"{'' if abs(l1 - l3) < 0.05 else f' (M1) et {cote(l3)} (M3)'}, {cote(NORD)} libres entre le meuble et "
-            f"le mur nord ; jeux de {cote(JEU * 10)} mm entre façades."),
+            f"le mur nord ; jeux de {cote(JEU * 10)} mm entre façades, {cote(JEU_PORTES * 10)} entre deux portes."),
         "iso": (
             "L'enfilade fermée en vue isométrique, depuis la pièce, côté sud et en hauteur (le mur ouest au fond, le "
             "sud à gauche, le nord à droite ; étagères et mur non dessinés) : "
@@ -754,7 +805,7 @@ def alts(ch: dict) -> dict[str, str]:
             "La porte nord de M3 et la porte sud de M1 restent fermées : ouvertes, elles heurteraient le tiroir "
             "sorti."),
         "profil": (
-            f"Profil : dos de {cote(DOS)} vissé en applique, côtés de {cote(PC)}, tampons de {cote(TAMPON * 10)} mm, "
+            f"Profil : dos de {cote(DOS)} vissé en applique, côtés de {cote(PC)}, {cote(RECUL * 10)} mm de jeu pour appuyer, "
             f"façades de {cote(FAC)} : {cote(P)} en tout. En M1, les vinyles tiennent debout sur le fond "
             f"({cote(et[0][0])} libres) ; l'équerre sous la traverse arrière retient le meuble au mur. En M2, trois "
             f"boîtes de {cote(H_BOITE)} sur coulisses de {cote(COULISSE * 10)} à sortie totale. M3 est comme M1 avec "
@@ -922,7 +973,9 @@ def _poste(ch, choisit, nom):
 def _achats(ch, sections):
     chene = mots(ch["v"])["chene"]
     chapo = (f'<p class="chapo">{magasin("weldom")} d\'abord, puis {magasin("lm")} pour ce que Weldom n\'a pas (fibres '
-             f"dures découpées, pieds, coulisses{'' if chene else ', panneaux décor chêne'}), {magasin("bd")} pour la cheville de la butée. Prix TTC recherchés en ligne le {RELEVE}, sans visite en magasin : "
+             f"dures découpées{'' if chene else ', panneaux décor chêne'}), {magasin("bd")} pour la cheville de la butée. Pieds, charnières, poussoirs et "
+             f"coulisses à pression : {magasin("panobois")}, {magasin("bricozor")} et {magasin("fobi")}, faute d'équivalent trouvé en magasin de bricolage ; "
+             f"prix lus le {RELEVE_2}, livraisons non comprises. Autres prix TTC recherchés en ligne le {RELEVE}, sans visite en magasin : "
              "relevé = prix lu en ligne ou déjà connu, estimé = ordre de grandeur à relever en rayon.</p>")
     detail = stock = ""
     if chene:
@@ -939,7 +992,7 @@ def _achats(ch, sections):
                  + "".join(f"<li>{escape(n)} : {euros(p)} (estimé)</li>" for n, p in OUTILLAGE) + "</ul>")
     note = note_source(
         "Weldom ne vend ni plaques entières ni 12 mm : tout le débit Weldom se fait dans des tablettes. Les prix "
-        "Weldom des tablettes et des charnières sont ceux déjà relevés, à reconfirmer au magasin" + stock + ". Fiches "
+        "Weldom des tablettes sont ceux déjà relevés, à reconfirmer au magasin" + stock + ". Fiches "
         'Weldom : chercher la référence sur <a href="https://www.weldom.fr/">weldom.fr</a>.')
     if ch["refusees"]:
         chapo += "<p><b>Total incomplet</b> : des pièces ne tiennent dans aucun panneau, voir Contrôles.</p>"
@@ -954,7 +1007,7 @@ def _tete(ch):
                + (" huilé" if w["chene"] else ""))
     chapo = (f"Le meuble bas de {cote(L)} × {cote(P)} × {cote(Z1)} sous les étagères, à construire soi-même, {matiere} : "
              f"trois caissons liés sur place, {'sous un seul dessus' if w['seul'] else 'chacun sous son dessus'}, façades "
-             f"sans poignée, huit pieds réglables. Environ {round(ch['total'], -1):.0f} € de matériaux.")
+             f"sans poignée, {lettre(_pieds(ch['g']))} pieds réglables. Environ {round(ch['total'], -1):.0f} € de matériaux.")
     return tete(chapo, figure=figure_rendu(rendu(RENDUS_SITE, "c", "iso"), RENDUS[0][1]) if ch["v"] is RETENUE else "")
 
 
@@ -1008,14 +1061,14 @@ def _construction(ch):
     if w["seul"]:
         sur = (f"<p>Une seule pièce de {cote(L)} × {cote(P)}, refendue dans le plan de travail en chêne lamellé de "
                f"{cote(g['ep_d'])} : pas de joint. Elle couvre les trois caissons et le haut des façades, à fleur devant, fixée "
-               f"par en dessous sur {lettre(4)} équerres à trou oblong par caisson : le bois massif bouge de 2 à 3 mm dans sa "
-               "largeur avec les saisons, il doit pouvoir glisser. Huilée sur les deux faces pour qu'elle ne se cintre pas. "
+               f"par-dessous à travers les traverses, {lettre(4)} vis à rondelle par caisson : le bois massif bouge de 3 à 6 mm dans sa "
+               "largeur avec les saisons ; les trous de l'arrière sont allongés pour le laisser glisser. Huilée sur les deux faces pour qu'elle ne se cintre pas. "
                "Elle se porte à deux et passe à part dans le couloir.</p>")
     elif not w["chene"]:
         sur = (f"<p>{lettre(N).capitalize()} pièces de mélaminé décor chêne de {cote(g['ep_d'])}, une par caisson "
                f"({cote(g['W'][0])} × {cote(P)}), posées bord à bord : les deux joints tombent au droit des jonctions des "
-               "caissons. Chaque pièce couvre son caisson et le haut de ses façades, fixée par en dessous sur "
-               f"{lettre(4)} équerres. Deux tourillons Ø 8 non collés par joint les gardent affleurantes.</p>")
+               "caissons. Chaque pièce couvre son caisson et le haut de ses façades, fixée par-dessous à travers les traverses, "
+               f"{lettre(4)} vis à rondelle. Deux tourillons Ø 8 non collés par joint les gardent affleurantes.</p>")
     else:
         sur = ""
     dessus_60 = ("dans toute la largeur des tablettes de 60 : leurs chants d'usine font le devant et l'arrière"
@@ -1039,29 +1092,32 @@ def _construction(ch):
         f"{cote(P)}, {dessus_60}), posées bord à bord : les deux joints tombent au droit des jonctions des caissons, "
         f"dans l'alignement des jeux entre façades. Un dessus d'une pièce de {cote(L)} n'existe en chêne fin qu'en "
         "plan de travail : 36 (variante F) ou 25 sur commande. Chaque pièce couvre son caisson et le haut de ses "
-        f"façades, à fleur devant, fixée par en dessous sur {lettre(4)} équerres à trou oblong : le bois massif bouge "
-        "de 2 à 3 mm dans sa largeur avec les saisons, il doit pouvoir glisser. Les pieds réglés au niveau mettent les "
+        f"façades, à fleur devant, fixée par-dessous à travers les traverses, {lettre(4)} vis à rondelle : le bois massif bouge "
+        "de 3 à 6 mm dans sa largeur avec les saisons ; les trous de l'arrière sont allongés pour le laisser glisser. Les pieds réglés au niveau mettent les "
         "trois dessus dans le même plan ; deux tourillons Ø 8 non collés par joint les gardent affleurants. Huilés sur "
         "les deux faces pour qu'ils ne se cintrent pas.</p>")
         + f"<h3>Socle : {_pieds(g)} pieds réglables</h3>"
-        "<p>Pieds carrés en acier noir de 15, platine de 6 × 6 vissée sous les fonds, patin fileté M10 pour rattraper "
-        f"le carrelage. Deux rangées ({cote(PIEDS_X[0])} du mur et {cote(P - ENFILADE['facade'] - PIEDS_X[1])} du nu "
-        "du caisson, en retrait des façades) et quatre files : sous les deux bouts et à cheval sur chaque jonction, la "
-        "platine vissée dans les deux fonds. Sans pied au milieu des jonctions, chaque fond de 18 porterait seul "
-        f"vaisselle et vinyles sur {cote(g['W'][0])} : huit pieds de 50 kg suffisent largement.</p>"
+        f"<p>Pieds carrés en aluminium noir mat de {cote(PIED)}, hauts de {cote(ZP)}, platine de {cote(PLATINE[0])} × {cote(PLATINE[1])} vissée sous "
+        "les fonds, vérin de 0 à 15 mm pour rattraper le carrelage. Quatre par caisson, leur milieu à "
+        f"{cote(PIED_BOUT)} de ses bouts, à {cote(PIEDS_X[0])} du mur et à {cote(DOS + PC - PIEDS_X[1])} du nu du caisson : chaque caisson tient "
+        "sur ses propres pieds et la platine est toute sous le fond. Meuble plein, le pied le plus chargé porte environ "
+        f"{max(charges_pieds(ch['m']).values()):.0f} kg ; le vendeur en admet {PIED_KG}, sans dire si le vérin sorti change ce chiffre.</p>"
         "<h3>Portes</h3>"
         f"<p>{w['facade'].capitalize()} de 18, fil vertical, {lettre(2)} charnières invisibles Ø 35 à 110° en applique par porte, "
-        "réglables en trois directions. Ouverture par poussoir magnétique (pas de poignée) : il faut alors des "
-        "charnières sans amortisseur, sinon le poussoir ne repousse pas la porte. Avec "
+        "réglables en trois directions. Ouverture par poussoir à aimant (pas de poignée) : il faut des charnières sans ressort, car une "
+        "charnière ordinaire refermerait la porte ; c'est l'aimant qui la retient. Le poussoir se déclenche après 1,4 mm : "
+        f"il reste {cote(RECUL * 10)} mm libres derrière chaque façade, sans tampon. Entre deux portes, {cote(JEU_PORTES * 10)} mm : le chêne gonfle en "
+        "été. Garder les tablettes deux semaines dans le salon avant de couper. Avec "
         f"{cote(NORD)} entre la joue nord et le mur, la porte nord toucherait le mur vers {angle}° : assez pour se passer de "
         f"fileur, et une butée vissée au mur l'arrête à {bute}°. Elle appuie aux deux tiers de la porte, là où le choc tire "
         f"le moins sur les charnières. Ouvertes, les portes de M1 prennent {cote(porte_m1)} des {cote(CANAPE['x0'] - P)} de l'allée.</p>"
         "<h3>Tiroirs</h3>"
         f"<p>Trois façades de {cote(tiroir['z1'] - g['za'])} de haut, boîtes en {boites} de 18 (hauteur "
         f"{cote(H_BOITE)}, profondeur {cote(COULISSE)}, fond en fibres dures vissé dessous), coulisses à billes de "
-        f"{cote(COULISSE * 10)} à sortie totale et ouverture par pression, 25 kg par paire : les couverts d'une "
+        f"{cote(COULISSE * 10)} à sortie totale et ouverture par pression, 35 kg par paire : les couverts d'une "
         "famille (5 kg avec le range-couverts) et le linge de table y tiennent sans peine. La façade se visse par "
-        "l'intérieur de la boîte une fois les jeux réglés.</p>"
+        "l'intérieur de la boîte une fois les jeux réglés. Appuyer au milieu de la façade : large, elle peut ne déclencher qu'un "
+        "côté si on appuie au bord. Pour des couverts lourds, un fond en contreplaqué de 5 au moins remplace les fibres dures.</p>"
         "<h3>Étagères</h3>"
         f"<p>{boites.capitalize()} de 18, {cote(PROF_ETAGERE)} de profondeur ("
         f"{'refendues dans des tablettes de 60, ' if v['caisson'] != 'CP18' else ''}{cote(PC - PROF_ETAGERE)} en retrait des portes), sur taquets Ø 5 dans des rangées de trous tous les 3,2 "
@@ -1072,12 +1128,12 @@ def _construction(ch):
         "tiroir sorti chargé ne doit pas faire basculer le meuble. La cloison (cellier, WC) n'est pas connue : "
         "chevilles Molly si c'est de la plaque de plâtre, chevilles nylon si c'est du carreau de plâtre ou de la "
         f"brique. Les pieds restent à {cote(PIEDS_X[0])} du mur : une plinthe de moins de "
-        f"{cote(PIEDS_X[0] - 1.25)} d'épaisseur et de {cote(ZP)} de haut passe dessous.</p>"
+        f"{cote(PIEDS_X[0] - PIED / 2)} d'épaisseur passe derrière, sous les platines.</p>"
         "<h3>Finition</h3>"
         + ("<p>Rien à huiler. Le chant décor chêne se colle au fer sur les bords coupés des façades, des joues et des dessus. Le "
            "mélaminé se nettoie à l'éponge, mais une rayure ne se ponce pas.</p>" if not w["chene"] else
         f"<p>Huile dure incolore sur tout le {'chêne, dedans compris' if w['tout_chene'] else 'chêne' if v['caisson'] == 'mel' else 'chêne et le contreplaqué, dedans compris'} ({cote(ch['c']['bois_m2'], 1)} m² de panneaux, "
-        f"{cote(ch['c']['bois_m2'] * 2, 1)} m² de faces), deux couches, toutes les faces avant montage, ponçage 120, "
+        f"{cote(ch['c']['bois_m2'] * 2, 1)} m² de faces), deux couches, une fois les caissons et les boîtes collés, ponçage 120, "
         "180, puis 240 entre les couches. "
         f"{'Le dessus se ravive' if w['seul'] else 'Les dessus se ravivent'} d'une couche quand {'il a' if w['seul'] else 'ils ont'} soif. "
         + ("L'intérieur blanc se nettoie à l'éponge.</p>" if v["caisson"] == "mel" else
@@ -1356,10 +1412,11 @@ def _points(ch, chs):
            "la vaisselle."] if w["tout_chene"] else []),
         f"Meuble centré sur le mur, {cote(NORD)} libres à chaque bout (à garder libres ou pour un pied de lampe fin "
         f"côté passage) ; portes de {cote(p1['y1'] - p1['y0'])}.",
-        f"{_pieds(g)} pieds carrés noirs de 2,5 au lieu de 4 pieds ronds : forme et couleur (chêne possible, non "
-        "réglable, plus cher).",
-        "Ouverture par pression (poussoirs, coulisses à ouverture par pression) ou poignées discrètes ; la charnière "
-        "Weldom 9154863 doit être sans amortisseur pour les poussoirs, et son prix de 5,35 € s'entendre à l'unité.",
+        f"Pieds : demander au vendeur si les {PIED_KG} kg valent vérin sorti, et comparer la place des trous de la platine.",
+        "Ouverture par pression, ou poignées discrètes avec charnières et coulisses ordinaires : moins cher et plus simple à régler, "
+        "mais l'aspect change.",
+        "Coulisses à pression sur un tiroir plus large que profond : la fiche Hettich n'en dit rien ; essayer un tiroir avant de "
+        "percer les autres.",
         *([f"Chêne massif de 18 pour des portes de {cote(p3['z1'] - p3['z0'], 0)} × {cote(p3['y1'] - p3['y0'], 0)}"
            + ("" if w["seul"] else f" et des dessus de {cote(g['W'][0], 0)} × {cote(P)}")
            + " : risque de léger tuilage ; choisir des tablettes bien planes, huiler les deux faces pareil."] if w["chene"] else []),
@@ -1367,7 +1424,7 @@ def _points(ch, chs):
         f"Service de découpe des tablettes chez Weldom à confirmer, et {' et '.join(bois)} en stock.",
         f"Butée de la porte nord ({cote(BUTEE['couches'] * EP + TAMPON)} de saillie) : maison, réglable avec une cale. Le jour de "
         f"{cote(NORD)} est calculé, pas mesuré : le vérifier avant de percer le mur nord.",
-        "Coulisses de 500 à ouverture par pression et poussoirs : références à choisir en rayon, prix estimés.",
+        "Embases de charnière : la distance 0 est à confirmer par l'essai sur chute (recouvrement et jeu derrière la porte).",
         "Table ouverte rangée debout dans l'allée devant M1 : elle bloque alors les portes de M1.",
         f"Dos en fibres dures brut (brun) visible à l'intérieur, à côté du {w['caisson']} : contreplaqué chêne de 3 ou 4 mm plus "
         "cher, à chiffrer si le brun dérange.",
@@ -1468,6 +1525,12 @@ RENDUS = [
 
 # Du plus récent au plus ancien ; les valeurs citées sont figées à leur version.
 CHANGEMENTS = [
+    ("V1.10", "22/12/2026",
+     "Corrections avant de construire. Douze pieds noirs donnés pour 100 kg, quatre sous chaque caisson, au lieu de huit à 50 kg à cheval sur les "
+     "jonctions. Dessus vissé par-dessous à travers les traverses, trous de l'arrière allongés. Ouverture par pression : charnières "
+     "sans ressort, poussoirs à aimant et coulisses choisis ensemble, 4 mm libres derrière les façades, plus de tampons. 5 mm "
+     "entre deux portes, boîtes de tiroir à 4 du bas des façades, vis de liaison à 35 et 56 du sol, huile après collage. Contrôles : charge "
+     "par pied, longueur des vis, vis cachées. Composition C : 1 258,87 € au lieu de 1 030,04 €, livraisons non comprises. Rendus 3D non refaits."),
     ("V1.9", "22/12/2026",
      "Butée pour la porte nord : deux carrés de chêne de 5 collés, pris dans une chute et vissés au mur nord, aux deux tiers de la "
      "porte et au-dessus de la table basse rangée ; elle arrête la porte avant le mur. Le lot de chevilles ajoute 2,09 € (composition C : 1 030,04 €). Le choix de "
@@ -1579,7 +1642,7 @@ def vues(variante: str) -> dict[str, Vue]:
         "decoupe": vue_lecture("decoupe", _decoupe(ch)),
         "montage": vue_lecture("montage", _montage(ch)),
         "achats": vue_lecture("achats", _achats(ch, sections_achats(ch["m"], ch))),
-        "controles": vue_controles(ch["m"], controler(ch["m"], obstacles(), ch)),
+        "controles": vue_controles(ch["m"], controles(ch)),
         "explication": vue_lecture("explication", (
             _tete(ch) + _chiffres(ch, len(etapes_montage(ch["v"], ch["g"]))) + _meuble(ch) + _rendus(ch)
             + _construction(ch) + _materiaux(chs, "" if ch["v"] is RETENUE else ch["v"]["cle"]) + _comparaison(ch) + _metod(ch)

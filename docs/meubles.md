@@ -48,6 +48,11 @@ entière. Un rond : `forme="cyl_y"`. `repere="M"` impose le repère du débit.
 Une planche posée sur plusieurs appuis : `Charge("Tablette", 14, "livres", portee=55)`, 14 kg par travée de 55 ; les bouts qui
 dépassent sont calculés aussi. Sans `portee`, la planche ne tient que par ses deux bouts : plus prudent.
 
+Des pieds : des planches nommées `Pied`, avec dans `ou` le caisson qu'elles portent (vide : tout le meuble). La ligne de
+quincaillerie comptée en `pieds` reçoit `kg=100`, la charge admise par pied : le contrôle compare. Sans `kg`, il le dit.
+Les vis : la fiche du meuble donne ses listes à `vis([Vis("dessus", 3, 1.8, 1.8, rondelle=0.15)])` (longueur, épaisseur traversée, bois
+offert) et à `vis_cachees([(nom, x, z)], [(nom, (x0, x1), (z0, z1))])` ; exemple : `controles` de `meubles/enfilade.py`.
+
 Une porte coulissante : `Coulissante("porte nord", 40)` dans `mobiles`, sa course le long du mur (négative : vers -y). Un tiroir ou
 un bac derrière une porte : `Tiroir("bac", 60, derriere="porte")` ; le contrôle ouvre d'abord la porte, autant que les murs le
 permettent, puis regarde si le bac passe devant elle. Une planche de biais : `angle=45`, en degrés de x vers y ; on la décrit
@@ -63,13 +68,13 @@ vues de celle-ci. Le choix est dans la barre, le même pour tous les onglets.
 ## Les contrôles
 
 - **Bloquant** : pièce plus grande que son panneau, pièces qui se traversent, meuble plus grand que sa place, porte arrêtée
-  avant 90°, tiroir qui ne sort pas, étagère qui fléchit de plus de l/150.
+  avant 90°, tiroir qui ne sort pas, étagère qui fléchit de plus de l/150, pied trop chargé, vis qui ressort ou cachée.
 - **À vérifier sur place** : cote critique seulement supposée, porte arrêtée entre 90° et l'angle de sa charnière. Avec une
   butée, réglé seulement si elle arrête la porte après 90°, à 1 cm au moins de l'obstacle et au-delà de la moitié de la porte.
 - **Conseil** : gêne passagère (table ouverte), ouvertures à faire l'une après l'autre, étagère souple.
 
-Limites : une porte tourne autour d'un axe fixe, une vraie charnière se décale un peu. Les vis, les assemblages et le
-basculement ne sont pas calculés : dérouler le montage reste à faire.
+Limites : une porte tourne autour d'un axe fixe, une vraie charnière se décale un peu. Les vis ne sont regardées que si la fiche les donne ; les
+assemblages et le basculement, tiroirs sortis, ne sont pas calculés : dérouler le montage reste à faire.
 
 ## Les règles à suivre
 
