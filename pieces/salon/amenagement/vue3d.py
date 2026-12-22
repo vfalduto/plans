@@ -19,7 +19,7 @@ from pieces.entree.amenagement.vue3d import _prisme
 from pieces.salon import piece
 from pieces.salon.amenagement import document as M
 from pieces.salon.amenagement import elements as E
-from pieces.salon.amenagement import options, projection
+from pieces.salon.amenagement import formes, options, projection
 
 NOYER = "#6A4630"                                 # teinte d'écran, indicative
 _BOIS = {options.jeton(options.BOIS, "chene"): MATIERES_MEUBLE["chene"][0][0], options.jeton(options.BOIS, "noyer"): NOYER}
@@ -150,6 +150,27 @@ def _planches():
     return tuple(sortie)
 
 
+@cache
+def _formes():
+    """(formes, dessins) : ce qui remplace à l'écran les volumes simples de même nom et de même état."""
+    tissu, pieds = formes.canape()
+    dessins = {"canape": tissu, "canape_pieds": pieds, "chaise": formes.chaise()}
+    liste = [dict(n="Canapé", m="canape", o="canape"), dict(n="Canapé", m="acier", o="canape_pieds")]
+    for config, jeton in options.JETON_TABLE.items():
+        dessins |= {f"table_{config}": formes.table(config), f"table_basse_{config}": formes.table_basse(config)}
+        liste.append(dict(n="Table fermée" if config == "f" else "Table ouverte", m="table", o=f"table_{config}", si=jeton))
+        liste.append(dict(n="Table basse" if config == "f" else "Table basse, rangée debout", m="table", o=f"table_basse_{config}", si=jeton))
+        liste += [dict(n=f"Chaise {i + 1}", m="table", o="chaise", si=jeton, p=[_r(x), _r(y), 0], a=_r(a)) for i, (x, y, a) in enumerate(M.CHAISES[config])]
+    return liste, {k: [_ronds(f) for f in v] for k, v in dessins.items()}
+
+
+def _ronds(v):
+    """Les nombres d'une description, au centième."""
+    if isinstance(v, dict):
+        return {k: _ronds(x) for k, x in v.items()}
+    return [_ronds(x) for x in v] if isinstance(v, (list, tuple)) else _r(v) if isinstance(v, float) else v
+
+
 def _jetons(b):
     return " ".join(j for j in (options.JETON_TABLE.get(b.config), options.JETON_SIEGE.get(b.assise), options.AFFICHEE if b.deco else "") if j)
 
@@ -203,7 +224,7 @@ def _fiches():
     fiches["Étagères, montants"][0] = (f"{M.MONTANTS['n']} montants de {cote(M.MONTANTS['l'])} × {cote(M.MONTANTS['p'])}, "
                                        f"de {cote(M.MONTANTS['z0'])} à {cote(M.MONTANTS['z1'])} du sol")
     fiches["Enfilade, pieds"][0] = f"{sum(p.piece == 'Pied' for p in E.meubles()[0][1].planches)} pieds, h {cote(enfilade.ENFILADE['pieds'])}"
-    fiches["Canapé"] = [f"{cote(cn['l'])} × {cote(cn['p'])}, h {cote(cn['dos'])}, assise à {cote(cn['assise'])}", cn["nom"] + ".", "Volume simple."]
+    fiches["Canapé"] = [f"{cote(cn['l'])} × {cote(cn['p'])}, h {cote(cn['dos'])}, assise à {cote(cn['assise'])}", cn["nom"] + ".", "Forme redessinée d'après les cotes. " + formes.HORS_VOLUME["Canapé"]]
     fiches["Desserte"] = [cotes_meuble(dict(x0=d["x0"], x1=d["x1"], y0=d["y0"], y1=d["y1"], z1=d["z1"])) + " cm", "Sur roulettes."]
     fiches["Vinyles"] = [f"Environ {round(M.VINYLES, -1):.0f} disques, sur deux niveaux"]
     fiches["Meuble bas"] = [f"{cote(k['l'])} × {cote(k['p'])}, h {cote(k['z1'])} cm", "Volume simple : ses façades restent fermées ici."]
@@ -276,7 +297,7 @@ def donnees() -> dict:
     x0, x1, y0, y1, _, z1 = _union(ts)
     return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
                 couches=[dict(id="plafond", voile=False), dict(id="faisceau", voile=False)],
-                modele=dict(planches=planches, mobiles=[_mobile(m) for m in mobiles], genes=genes, fiches=_fiches(),
+                modele=dict(formes=_formes()[0], dessins=_formes()[1], planches=planches, mobiles=[_mobile(m) for m in mobiles], genes=genes, fiches=_fiches(),
                             marques=[dict(n="Étagères, montants", t="accroche à revoir", p=[_r(x1), _r((y0 + y1) / 2), _r(z1 + 22)])]))
 
 

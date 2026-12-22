@@ -21,8 +21,8 @@ DECO = Option("deco", "Décoration", (), "choix", "masquee",
               "Visible sur le plan et les coupes ; les rendus la montrent toujours.")
 BOIS = Option("bois", "Bois des meubles", (), "choix", "chene",
               (Valeur("chene", "Chêne miel"), Valeur("noyer", "Noyer")),
-              "Visible sur les rendus iso ; le plan et les coupes ne changent pas. En noyer, tout le chêne (enfilade, "
-              "étagères, desserte, table basse, meuble bas) passe en noyer.")
+              "Visible sur les rendus iso et la 3D ; le plan et les coupes ne changent pas. En noyer, tout le chêne (enfilade, "
+              "étagères, desserte, meuble bas) passe en noyer. La table basse est toujours en noyer.")
 OPTIONS = (TABLE, SIEGE, DECO, BOIS)
 
 QUOTIDIEN, OUVERTE = jeton(TABLE, "quotidien"), jeton(TABLE, "ouverte")

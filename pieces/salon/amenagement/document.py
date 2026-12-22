@@ -17,7 +17,7 @@ from meubles.etageres import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVRES, DISPOSITIO
 from pieces.salon.piece import (BAIE, CLIM, COFFRE, DECROCHE, ENVELOPPE, EP, PASSAGE, POUTRE, Bloc, Cyl, H,  # noqa: F401
                                 L, P)
 
-VERSION = "V4.37"
+VERSION = "V4.38"
 
 # versions figées de l'aménagement, déjà dans archives/ (une copie chacune) : (version affichée par la page, chemin
 # sous site/). La V3.1 est celle que la V4.0 a archivée.
@@ -404,6 +404,9 @@ RENDUS = [("Vue isométrique depuis le sud-est (murs sud et est coupés) : table
 COUPE_C = TABLE["cy"]  # y, regard vers le nord : à travers la table (plan.py)
 
 CHANGEMENTS = [
+    ("V4.38", "22/12/2026",
+     "Onglet 3D : le canapé, la table basse, la table à manger et les chaises ont de vraies formes, redessinées d'après les cotes. "
+     "La table basse y est en noyer, comme son modèle ; elle ne suit plus le choix du bois. Aucune cote ne change."),
     ("V4.37", "22/12/2026",
      "Nouvel onglet Contrôles : passages table fermée et ouverte, place derrière les chaises, portes et tiroirs de l'enfilade contre la table "
      "basse et le canapé, butée du mur nord, baie et rideau, climatisation, faisceau du projecteur depuis ses sept places, et l'origine des "

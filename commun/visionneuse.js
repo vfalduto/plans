@@ -16,8 +16,12 @@
    Facultatif, pour une page à options « choix » : l'état est l'ensemble des jetons « option:valeur » de html[data-options], plus
      « nom:valeur » de chaque <select data-etat="nom"> de l'onglet (data-suit="vue" : il suit l'élément affiché dans cette vue).
      planches : si, les jetons qu'il lui faut pour être là ; f, un volume qui ne se touche pas (faisceau), à choisir dans la liste.
-     mobiles : sauf, les jetons des états où il ne s'ouvre pas. Une matière peut être {jeton: couleur}. */
+     mobiles : sauf, les jetons des états où il ne s'ouvre pas. Une matière peut être {jeton: couleur}.
+   Facultatif, de vraies formes à la place des volumes : modele.formes [{n, m, si, o, p, a}] ; o, le nom d'un dessin de
+     modele.dessins {nom: [formes de commun/formes.js]} ; p [x, y, z] sa place et a son angle en degrés (chaises). Elles remplacent
+     à l'écran les volumes de même nom et de même « si », qui restent la mesure et le cadrage ; une forme qui échoue les laisse voir. */
 import * as T from "./three/three.module.min.js";
+import {dessiner as dessinerFormes} from "./formes.js";
 
 const $ = (s, r) => r.querySelector(s);
 const cote = v => String(Math.round(v * 100) / 100).replace(".", ",");
@@ -50,7 +54,7 @@ export function ouvrir(element, section) {
   const soleil = new T.DirectionalLight(0xffffff, 1.7);
   scene.add(soleil, soleil.target);
 
-  let modele, racine, planches = [], mobiles = [], marques = [], choisie = null, eclat = 0, vise = 0;
+  let modele, racine, formes = [], planches = [], mobiles = [], marques = [], choisie = null, eclat = 0, vise = 0;
   let cadre = null, caches = new Set();                       // l'élément sur lequel on zoome, ceux qu'on a masqués
   let centre = new T.Vector3(), vue = {...DEPART, zoom: 1};
   let regard = new T.Vector3(), distance = 0, but = null;     // ce que la caméra vise, et où elle va (cadrer)
@@ -89,6 +93,7 @@ export function ouvrir(element, section) {
       (m ? m.groupe : racine).add(maille);
       return {...p, maille};
     });
+    formes = habiller();
     marques = (modele.marques || []).map(({n, t, p}) => {
       const image = etiquette(t), s = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(image), depthTest: false}));
       s.material.map.colorSpace = T.SRGBColorSpace;
@@ -102,6 +107,25 @@ export function ouvrir(element, section) {
     lister();
     if (ui.prix) ui.prix.textContent = modele.prix;
     choisir(-1);
+  }
+
+  /* les formes dessinées, chacune liée au premier volume qu'elle remplace */
+  function habiller() {
+    const dessins = {}, rate = new Set(), cle = x => x.n + "/" + (x.si || "");
+    const liste = (modele.formes || []).filter(f => {
+      try { dessins[f.o] ||= dessinerFormes(modele.dessins[f.o]); return true; }
+      catch (e) { console.warn("forme " + f.o + " : " + e.message); rate.add(cle(f)); return false; }
+    }).filter(f => !rate.has(cle(f)));
+    return liste.map(f => {
+      const siennes = planches.filter(p => cle(p) === cle(f)), [x, y, z] = f.p || [0, 0, 0];
+      const maille = new T.Mesh(dessins[f.o], new T.MeshLambertMaterial({color: teinte(donnees.matieres[f.m])}));
+      maille.position.set(x, z, y);
+      maille.rotation.y = -(f.a || 0) * Math.PI / 180;
+      maille.userData = {i: siennes[0].maille.userData.i, opacite: 1};
+      for (const p of siennes) p.habille = true;
+      racine.add(maille);
+      return {...f, planche: siennes[0], maille};
+    });
   }
 
   /* la liste des éléments de l'état actuel, chacun une fois */
@@ -183,7 +207,8 @@ export function ouvrir(element, section) {
     for (const p of planches) {
       const {material: matiere, userData: u} = p.maille;
       const derriere = p.v && (murs === "aucun" || (murs === "auto" && p.v[0] * Math.cos(vue.az) + p.v[1] * Math.sin(vue.az) > 0.12));
-      p.maille.visible = montree(p) && !derriere;
+      p.vue = montree(p) && !derriere;
+      p.maille.visible = p.vue && !p.habille;
       const opacite = trouble && !p.l && p.n !== choisie ? 0.12 * u.opacite : u.opacite;
       if (matiere.opacity === opacite) continue;
       matiere.opacity = opacite;
@@ -191,6 +216,12 @@ export function ouvrir(element, section) {
       matiere.depthWrite = opacite === 1;
       matiere.needsUpdate = true;
       u.aretes.material.opacity = 0.55 * Math.max(opacite, 0.35);
+    }
+    for (const {maille, planche} of formes) {
+      const opacite = planche.maille.material.opacity;
+      maille.visible = planche.vue;
+      if (maille.material.opacity === opacite) continue;
+      Object.assign(maille.material, {opacity: opacite, transparent: opacite < 1, depthWrite: opacite === 1, needsUpdate: true});
     }
   }
 
@@ -282,7 +313,7 @@ export function ouvrir(element, section) {
 
   /* ---------------------------------------------------------------- choisir une planche */
   function peindre() {
-    for (const x of planches) x.maille.material.color.set(x.n === choisie ? COULEUR("--repere") : teinte(donnees.matieres[x.m]));
+    for (const x of [...planches, ...formes]) x.maille.material.color.set(x.n === choisie ? COULEUR("--repere") : teinte(donnees.matieres[x.m]));
   }
   if (Object.values(donnees.matieres).some(m => String([m].flat()[0]).startsWith("--")))
     new MutationObserver(() => { peindre(); demander(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["style"]});
@@ -407,7 +438,7 @@ export function ouvrir(element, section) {
       point.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
       viseur.setFromCamera(point, camera);
       // une marque d'abord, puis un réseau si le reste est translucide, puis ce qui se voit
-      const visibles = planches.filter(p => p.maille.visible && !p.f), trouble = voile();
+      const visibles = [...planches, ...formes].filter(p => p.maille.visible && !p.f), trouble = voile();
       const touche = [marques, trouble ? visibles.filter(p => p.l).map(p => p.maille) : [], visibles.map(p => p.maille)]
         .map(liste => viseur.intersectObjects(liste, false)[0]).find(Boolean), i = touche ? touche.object.userData.i : -1;
       choisir(i >= 0 && planches[i].n === choisie ? -1 : i);
