@@ -504,14 +504,60 @@ def camera(sc, name, v):
     return cam
 
 
+# Un mur coupé n'est caché qu'à la caméra : il garde la lumière du soir dans la pièce (sans lui, le plein jour entre),
+# mais il laisse dans le noir le dos des meubles qui le touchent. Une lumière d'appoint par côté coupé éclaire ces dos.
+APPOINT = dict(par_metre=1.7, recul=120, z=110, vise=50, bande=60, couleur=(1.0, 0.9, 0.76))   # W/m, cm
+ENVELOPPE_3D = r"^(mur|linteau|poutre|sol|plafond|plinthe|papier_peint|cadre|clim|baie|rideau|tringle)__"
+COUPES_RETIREES = r"^(rideau|tringle)__"   # coupés pour de bon : cachés à la seule caméra, ils laissent leur ombre au sol
+
+
+def appoint(v, visibles):
+    """Une lumière par côté coupé (ceux du côté de la caméra), dehors, tournée vers la pièce. Les murs coupés ne
+    l'arrêtent pas ; elle n'éclaire que le sol et les objets à moins de `bande` du côté coupé : le reste ne change pas."""
+    a = APPOINT
+    dx, dy = (1 if v["loc"][i] > v["target"][i] else -1 for i in (0, 1))
+    bloqueurs = bpy.data.collections.new("appoint_bloqueurs")
+    for o in visibles:
+        bloqueurs.objects.link(o)
+    lampes = []
+    for axe, sens, bord, long in ((0, dx, M.L if dx > 0 else 0, M.P), (1, dy, M.P if dy > 0 else 0, M.L)):
+        def point(d, z):                       # d : distance au bord, vers l'extérieur
+            c = bord + sens * d
+            return R.p(c, M.P / 2, z) if axe == 0 else R.p(M.L / 2, c, z)
+        lt = R.area(point(a["recul"], a["z"]), long / 100, a["par_metre"] * long / 100, a["couleur"], "RECTANGLE", 0.5)
+        # grand côté (x de la lampe) le long du mur
+        lt.rotation_euler = (point(0, a["vise"]) - lt.location).to_track_quat("-Z", "Y").to_euler()
+        lt.visible_camera = lt.visible_glossy = lt.visible_transmission = False
+        limite = point(-a["bande"], 0)[axe]
+        vers = 1 if point(1, 0)[axe] > point(0, 0)[axe] else -1
+        recoit = bpy.data.collections.new("appoint_recoit")
+        for o in visibles:
+            lo, hi = R.bbox([o])
+            pres = (hi[axe] if vers > 0 else lo[axe]) * vers > limite * vers
+            if o.name == "sol__carrelage" or (pres and not re.match(ENVELOPPE_3D, o.name)):
+                recoit.objects.link(o)
+        lt.light_linking.receiver_collection = recoit
+        lt.light_linking.blocker_collection = bloqueurs
+        lampes.append(lt)
+    return lampes
+
+
 def rendre(sc, name, v, fichier):
     sc.camera = camera(sc, name, v)
     coupes = v.get("coupes")
-    for o in sc.objects:
-        if o.type in ("MESH", "CURVE"):
-            o.visible_camera = not (coupes and re.match(coupes, o.name))
+    objets = [o for o in sc.objects if o.type in ("MESH", "CURVE") and not o.hide_render]
+    for o in objets:
+        o.visible_camera = not (coupes and re.match(coupes, o.name))
+    retires = [o for o in objets if not o.visible_camera and re.match(COUPES_RETIREES, o.name)]
+    for o in retires:
+        o.hide_render = True
+    lampes = appoint(v, [o for o in objets if o.visible_camera]) if coupes else []
     sc.render.filepath = os.path.join(OUT, fichier)
     bpy.ops.render.render(write_still=True)
+    for o in retires:                          # la scène sert aussi à la vue suivante
+        o.hide_render = False
+    for lt in lampes:
+        bpy.data.objects.remove(lt, do_unlink=True)
     print("Rendu :", sc.render.filepath)
 
 
