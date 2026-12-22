@@ -100,7 +100,7 @@ def projeter(m, planches, vue, U, V, coupe=None):
     prof, h, v = AXES[vue]
     vues = []
     for p in planches:
-        b = p.bornes
+        b = p.emprise
         if coupe is not None and b[prof][0] >= coupe:
             continue
         coupee = coupe is None or b[prof][1] > coupe
@@ -108,8 +108,8 @@ def projeter(m, planches, vue, U, V, coupe=None):
     vues.sort(key=lambda t: t[0])
     sortie = []
     for i, (_, coupee, p) in enumerate(vues):
-        b = p.bornes
-        cache = any(devant and all(q.bornes[a][0] <= b[a][0] + 1e-6 and q.bornes[a][1] >= b[a][1] - 1e-6 for a in (h, v))
+        b = p.emprise
+        cache = any(devant and not q.angle and all(q.bornes[a][0] <= b[a][0] + 1e-6 and q.bornes[a][1] >= b[a][1] - 1e-6 for a in (h, v))
                     for _, devant, q in vues[i + 1:])
         if not cache:
             cls = CLASSES[m.matiere(p)] + ("" if coupee or m.matiere(p) == "noir" else " loin")
@@ -121,7 +121,7 @@ def trois_vues(m, k=3):
     """{"face", "profil", "dessus"} : les trois vues d'un meuble, avec ses cotes hors tout seulement."""
     planches = [p for p in m.planches if not p.butee]
     lx, ly, lz = hors_tout(planches)
-    x0, y0, z0 = (min(p.bornes[i][0] for p in planches) for i in range(3))
+    x0, y0, z0 = (min(p.emprise[i][0] for p in planches) for i in range(3))
     vues = {}
     for vue, larg, haut, U, V in (
             ("face", ly, lz, lambda y: (y0 + ly - y) * k, lambda z: (z0 + lz - z) * k),
@@ -156,12 +156,25 @@ def _rond_y(p, P, corps, bout):
             f'<polygon points="{d2}" fill="{bout}" stroke="#1B2A33" stroke-opacity=".6" stroke-width=".3"/>')
 
 
+def _de_biais(p, P, av, cote, dessus):
+    """Une pièce tournée autour de z : ses faces verticales qui regardent la caméra (+x, +y), puis son dessus."""
+    q, sortie = p.coins, []
+    for (ax, ay), (bx, by) in zip(q, q[1:] + q[:1]):
+        nx, ny = by - ay, ax - bx                          # normale vers l'extérieur
+        if nx + ny > 1e-6:
+            sortie.append(([(ax, ay, p.z0), (bx, by, p.z0), (bx, by, p.z1), (ax, ay, p.z1)], av if nx >= ny else cote))
+    sortie.append(([(x, y, p.z1) for x, y in q], dessus))
+    return "".join(f'<polygon points="{" ".join(f"{f(u)},{f(v)}" for u, v in (P(*k) for k in pts))}" fill="{coul}" '
+                   'stroke="#1B2A33" stroke-opacity=".6" stroke-width=".35" stroke-linejoin="round"/>' for pts, coul in sortie)
+
+
 def iso_svg(pieces, titre, echelle=2.2, marge=14, legende=None, style=""):
     """Vue axonométrique (isométrique) depuis la pièce, côté sud et en hauteur : faces avant, côté sud et dessus."""
     c, s = math.cos(math.radians(30)), math.sin(math.radians(30))
     # repère du salon indirect (x est, y sud, z haut) : vu de la pièce vers le mur ouest, le sud est à gauche
     P0 = lambda x, y, z: ((x - y) * c * echelle, ((x + y) * s - z) * echelle)  # noqa: E731
-    pts = [P0(x, y, z) for p in pieces for x in (p.x0, p.x1) for y in (p.y0, p.y1) for z in (p.z0, p.z1)]
+    pts = [P0(x, y, z) for p in pieces for x, y in (p.coins if p.angle else [(x, y) for x in (p.x0, p.x1) for y in (p.y0, p.y1)])
+           for z in (p.z0, p.z1)]
     u0, u1 = min(u for u, _ in pts) - marge, max(u for u, _ in pts) + marge
     v0, v1 = min(v for _, v in pts) - marge, max(v for _, v in pts) + marge
     o = []
@@ -170,6 +183,9 @@ def iso_svg(pieces, titre, echelle=2.2, marge=14, legende=None, style=""):
         av, cote, dessus = MATIERES[p.matiere][0]
         if p.forme == "cyl_y":
             o.append(_rond_y(p, P, av, dessus))
+            continue
+        if p.angle:
+            o.append(_de_biais(p, P, av, cote, dessus))
             continue
         traits = []
         faces = [((p.x1, p.y0, p.z0), (p.x1, p.y1, p.z0), (p.x1, p.y1, p.z1), (p.x1, p.y0, p.z1), av),
