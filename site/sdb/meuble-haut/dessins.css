@@ -6,6 +6,9 @@
 .d-sdb .ipc{fill:hsl(40 15% calc(var(--t) * 100% - 4%));stroke:var(--ink);stroke-width:.32;stroke-linejoin:round}
 .d-sdb .inew{fill:hsl(32 80% calc(var(--t) * 72% + 8%));stroke:var(--ink);stroke-width:.4;stroke-linejoin:round}
 .d-sdb .isac{fill:hsl(205 60% calc(var(--t) * 40% + 55%));fill-opacity:.8;stroke:var(--water);stroke-width:.35;stroke-dasharray:1.2 .8}
+.d-sdb .ifen{fill:var(--ink);fill-opacity:.62;stroke:var(--ink);stroke-width:.3}
+.d-sdb .imel{fill:hsl(45 14% calc(var(--t) * 28% + 70%));stroke:var(--ink);stroke-width:.32;stroke-linejoin:round}
+.d-sdb .ibois{fill:hsl(32 45% calc(var(--t) * 50% + 25%));stroke:var(--ink);stroke-width:.32;stroke-linejoin:round}
 .d-sdb .iapp{fill:hsl(200 10% calc(var(--t) * 100% - 2%));stroke:var(--ink);stroke-width:.35}
 .d-sdb .ihub{fill:none;stroke:var(--ink);stroke-width:.35}
 .d-sdb .ical{fill:var(--tri);fill-opacity:.35;stroke:var(--tri);stroke-width:.3}
