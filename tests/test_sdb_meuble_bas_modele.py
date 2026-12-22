@@ -2,8 +2,10 @@
 # l'ancien générateur, tant qu'il existe.
 from tests.outils import depuis_page
 from pieces.sdb import ancien, piece as P
-from pieces.sdb.meuble_bas import document, modele as B
+from meubles import meuble_bas as B
 from tests.sdb_anciennes import ancien as vieux, page_bas
+
+document = B
 
 EPS = 1e-6
 
@@ -164,8 +166,8 @@ def test_equerres_et_prix():
     assert B.N_EQUERRES == 6
     attendu = 66.90 + 2 * 16.50 + 13.59 + 2 * 9.50 + 10 + 6 + 2 * 5.99 + 4 * 5.59 + 4 * 2.39 + 6 * 3.59 + 8.99 + 37.50 + 13.50 + 5.95 + 7.95 + 9.00
     assert abs(B.total() - attendu) < 0.01
-    refs = [ref for _, ref, _, _, _ in B.prix()]
-    assert B.PANNEAU["ref"] in refs and B.TAPIS["ref"] in refs and B.VERIN["ref"] in refs and B.BAC["ref"] in refs
+    refs = [ref for _, ref, _, _, _ in B.articles()]
+    assert B.FORMATS["chene"]["ref"] in refs and B.TAPIS["ref"] in refs and B.VERIN["ref"] in refs and B.BAC["ref"] in refs
     assert B.CHARNIERE["ref"] in refs and B.POIGNEE["ref"] in refs and len(set(refs)) == len(refs)
 
 
@@ -220,13 +222,14 @@ def test_valeurs():
     assert round(B.total(), 2) == 296.82 and B.rouleaux_chant() == 2 and B.cm(B.chant_vu() / 100) == "7,6"
     assert (B.cm(B.NIV_H), B.cm(B.Z_DESSUS), B.cm(B.PY1 - B.PY0), B.cm(B.BAIE), B.cm(B.COL_H)) == \
            ("42,3", "92", "114,4", "47,5", "65,8")
-    assert len(B.prix()) == 16
-    assert sum(q for _, _, q, _, _ in B.PIECES_DEBIT) == 9
+    assert len(B.articles()) == 16
+    assert sum(q for _, _, q, _, _ in B.pieces_debit()) == 9
 
 
 def test_donnees_copiees_de_modele_py():
     M = vieux("modele")
-    assert B.PANNEAU == M.PANNEAUX["D"][0] and B.EP == M.PT and B.PLATEAU_P == M.PROF
+    c, d = B.FORMATS["chene"], M.PANNEAUX["D"][0]
+    assert (10 * c["L"], 10 * c["l"], c["prix"], c["ref"]) == (d["L"], d["l"], d["prix"], d["ref"]) and B.EP == M.PT and B.PLATEAU_P == M.PROF
     assert {k: M.VERNIS[k] for k in ("couches", "rendement", "pots")} == B.VERNIS
 
 
@@ -235,8 +238,8 @@ def test_lit_le_meuble_haut():
 
 
 def test_changements_comme_l_ancienne_page():
-    # les seize changements de l'ancienne page à l'identique, sous la V8.6 (onglet Iso) et la V8.7 (plan à 92) ajoutées en tête
-    assert document.VERSION == "V8.7" and len(document.CHANGEMENTS) == 18
-    assert document.CHANGEMENTS[0][:2] == ("V8.7", "17/11/2026") and "92" in document.CHANGEMENTS[0][2]
-    assert document.CHANGEMENTS[1][:2] == ("V8.6", "17/11/2026") and "Iso" in document.CHANGEMENTS[1][2]
-    assert [(c.version, c.date, c.texte) for c in depuis_page(page_bas())] == [tuple(c) for c in document.CHANGEMENTS[2:]]
+    # les seize changements de l'ancienne page à l'identique, sous la V8.6 (Iso), la V8.7 (plan à 92) et la V8.8 (3D, Contrôles)
+    assert document.VERSION == "V8.8" and len(document.CHANGEMENTS) == 19
+    assert document.CHANGEMENTS[1][:2] == ("V8.7", "17/11/2026") and "92" in document.CHANGEMENTS[1][2]
+    assert document.CHANGEMENTS[2][:2] == ("V8.6", "17/11/2026") and "Iso" in document.CHANGEMENTS[2][2]
+    assert [(c.version, c.date, c.texte) for c in depuis_page(page_bas())] == [tuple(c) for c in document.CHANGEMENTS[3:]]

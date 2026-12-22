@@ -5,9 +5,9 @@ import re
 import pytest
 
 from commun import meuble_controles as controles
-from commun.meuble import (Charge, Cotes, Meuble, Planche, Porte, Tiroir, calepiner, chiffrage, debit, hors_tout, pieces,
+from commun.meuble import (Charge, Cotes, Coulissante, Meuble, Planche, Porte, Tiroir, calepiner, chiffrage, debit, hors_tout, pieces,
                            poids, volumes)
-from commun.meuble_dessins import trois_vues
+from commun.meuble_dessins import iso_svg, trois_vues
 from commun.meuble_pages import vue_3d, vue_controles
 from tests.outils import RACINE
 
@@ -185,6 +185,67 @@ def test_rond_et_repere_choisi():
         pieces(petit(planches=[rond("c1", 7), rond("c2", 8)], mobiles=[]))
 
 
+def test_porte_coulissante():
+    p = lambda nom, x, y: Planche("Porte", nom, "", x, y, (0, 20), "z", "caisson", "C", mobile=nom)  # noqa: E731
+    deux = [p("porte g", (30, 31), (0, 32)), p("porte d", (31.5, 32.5), (28, 60))]
+    m = petit(planches=petit().planches[:3] + deux, mobiles=[Coulissante("porte g", 28), Coulissante("porte d", -28)])
+    alertes = controles.ouvertures(m, [])
+    assert not titres(alertes, "bloquant") and controles.conflits(m) == []       # deux rails : elles se croisent sans se toucher
+    assert chiffrage(m)["c"]["portes"] == 2 and chiffrage(m)["c"]["tiroirs"] == 0
+    ouverte = next(v for v in volumes(m, ["porte d"]) if v.nom.startswith("porte d"))
+    assert (ouverte.y0, ouverte.y1, ouverte.x0) == (0, 32, 31.5) and "ouverte" in ouverte.nom
+    (t,) = titres(controles.ouvertures(m, [controles.Obstacle("tuyau", (31, 33), (10, 12), (0, 9))]), "bloquant")
+    assert t.startswith("porte d : s'arrête à 15,7 cm sur 28, contre : tuyau")
+    memes = petit(planches=petit().planches[:3] + [deux[0], p("porte d", (30, 31), (32.5, 58.2))],
+                  mobiles=[Coulissante("porte g", 28), Coulissante("porte d", -28)])
+    assert titres(controles.ouvertures(memes, []), "bloquant")                   # même rail : l'une arrête l'autre
+
+
+def avec_bac(y=(10, 50), **k):
+    bac = Planche("Bac", "bac", "", (2, 28), y, (1, 12), matiere="noir", mobile="bac")
+    return petit(planches=petit().planches + [bac],
+                 mobiles=[Porte("porte", 30.9, -0.9, 1), Tiroir("tiroir", 25), Tiroir("bac", 40, **k)])
+
+
+def test_bac_derriere_une_porte():
+    """La porte s'ouvre d'abord ; le bac sort si elle s'ouvre assez, et passe à côté d'elle."""
+    mur = lambda y, **k: controles.Obstacle("mur", (0, 200), (y - 5, y), (0, 250), **k)  # noqa: E731
+    bac = lambda m, *o: [a for a in controles.ouvertures(m, o) if "bac" in a.titre + a.detail]  # noqa: E731
+    assert [a.niveau for a in bac(avec_bac())] == ["bloquant", "conseil"]         # sans `derriere` : il bute sur la porte fermée
+    m = avec_bac(derriere="porte")
+    assert bac(m) == [] and ("porte", "bac") not in controles.conflits(m)
+    table = lambda **k: controles.Obstacle("table", (45, 90), (-5, 70), (13, 17), **k)  # noqa: E731
+    (a,) = bac(m, table())                                                       # la porte s'ouvre à peine ; le bac passe dessous
+    assert a.niveau == "bloquant" and "porte ouverte à" in a.titre
+    (a,) = bac(m, table(quand="vantail ouvert"))
+    assert a.niveau == "conseil" and a.titre.startswith("Vantail ouvert")
+    assert bac(avec_bac((-0.5, 40), derriere="porte"), mur(-1.5))                 # porte à 90° au plus : ce bac la frôle
+    with pytest.raises(ValueError, match="derrière une porte non déclarée"):
+        avec_bac(derriere="trappe")
+
+
+def test_planche_de_biais():
+    """Un panneau de 20 posé à 45° dans l'angle : le débit ne change pas, les croisements suivent sa vraie place."""
+    biais = lambda angle, **k: Planche("Panneau", "panneau", "", (4, 24), (13, 14.8), (0, 30), "z", "caisson", "C", angle=angle, **k)  # noqa: E731
+    droit, tourne = (petit(planches=[biais(a)], mobiles=[]) for a in (0, 45))
+    assert pieces(droit) == pieces(tourne) and hors_tout(droit.planches) == (20, 1.8, 30)
+    assert hors_tout(tourne.planches) == (pytest.approx(21.8 / 2 ** 0.5, abs=0.01),) * 2 + (30,)
+    coin = lambda x, y: Planche("Cale", "cale", "", (x, x + 2), (y, y + 2), (0, 5), "z", matiere="noir")  # noqa: E731
+    croise = lambda p, x, y: controles.chevauchements(petit(planches=[p, coin(x, y)], mobiles=[]))  # noqa: E731
+    assert croise(biais(45), 19, 18) and not croise(biais(0), 19, 18)            # au bout tourné vers +x et +y
+    assert not croise(biais(45), 8, 18) and not croise(biais(-45), 19, 18)       # dans l'emprise, mais à côté du panneau
+    mur = lambda x, y: [controles.Obstacle("mur", (x, x + 2), (y, y + 2), (0, 30))]  # noqa: E731
+    assert titres(controles.volumes(tourne, mur(19, 18)), "bloquant") and not titres(controles.volumes(tourne, mur(8, 18)), "bloquant")
+    (v,) = volumes(tourne)
+    assert v.angle == 45 and (v.x0, v.x1) == (4, 24)
+    demi = volumes(petit(planches=[biais(90, morceaux=(((4, 14), (13, 14.8), (0, 30)),))], mobiles=[]))[0]
+    xs, ys = zip(*demi.coins)
+    assert [round(k, 2) for k in (min(xs), max(xs), min(ys), max(ys))] == [13.1, 14.9, 3.9, 13.9]   # le morceau suit la planche
+    assert iso_svg(volumes(petit(planches=[biais(30)], mobiles=[])), "biais").count("<polygon") == 3 and trois_vues(tourne)
+    with pytest.raises(ValueError, match="de biais"):
+        petit(planches=[biais(45, mobile="porte")], mobiles=[Porte("porte", 0, 0, 1)])
+
+
 def test_cote_critique_supposee():
     c = Cotes()
     assert c("Niche", 60, "supposée", "à mesurer", critique=True) == 60
@@ -237,3 +298,14 @@ def test_modele_3d_porte_les_memes_boites():
     assert [(p["n"], p["b"]) for p in modele["planches"]] == [(p.nom, [v for axe in p.bornes for v in axe]) for p in m.planches]
     assert [x["n"] for x in modele["mobiles"]] == ["porte", "tiroir"]
     assert "€ </script>" not in e.scene
+
+
+def test_biais_coulissante_et_bac_dans_la_3d():
+    m = petit(planches=[Planche("Panneau", "panneau", "", (4, 24), (13, 14.8), (0, 30), "z", "caisson", "C", angle=45),
+                        Planche("Porte", "porte", "", (30, 31), (0, 32), (0, 20), "z", "caisson", "C", mobile="porte"),
+                        Planche("Bac", "bac", "", (2, 28), (34, 50), (1, 12), matiere="noir", mobile="bac")],
+              mobiles=[Coulissante("porte", 28), Tiroir("bac", 30, derriere="porte")])
+    scene = vue_3d(m, "Petit").elements[0].scene
+    modele = json.loads(re.search(r"<script[^>]*>(.*?)</script>", scene, re.S).group(1))["modele"]
+    assert modele["planches"][0]["a"] == 45 and "a" not in modele["planches"][1]
+    assert modele["mobiles"] == [{"n": "porte", "course": [0, 28]}, {"n": "bac", "course": 30, "apres": 0}]

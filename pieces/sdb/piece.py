@@ -2,7 +2,7 @@
 #
 # Ce fichier ne contient que des données, reprises de 3d/sdb/modele.py (V6.4), où le meuble haut les lit encore :
 # un test (tests/test_sdb_piece.py) garde les deux égaux tant que l'ancien modèle existe. Le meuble bas est dans
-# meuble_bas/ ; les dessins partagés par les deux meubles dans dessin_cotes.py et iso.py.
+# meubles/meuble_bas.py ; les dessins partagés par les deux meubles dans dessin_cotes.py et iso.py.
 #
 # Cotes en cm : x vers l'est depuis le mur ouest de la salle de bain, y vers le sud depuis son mur nord, z depuis le
 # sol fini. C'est le repère des pages du meuble ; POSITION le pose dans celui de l'appartement.
@@ -10,7 +10,7 @@
 ID = "sdb"
 NOM = "Salle de bain"
 POSITION = (120, 218, 0)    # x, y (cm) et rotation (degrés) dans le repère de l'appartement
-H = 250                     # plafond (confirmé par le client)
+H = 250                     # plafond : donné par le client, pas mesuré (254,5 relevé au salon) ; à mesurer avant de découper le meuble haut
 
 # ------------------------------------------------------------------ alcôve est (relevés client)
 X1 = 234                            # mur du fond (est) de l'alcôve, au nu du carrelage

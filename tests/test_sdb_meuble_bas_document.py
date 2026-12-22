@@ -1,8 +1,10 @@
 import subprocess
 from commun.journal import entrees
 from commun.modele import Changement
-from pieces.sdb.meuble_bas import dessins, document, vues
+from meubles import meuble_bas as B
 from tests.outils import RACINE, charger_site
+
+dessins = document = vues = B
 
 ANCRES = {"iso": "iso?k=iso", "structure": "explication", "placard": "explication", "f-placard": "plans?k=placard",
           "porte": "explication", "f-porte": "plans?k=porte", "pieds": "explication", "f-joue": "plans?k=joue",
@@ -17,8 +19,8 @@ def test_document():
     assert (d.piece, d.id, d.nom, d.type, d.css, d.generer, d.options) == \
         ("sdb", "meuble-bas", "Meuble bas", "construction", dessins.CSS_DOCUMENT, vues.vues, ())
     (v,) = d.variantes
-    assert (v.id, v.nom, v.version, v.figees) == ("", "Meuble bas", "V8.7", document.FIGEES)
-    assert v.changements == tuple(Changement(*c) for c in document.CHANGEMENTS) and len(v.changements) == 18
+    assert (v.id, v.nom, v.version, v.figees) == ("", "Meuble bas", "V8.8", document.FIGEES)
+    assert v.changements == tuple(Changement(*c) for c in document.CHANGEMENTS) and len(v.changements) == 19
     assert not hasattr(document, "CACHE_RENDU")
 
 

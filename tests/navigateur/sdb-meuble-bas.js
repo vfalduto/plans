@@ -1,5 +1,5 @@
 /* @site reel : le meuble bas de la salle de bain sur le vrai site/, construit par python3 site.py (lancer.sh le sert).
-   - Vues : les six vues, les huit repères de Plans et les trois d'Iso (iso, iso-ouvert, éclaté), à 1440, 1100 et
+   - Vues : les huit vues, les huit repères de Plans et les trois d'Iso (iso, iso-ouvert, éclaté), à 1440, 1100 et
      390 px : sans erreur de console ni réponse en erreur, rien ne déborde (huit boutons dans la fiche de Plans,
      tableaux à trois colonnes).
    - Entrée sans fragment : Plans, élévation ; ni Comparer, ni variante, ni Personnaliser.
@@ -8,12 +8,13 @@
    - Fiche de Plans : les liens Découpe et Montage ; fiche d'Iso : le lien Plans.
    - Dessins : aucun aplat noir, aucun texte hors du viewBox (exceptions dans GARDES).
    - Achats : totaux, lien « Meuble haut » vers les achats du meuble haut.
-   - Anciennes adresses (#iso → #iso?k=iso), historique (dix-sept entrées, V8.6 en tête, onze versions figées),
-     redirections, accueil, et la page sans JavaScript. */
+   - Anciennes adresses (#iso → #iso?k=iso), historique (la version de la page en tête, onze versions figées),
+     redirections, accueil, et la page sans JavaScript.
+   - 3D : la scène se dessine, « Ouvrir » la change, chaque pièce se choisit ; Contrôles : aucun point bloquant. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/sdb/meuble-bas/`;
-  const VUES = ["plans", "iso", "decoupe", "montage", "achats", "explication"];
+  const VUES = ["plans", "iso", "3d", "decoupe", "montage", "achats", "controles", "explication"];
   const REPERES = {plans: ["elevation", "plan", "coupe", "placard", "porte", "joue", "colonne", "colonne-dessus"],
                    iso: ["iso", "iso-ouvert", "eclate"]};   // repères par vue
   const TOUS = Object.entries(REPERES).flatMap(([v, ks]) => ks.map(k => [v, k]));   // [vue, repère]
@@ -262,9 +263,10 @@ async page => {
       return {n: li.length, premiere: li.length ? li[0].textContent : "",
               figees: [...document.querySelectorAll('a[href*="archives/"]')].map(a => a.href)};
     });
-    verifier(h.n === 17, `historique : ${h.n} entrées au lieu de 17`);
-    verifier(h.premiere.includes("V8.6"), `historique : la première entrée n'est pas en V8.6 : « ${h.premiere.slice(0, 60)} »`);
     verifier(h.figees.length === 11, `historique : ${h.figees.length} versions figées au lieu de 11`);
+    await ouvrir(page, DOC);
+    const version = await page.evaluate(() => (document.querySelector("#barre").textContent.match(/V\d+\.\d+/) || [""])[0]);
+    verifier(h.n > 0 && version && h.premiere.includes(version), `historique : ${version} n'est pas en tête : « ${h.premiere.slice(0, 60)} »`);
     for (const u of h.figees) {
       const statut = await page.evaluate(async u => (await fetch(u)).status, u);
       verifier(statut === 200, `historique : ${u} en statut ${statut}`);
@@ -288,7 +290,48 @@ async page => {
     verifier(n === 1, `accueil : ${n} lien de la salle de bain vers sdb/meuble-bas/ sur le plan`);
   });
 
-  // ------------------------------------------------------------------ 11. sans JavaScript
+  // ------------------------------------------------------------------ 11. 3D et contrôles
+  await partie("3D et contrôles", async () => {
+    for (const [largeur, hauteur] of LARGEURS) {
+      const t = `3D, ${largeur} px`;
+      await page.setViewportSize({width: largeur, height: hauteur});
+      await ouvrir(page, DOC + "#3d");
+      await attendre(page, () => document.querySelector('section[data-vue="3d"] canvas'), null, `${t} : pas de scène`);
+      const image = clic => page.evaluate(clic => new Promise(fin => {
+        if (clic) document.querySelector('[data-3d="ouvrir"]').click();
+        else dispatchEvent(new Event("resize"));
+        const lire = () => {
+          const c = document.querySelector('section[data-vue="3d"] canvas'), d = document.createElement("canvas");
+          d.width = c.width; d.height = c.height;
+          const x = d.getContext("2d", {willReadFrequently: true});
+          x.drawImage(c, 0, 0);
+          const p = x.getImageData(0, 0, d.width, d.height).data;
+          let peints = 0, bord = 0;
+          for (let k = 3; k < p.length; k += 4) if (p[k] > 200) {
+            const i = (k - 3) / 4, cx = i % d.width, cy = (i / d.width) | 0;
+            peints++;
+            if (cx < 2 || cy < 2 || cx > d.width - 3 || cy > d.height - 3) bord++;
+          }
+          fin({peints, bord});
+        };
+        requestAnimationFrame(lire);
+      }), clic);
+      const r = await image(true);
+      verifier(r.peints > 5000 && r.bord === 0, `${t} : meuble ouvert ${JSON.stringify(r)}`);
+      const noms = await page.locator('[data-3d="piece"] option').allTextContents();
+      for (const n of ["porte (E)", "bac du bas", "bac du haut", "colonne de prises (G)", "machine à laver"])
+        verifier(noms.includes(n), `${t} : « ${n} » absent ${JSON.stringify(noms)}`);
+      await page.selectOption('[data-3d="piece"]', {label: "porte (E)"});
+      const info = await page.locator('[data-3d="info"]').textContent();
+      verifier(info.includes("88 × 50,7 × 1,8"), `${t} : cotes de la porte « ${info} »`);
+    }
+    await ouvrir(page, DOC + "#controles");
+    await vueAffichee(page, "controles", "contrôles");
+    const c = await page.evaluate(() => document.querySelector('section[data-vue="controles"]').textContent);
+    verifier(c.includes("0 point bloquant") && c.includes("D'où viennent les cotes"), `contrôles : « ${c.slice(0, 120)} »`);
+  });
+
+  // ------------------------------------------------------------------ 12. sans JavaScript
   await partie("sans JavaScript", async () => {
     const sansJs = await page.context().browser().newContext({javaScriptEnabled: false});
     try {
@@ -306,7 +349,7 @@ async page => {
                   titres: ["Pièces", "Pose de la colonne", "Les deux meubles", "Mesures"].filter(x => texte.includes(x))};
         });
         const suite = s.vues.every((v, i) => i === 0 || v[1] >= s.vues[i - 1][2] - 1);
-        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES) && suite && s.titres.length === 4,
+        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES.filter(v => v !== "3d")) && suite && s.titres.length === 4,
                  `sans JavaScript, ${largeur} px : ${JSON.stringify(s)}`);
         const d = await debordements(p);
         verifier(!d.some(x => x.startsWith("page")), `sans JavaScript, ${largeur} px : déborde (${d.join(" ; ")})`);

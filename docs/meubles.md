@@ -48,6 +48,15 @@ entière. Un rond : `forme="cyl_y"`. `repere="M"` impose le repère du débit.
 Une planche posée sur plusieurs appuis : `Charge("Tablette", 14, "livres", portee=55)`, 14 kg par travée de 55 ; les bouts qui
 dépassent sont calculés aussi. Sans `portee`, la planche ne tient que par ses deux bouts : plus prudent.
 
+Une porte coulissante : `Coulissante("porte nord", 40)` dans `mobiles`, sa course le long du mur (négative : vers -y). Un tiroir ou
+un bac derrière une porte : `Tiroir("bac", 60, derriere="porte")` ; le contrôle ouvre d'abord la porte, autant que les murs le
+permettent, puis regarde si le bac passe devant elle. Une planche de biais : `angle=45`, en degrés de x vers y ; on la décrit
+droite, elle tourne autour de son milieu.
+
+Limites connues : un meuble se pose dans la pièce par `position`, sans le tourner. Une fiche écrite pour un mur est (la salle de
+bain) donne ses obstacles dans son propre repère, et ne va pas encore telle quelle dans la 3D d'une pièce entière. Une pièce de porte
+ou de tiroir ne peut pas être de biais.
+
 Plusieurs compositions d'un même meuble : une `Variante` du document par composition, et `vues(variante)` qui rend toutes les
 vues de celle-ci. Le choix est dans la barre, le même pour tous les onglets.
 
