@@ -75,7 +75,6 @@ html[data-vue="explication"] .contenu > .vue[data-vue="explication"]{display:blo
 .arbre ul a .ico{width:16px;height:16px}
 .arbre a:hover{color:var(--tapis-texte);background:var(--tapis-survol)}
 .arbre ul a[aria-current="page"]{color:var(--tapis-texte);font-weight:600;border-left-color:var(--repere);background:var(--tapis-survol)}
-.arbre a .num{margin-left:auto;font:500 13.5px var(--ui);color:var(--tapis-muet)}
 .rail-pied{margin:10px 0 0;padding-top:8px;border-top:1px solid var(--tapis-ligne);font-size:15px}
 .rail-pied a{display:flex;align-items:center;gap:9px;padding:8px 16px 8px 13px;border-left:3px solid transparent;text-decoration:none;color:var(--tapis-muet)}
 .rail-pied a:hover,.rail-pied a[aria-current="page"]{color:var(--tapis-texte);background:var(--tapis-survol)}

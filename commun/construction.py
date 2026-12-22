@@ -1,7 +1,8 @@
 """Construction de site/ : pages des documents, historiques, journal, accueil, fichiers communs et redirections.
 
 site.py déclare les pièces et les documents, puis appelle `commande`. Tout s'écrit dans `sortie` (site/), rien
-ailleurs. Un fichier n'est réécrit que si son contenu change.
+ailleurs. Un fichier n'est réécrit que si son contenu change. Les pages construites sont hors de git (.gitignore) :
+GitHub Actions les construit à la publication.
 
 site/ n'est jamais vidé : il garde ce qui ne se régénère pas (archives/ : pages figées, versions figées et
 archives/figees.json ; rendus copiés par les recettes de rendu ; images des archives ; page de la porte du cellier).
@@ -282,7 +283,7 @@ RAIL = re.compile(r'<nav class="rail tapis" id="rail".*?</nav>', re.S)
 
 
 def _rafraichir_menus(site: Site, sortie: Path, sauf: tuple[str, str]) -> None:
-    """Remplace le menu des pages déjà construites des autres documents (version affichée, documents ajoutés)."""
+    """Remplace le menu des pages déjà construites des autres documents (documents ajoutés ou renommés)."""
     for piece in site.pieces:
         for doc in piece.documents:
             if (doc.piece, doc.id) == sauf:

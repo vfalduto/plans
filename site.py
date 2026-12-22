@@ -5,7 +5,8 @@
   python3 site.py --figer <piece>/<document>[/<variante>]  fige la version en cours d'une variante
 
 Chaque document est le Document de pieces/<piece>/<document>/document.py, et son ancienne page est une Redirection.
-Ce que la construction ne régénère pas vit dans site/ : archives/ (pages figées), la page de la porte du cellier
+Les pages construites ne sont pas dans git : GitHub Actions les construit à la publication (.github/workflows/pages.yml).
+Ce que la construction ne régénère pas vit dans site/, suivi par git : archives/ (pages figées), la page de la porte du cellier
 (3d/v13/porte.py), les images des archives. Toute la logique est dans commun/construction.py (`import site` donne le module standard de Python : ne rien importer d'ici).
 """
 import sys

@@ -123,7 +123,8 @@ def _historique(doc: Document) -> str:
 # ------------------------------------------------------------------ menu de gauche
 
 def menu(site: Site, courant: tuple[str, str] | None, depuis: str) -> str:
-    """Le menu des pièces et des documents, réduit par défaut ; le document `courant` porte aria-current."""
+    """Le menu des pièces et des documents, réduit par défaut ; le document `courant` porte aria-current. Pas de
+    numéro de version ici : il ferait changer toutes les pages à chaque version d'un document."""
     arbre = []
     for p in site.pieces:
         ici = courant is not None and courant[0] == p.id
@@ -132,9 +133,8 @@ def menu(site: Site, courant: tuple[str, str] | None, depuis: str) -> str:
             genre = GENRE[d.type]
             titre = d.nom if d.nom == genre else f"{d.nom} ({genre.lower()})"
             actuel = ' aria-current="page"' if ici and courant[1] == d.id else ""
-            version = f'<span class="num txt">{_e(d.variantes[0].version)}</span>'
             docs.append(f'<li><a href="{_e(relatif(adresse(d), depuis))}" title="{_e(titre)}"{actuel}>'
-                        f'{icone(d.type)}<span class="txt">{_e(d.nom)}</span>{version}</a></li>')
+                        f'{icone(d.type)}<span class="txt">{_e(d.nom)}</span></a></li>')
         arbre.append(
             f'<li><a class="piece{" ici" if ici else ""}" href="{_e(relatif(adresse(p.documents[0]), depuis))}"'
             f' title="{_e(p.nom)}">{icone(p.id if p.id in ICONES else "plan")}<span class="txt">{_e(p.nom)}</span>'

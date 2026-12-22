@@ -281,17 +281,18 @@ def test_commande_seulement(tmp_path):
 
 
 def test_seulement_rafraichit_le_menu(tmp_path):
-    """Reconstruire un document met à jour sa version dans le menu des pages déjà construites des autres."""
+    """Reconstruire un document renommé met à jour le menu des pages déjà construites des autres ; sa version n'y est pas."""
     autre = dataclasses.replace(ESSAI.DOCUMENT, id="autre", nom="Autre")
     piece = Piece("essai", "Essai", (ESSAI.DOCUMENT, autre))
     construire(Site((piece,)), (), tmp_path, tmp_path / "site")
     v = dataclasses.replace(autre.variantes[0], version="V9.9")
-    autre2 = dataclasses.replace(autre, variantes=(v,) + autre.variantes[1:])
+    autre2 = dataclasses.replace(autre, nom="Renommé", variantes=(v,) + autre.variantes[1:])
     construire(Site((Piece("essai", "Essai", (ESSAI.DOCUMENT, autre2)),)), (), tmp_path, tmp_path / "site",
                seulement="essai/autre")
     for f in ("essai/amenagement/index.html", "essai/amenagement/c.html", "essai/amenagement/historique.html",
               "index.html", "journal.html"):
-        assert '<span class="num txt">V9.9</span>' in _lire(tmp_path / "site" / f), f
+        rail = re.search(r'<nav class="rail.*?</nav>', _lire(tmp_path / "site" / f), re.S).group()
+        assert '<span class="txt">Renommé</span>' in rail and "V9.9" not in rail, f
 
 
 def test_documents_declares(construit):
@@ -430,9 +431,9 @@ def test_historique_de_l_entree(construit):
 
 
 def test_workflow_publie_site():
-    """Le workflow publie site/ et aucun fichier de site/ n'est un lien symbolique."""
+    """Le workflow construit puis publie site/ et aucun fichier de site/ n'est un lien symbolique."""
     flux = (RACINE / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
-    assert "path: site" in flux
+    assert flux.index("actions/checkout") < flux.index("run: python3 site.py") < flux.index("path: site")
     assert "upload-pages-artifact@v3" in flux
     assert "deploy-pages@v5" in flux
     liens = [p for p in (RACINE / "site").rglob("*") if p.is_symlink()]
