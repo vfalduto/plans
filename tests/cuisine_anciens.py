@@ -11,6 +11,7 @@ import pytest
 from tests.outils import RACINE
 
 ANCIEN = RACINE / "3d" / "v13"
+FIGEE = "V13.32"         # version affichée par les pages figées de fixtures/cuisine/
 FIXTURES = RACINE / "tests" / "fixtures" / "cuisine"
 _NOMS = ("modele", "porte")
 _cache = {}

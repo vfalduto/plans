@@ -8,7 +8,8 @@ import re
 from commun.construction import construire
 from commun.modele import Piece, Site
 from pieces.cuisine.amenagement import document, imprimable
-from tests.cuisine_anciens import FIXTURES
+from pieces.cuisine.modele import VERSION
+from tests.cuisine_anciens import FIGEE, FIXTURES
 from tests.outils import RACINE
 
 IMPRIMABLE = "cuisine/amenagement/imprimable.html"
@@ -21,7 +22,7 @@ def _sans_median(page):
 
 
 def test_imprimable_identique_hors_liens():
-    attendu = (FIXTURES / "imprimable.html").read_text(encoding="utf-8")
+    attendu = (FIXTURES / "imprimable.html").read_text(encoding="utf-8").replace(FIGEE, VERSION)
     attendu = _sans_median(attendu.replace('href="favicon.svg"', 'href="../../favicon.svg"')
                            .replace('href="apple-touch-icon.png"', 'href="../../apple-touch-icon.png"')
                            .replace('href="cuisine-v13.html"', 'href="./"'))

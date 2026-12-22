@@ -14,7 +14,7 @@ En ligne de commande (les recettes `just rendu` et `just rendu-apercu` appellent
     python3 -m commun.rendu_cache rendre <piece>/<document> [<échantillons> [caméra ...]]
     python3 -m commun.rendu_cache apercu <piece>/<document> [caméra ...]
 La variante d'identifiant vide (document sans variante) s'écrit `-`. La version de Blender, qui entre dans l'empreinte,
-est demandée à `BLENDER_REEL` s'il est défini, sinon à `BLENDER` (défaut /opt/homebrew/bin/blender).
+est demandée à `BLENDER_REEL` s'il est défini, sinon à `BLENDER` (défaut outils/blender_seul.py).
 """
 import dataclasses
 import hashlib
@@ -29,13 +29,14 @@ from pathlib import Path
 
 from commun.modele import Camera
 
-FICHIER = Path("cache/empreintes.json")
+EMPREINTES = Path("cache/empreintes")   # un fichier par document : deux pièces rendues en parallèle fusionnent sans conflit
 # textes et constantes de page seulement : le rendu ne les lit pas (DOCUMENT, construit à la première lecture, décrit
 # la page)
 EXCLUES = ("CAMERAS", "CHANGEMENTS", "VERSION", "BASE", "ZONES", "RENDUS", "FIGEES_ANCIENNES", "DOCUMENT",
            "CACHE_RENDU")
-BLENDER = os.environ.get("BLENDER", "/opt/homebrew/bin/blender")
 RACINE = Path(__file__).resolve().parent.parent
+DEFAUT_BLENDER = str(RACINE / "outils" / "blender_seul.py")   # un seul Blender à la fois, tous worktrees confondus
+BLENDER = os.environ.get("BLENDER", DEFAUT_BLENDER)
 USAGE = """usage :
     python3 -m commun.rendu_cache variantes <piece>/<document>
     python3 -m commun.rendu_cache liste <piece>/<document> <variante> <échantillons> [caméra ...]
@@ -127,11 +128,11 @@ def _lire(fichier: Path) -> dict:
         return {}
 
 
-def a_rendre(cle: str, emp: str, fichier: Path = FICHIER) -> bool:
+def a_rendre(cle: str, emp: str, fichier: Path) -> bool:
     return _lire(fichier).get(cle) != emp
 
 
-def noter(cle: str, emp: str, fichier: Path = FICHIER) -> None:
+def noter(cle: str, emp: str, fichier: Path) -> None:
     notes = _lire(fichier)
     notes[cle] = emp
     fichier.parent.mkdir(parents=True, exist_ok=True)
@@ -164,7 +165,7 @@ def declaration(document: str) -> CacheRendu:
 
 def _version_blender() -> str:
     """Première ligne de `--version`, demandée à `BLENDER_REEL` s'il est défini (le Blender que lance
-    blender-seul.sh : la question n'attend pas le verrou d'un rendu), sinon à `BLENDER`. Code non nul ou sortie vide
+    blender_seul.py : la question n'attend pas le verrou d'un rendu), sinon à `BLENDER`. Code non nul ou sortie vide
     (attente du verrou expirée) : `Erreur`, avec la sortie d'erreur de la commande."""
     binaire = os.environ.get("BLENDER_REEL") or BLENDER
     try:
@@ -198,6 +199,10 @@ def empreintes(document: str, variante: str, echantillons: str) -> dict:
     return {c.id: empreinte(c, donnees, reglages, code, blender) for c in cameras}
 
 
+def _fichier(document: str) -> Path:
+    return EMPREINTES / (document.replace("/", "-") + ".json")
+
+
 def _cle(document: str, variante: str, camera: str) -> str:
     return f"{document}/{variante}/{camera}" if variante else f"{document}/{camera}"
 
@@ -221,15 +226,13 @@ def _commande(argv: list[str]) -> None:
     if inconnues:
         raise Erreur(f"caméra inconnue : {', '.join(inconnues)}")
     if action == "liste":   # caméras demandées, sinon celles dont l'empreinte a changé
-        print(" ".join(vues or [c for c, e in emps.items() if a_rendre(_cle(document, variante, c), e, FICHIER)]))
+        print(" ".join(vues or [c for c, e in emps.items() if a_rendre(_cle(document, variante, c), e, _fichier(document))]))
     else:
         for c in vues:
-            noter(_cle(document, variante, c), emps[c], FICHIER)
+            noter(_cle(document, variante, c), emps[c], _fichier(document))
 
 
 # ------------------------------------------------------------------ lancement de Blender
-
-DEFAUT_BLENDER = "/opt/homebrew/bin/blender"
 
 
 def _cameras(document: str) -> list[str]:
@@ -292,7 +295,7 @@ def rendre(document: str, echantillons: str = "64", vues: list[str] | None = Non
         if vues:
             cles = [c for c in vues if c in emps]
         else:
-            cles = [c for c, e in emps.items() if a_rendre(_cle(document, variante, c), e, FICHIER)]
+            cles = [c for c, e in emps.items() if a_rendre(_cle(document, variante, c), e, _fichier(document))]
         if not cles:
             print(f"{document} {variante or '-'} : rien à rendre")
             continue
@@ -319,7 +322,7 @@ def rendre(document: str, echantillons: str = "64", vues: list[str] | None = Non
                     for m in _masques(source):
                         shutil.copy(m, destination / (nom + m.stem[len(source.stem):] + m.suffix))
         for c in cles:
-            noter(_cle(document, variante, c), emps[c], FICHIER)
+            noter(_cle(document, variante, c), emps[c], _fichier(document))
     if fait:
         subprocess.run([sys.executable, "site.py", document], cwd=RACINE, check=True)
 

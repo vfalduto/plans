@@ -1,17 +1,20 @@
 """Le meuble haut de la salle de bain : le débit, le calepinage des seules pièces du caisson, le chant, la liste
 d'achats et son total.
 
-Le modèle est celui de 3d/sdb/modele.py (V6.4, `M`), chargé par pieces.sdb.ancien : il décrit toujours le caisson haut et
-l'ancien meuble bas V6, que les étapes 9 et 10 dessinent encore. Il reste donc en place (cad.py et les essais de
+Le modèle est celui de 3d/sdb/modele.py (V6.4, `M`), chargé par pieces.sdb.ancien. Il décrit le caisson haut, mais aussi
+l'ancien meuble bas V6 : ne rien en lire du bas (Z_DESSUS, Z_PLAN, FACE…). Tout ce qui touche au meuble bas vient de `B`
+(pieces/sdb/meuble_bas/modele.py), comme CALE. Il reste en place (cad.py et les essais de
 explorations/ le lisent aussi). Les calculs ci-dessous sont repris de 3d/sdb/plan.py, haut.py et pages.py, qui
 produisaient la page du meuble haut ; un test garde leurs résultats.
 """
 from pieces.sdb import ancien
+from pieces.sdb.meuble_bas import modele as B
 from pieces.sdb.meuble_haut import calepinage as CAL
 
 M = ancien.modele()
 
 VERSION = M.VERSION             # V6.4
+CALE = M.CH["z0"] - B.Z_DESSUS  # du dessus du plan de travail au dessous du caisson : hauteur des cales de pose
 # usage des matériaux dans le débit du haut seul (le catalogue de modele.py décrit aussi le meuble bas)
 USAGES = {"G": "tasseau de joint du fond G12 (non traité : poncer, puis peindre ou vernir toutes les faces)"}
 
@@ -69,7 +72,6 @@ def section(p: dict) -> str:
 
 # ------------------------------------------------------------------ calepinage et chant
 _SEUL = []
-_DEUX = []
 _CH = []
 
 
@@ -78,13 +80,6 @@ def calepinage_seul() -> dict:
     if not _SEUL:
         _SEUL.append(CAL.calepinage(debit_haut()))
     return _SEUL[0]
-
-
-def calepinage_deux() -> dict:
-    """Calepinage des deux meubles V6 (le haut dans les chutes du bas) : il sert au métrage du chant."""
-    if not _DEUX:
-        _DEUX.append(CAL.calepinage_meubles(debit()))
-    return _DEUX[0]
 
 
 def _rouleaux(longueurs):
@@ -103,39 +98,36 @@ def _rouleaux(longueurs):
 def chants() -> dict:
     """Chant thermocollant à plaquer, d'après le calepinage : pour chaque pièce, ses chants coupés visibles
     (M.CHANT["visibles"]) moins ceux qui tombent sur un chant long d'usine de la tablette. Renvoie chants
-    [(repère, étape, longueur mm)], total, rouleaux achetés, rouleaux par étape et mètres par meuble."""
+    [(repère, étape, longueur mm)], rouleaux achetés, rouleaux par étape et mètres."""
     if _CH:
         return _CH[0]
     deb = {p["rep"]: p for p in debit()}
     etape = {b.rep: b.etape for b in M.PIECES if b.rep}
-    cal = calepinage_deux()
     r = []
-    for st in cal:
-        for grp in ("bas", "neufs"):
-            for pn in cal[st][grp]:
-                for rep, x, y, a, b in pn.poses():
-                    if rep not in M.CHANT["visibles"]:
-                        continue
-                    L, l = deb[rep]["L"], deb[rep]["l"]
-                    usine = (y == 0) + (y + b == pn.fmt["l"])           # chants posés sur un chant long d'usine
-                    longs, courts = M.CHANT["visibles"][rep]
-                    if a == L and L != l:
-                        longs = max(0, longs - usine)
-                    else:
-                        courts = max(0, courts - usine)
-                    r += [(rep, etape[rep], L + M.CHANT["marge"])] * longs + [(rep, etape[rep], l + M.CHANT["marge"])] * courts
+    for cal in calepinage_seul().values():
+        for pn in cal["retenu"]["panneaux"]:
+            for rep, x, y, a, b in pn.poses():
+                if rep not in M.CHANT["visibles"]:
+                    continue
+                L, l = deb[rep]["L"], deb[rep]["l"]
+                usine = (y == 0) + (y + b == pn.fmt["l"])           # chants posés sur un chant long d'usine
+                longs, courts = M.CHANT["visibles"][rep]
+                if a == L and L != l:
+                    longs = max(0, longs - usine)
+                else:
+                    courts = max(0, courts - usine)
+                r += [(rep, etape[rep], L + M.CHANT["marge"])] * longs + [(rep, etape[rep], l + M.CHANT["marge"])] * courts
     par_etape = {}
     for e in sorted({e for _, e, _ in r}):
         par_etape[e] = _rouleaux([lg for _, e2, lg in r if e2 == e])
-    metres = {m: sum(lg for rep, _, lg in r if M.meuble(rep) == m) / 1000 for m in ("bas", "haut")}
-    _CH.append(dict(chants=r, total=sum(lg for _, _, lg in r), rouleaux=_rouleaux([lg for _, _, lg in r]),
-                    par_etape=par_etape, metres=metres))
+    _CH.append(dict(chants=r, rouleaux=_rouleaux([lg for _, _, lg in r]), par_etape=par_etape,
+                    metres=sum(lg for _, _, lg in r) / 1000))
     return _CH[0]
 
 
 def metres_chant() -> float:
     """Métrage de chant du caisson haut, en m."""
-    return chants()["metres"]["haut"]
+    return chants()["metres"]
 
 
 def rouleaux_haut() -> int:
@@ -206,6 +198,22 @@ def total() -> float:
 
 # ------------------------------------------------------------------ montage
 ETAPES = M.MEUBLE_HAUT_ETAPES           # les étapes 8, 9 et 10 du modèle
+
+
+def rang(n: int) -> int:
+    """Numéro affiché de l'étape n du modèle : 1, 2, 3 (l'ancienne notice commune aux deux meubles disait 8, 9, 10)."""
+    return ETAPES.index(n) + 1
+
+
+def operations(n: int) -> list[dict]:
+    """Les opérations de l'étape n, la hauteur des cales reprise du vrai meuble bas (le modèle y met celle de l'ancien)."""
+    ancienne, vraie = f"deux cales de {cm(M.Z_HAUT - M.Z_DESSUS)} ", f"deux cales de {cm(CALE)} "
+    ops = [dict(o, texte=o["texte"].replace(ancienne, vraie)) for o in M.ETAPES[n][2]]
+    if n == M.POSE_HAUT and not any(vraie in o["texte"] for o in ops):
+        raise ValueError("étape de pose du meuble haut : hauteur des cales introuvable dans 3d/sdb/modele.py")
+    return ops
+
+
 N_PORTES = sum(1 for b in M.PIECES if b.rep == "K6")
 
 

@@ -13,6 +13,8 @@ Selon une option « choix » : un élément qui ne vaut que pour une valeur port
 `si`) ; une zone le porte par son champ `si`, une scène de l'iso ou d'une caméra par `vue_iso(…, option=…)`,
 `vue_camera(…, option=…)`.
 """
+import functools
+import hashlib
 import re
 from dataclasses import dataclass
 from html import escape
@@ -184,10 +186,17 @@ def rendu(dossier: Path, variante: str, cle: str, valeur: str = "") -> Rendu:
 
 
 def _ver(r, chemin):
-    """`chemin` (rendu ou masque de `r`) suivi de `?v=<date du fichier>` : un rendu refait change d'adresse, le
-    navigateur ne ressert pas l'ancienne image de son cache ; tel quel si le fichier manque."""
+    """`chemin` (rendu ou masque de `r`) suivi de `?v=<empreinte du contenu>` : un rendu refait change d'adresse, le
+    navigateur ne ressert pas l'ancienne image de son cache, et un clone neuf construit la même page ; tel quel si le
+    fichier manque."""
     p = r.fichier.parent / Path(chemin).name
-    return f"{chemin}?v={p.stat().st_mtime_ns // 10 ** 9:x}" if p.exists() else chemin
+    return f"{chemin}?v={_empreinte_image(p, p.stat().st_mtime_ns)}" if p.exists() else chemin
+
+
+@functools.lru_cache(maxsize=None)
+def _empreinte_image(p, date):
+    """Début du sha256 de l'image ; `date` ne sert qu'à relire un fichier refait pendant le même processus."""
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:8]
 
 
 def _calque(r, filtre, marque="", veinage=""):

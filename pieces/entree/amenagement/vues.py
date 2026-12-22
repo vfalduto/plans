@@ -221,9 +221,9 @@ def _explication_principale(M, D):
 
 
 def _explication_victor(M, D):
-    b, pe, mi, cd, co, mh = M.CHAUSSURES, M.PENDERIE, M.MIROIR, M.CADRES, M.CONSOLE, M.MEUBLE_HAUT
+    b, pe, mi, co, mh = M.CHAUSSURES, M.PENDERIE, M.MIROIR, M.CONSOLE, M.MEUBLE_HAUT
     lp, pp = pe["y1"] - pe["y0"], pe["x1"] - pe["x0"] - pe["facade"]
-    chapo = (f'Variante de l\'<a href="./">aménagement {M.BASE}</a>. Une console sous le tableau électrique ; en '
+    chapo = (f'Variante de l\'<a href="./">aménagement principal</a>. Une console sous le tableau électrique ; en '
              "face, un banc à chaussures bas à abattants, avec son coussin, prend la place de la penderie face à la salle "
              "de bain, une étagère flottante et un meuble haut de même forme au-dessus ; il file jusqu'à la penderie et "
              "s'y termine par un bout plein au coin arrondi. La penderie, un PAX d'IKEA de 75 × 35 sur plinthe, passe "
@@ -235,7 +235,7 @@ def _explication_victor(M, D):
     achats = _achats(M, False, "Prix IKEA France relevés sur les fiches produit le 13/11/2026, en blanc. Charnières "
                      "KOMPLEMENT en plus (nombre et prix à lire sur la fiche des portes), bandeau et fixation murale non comptés.")
     matieres = [
-        ("Sol", f'Carrelage {M.CARRELAGE["nom"]}, comme la {M.BASE}.'),
+        ("Sol", f'Carrelage {M.CARRELAGE["nom"]}, comme la version principale.'),
         ("Murs", "Couloir : teinte Plum Living au choix dans « Personnaliser », Galet par défaut ; l'entrée en "
                  f'{M.INDIA["nom"]} ({M.INDIA["couleur"]}).'),
         ("Meubles", "Proposition des rendus : banc à chaussures, étagère, meuble haut et console en chêne miel, essence "
@@ -243,7 +243,7 @@ def _explication_victor(M, D):
                     "en tissu, teinte au choix dans « Personnaliser » ; penderie PAX (caisson, portes FORSAND, bandeau) "
                     "peinte en India comme les murs ; cadres noirs fins, passe-partout blanc. À choisir.")]
     verifier = [
-        f'<b>Passage</b> : {pe["x0"]} cm entre la penderie et le mur ouest, contre 85 en {M.BASE}. Porte de 50 ouverte, '
+        f'<b>Passage</b> : {pe["x0"]} cm entre la penderie et le mur ouest, contre {document.CHAUSSURES["x0"]} dans la version principale. Porte de 50 ouverte, '
         f'il reste {pe["x0"] - pe["portes"][0]} cm.',
         "<b>Peinture du PAX</b> : caisson et portes FORSAND sont en mélaminé blanc : poncer légèrement, sous-couche "
         "d'accrochage, puis la peinture des murs (ou une laque teintée à l'identique). Autre piste : des façades sur "
@@ -261,28 +261,29 @@ def _explication_victor(M, D):
         f'qui sépare le salon du couloir et de la chambre ({M.BANC_MUR["b"][0] - M.BANC_MUR["a"][0]} en x, '
         f'{M.BANC_MUR["a"][1] - M.BANC_MUR["b"][1]} en y), d\'après le relevé : à vérifier au mètre.',
         f'<b>Interphone</b> : le miroir est calé {M.INTERPHONE["y0"] - mi["y1"]} cm à côté ; sa position est à relever.',
-        f'<b>Tableau électrique, plafond</b> : mêmes points que la <a href="./">{M.BASE}</a>.']
+        f'<b>Tableau électrique, plafond</b> : mêmes points que la <a href="./">version principale</a>.']
+    # la version principale telle qu'elle est aujourd'hui : tout se lit dans document.py
     c = M.CHAUSSURES
-    ncd = cd["colonnes"] * cd["rangs"]
+    pb, pc, pp_, ph = document.BANC, document.CHAUSSURES, document.PENDERIE, document.MEUBLE_HAUT
     diff = [
-        ("Sous le tableau électrique", "Banc 95 × 38", f'Console {co["x1"] - co["x0"]} × {co["y1"] - co["y0"]} à {co["z1"]}'),
-        ("Face nord de la salle de bain", "Penderie 84 × 40 toute hauteur",
+        ("Sous le tableau électrique", f'Banc {pb["x1"] - pb["x0"]} × {pb["y1"] - pb["y0"]} à {pb["z1"]}', f'Console {co["x1"] - co["x0"]} × {co["y1"] - co["y0"]} à {co["z1"]}'),
+        ("Face nord de la salle de bain", f'Penderie IKEA PAX {pp_["x1"] - pp_["x0"]} × {pp_["caisson"]} × {pp_["h"]} sur plinthe, bandeau jusqu\'au plafond',
          f'Banc à chaussures {c["x1"] - c["x0"]} × {b["y1"] - b["y0"]}, un niveau d\'abattants, coussin, jusqu\'au PAX ; '
          "une étagère flottante et un meuble haut de même forme au-dessus"),
-        ("Angle", "Quart de cercle R 25", f'Bout plein en chêne, coin R {b["r"]}, sur plinthe'),
-        ("Cloison de la salle de bain, après le coin", "Meuble à chaussures, premier module (83)",
+        ("Angle", f'Bout plein en chêne du meuble à chaussures, coin R {document.ANGLE["r"]}, sur plinthe', f'Bout plein en chêne, coin R {b["r"]}, sur plinthe'),
+        ("Cloison de la salle de bain, après le coin", f'Meuble à chaussures {pc["y1"] - pc["y0"]} × {pc["x1"] - pc["x0"]}, haut de {pc["z1"] + pc["plateau"]}, '
+         f'{len(pc["portes"])} portes et un tiroir',
          f'Penderie IKEA PAX {lp} × {pp} × {pe["h"]} sur plinthe, bandeau jusqu\'au plafond'),
-        ("Cloison de la salle de bain, côté porte", "Meuble à chaussures, second module (83), miroir",
-         "Sol libre, les 4 patères, applique"),
-        ("Meuble haut", "En travers de la branche d'entrée, 110 × 40",
+        ("Meuble haut", f'Au-dessus du meuble à chaussures, de {ph["z0"]} à {ph["z1"]} + fileur, {len(ph["portes"])} portes de placard et '
+         "une colonne technique",
          f'Au-dessus du banc et de l\'étagère, de {mh["z0"]} à {mh["z1"]} + fileur, 2 portes de placard'),
-        ("Mur ouest de l'entrée", "Interphone",
-         f'{ncd} cadres, miroir {mi["y1"] - mi["y0"]} × {mi["z1"] - mi["z0"]}, interphone'),
-        ("Chaussures", "≈ 24 paires", f"≈ {M.PAIRES} paires"),
-        ("Passage le plus étroit", "85 (devant le meuble à chaussures)", f'{pe["x0"]} (devant la penderie)')]
+        ("Chaussures", f"≈ {document.PAIRES} paires", f"≈ {M.PAIRES} paires"),
+        ("Passage le plus étroit", f'{pc["x0"]} (devant le meuble à chaussures)', f'{pe["x0"]} (devant la penderie)')]
     lignes = "".join(f"<tr><td>{_e(a)}</td><td>{_e(x)}</td><td>{_e(y)}</td></tr>" for a, x, y in diff)
-    avant = (f'<h2>Différences avec la {M.BASE}</h2><div class="defile"><table><thead><tr><th>Élément</th>'
-             f'<th>{M.BASE}</th><th>Version PAX couloir</th></tr></thead><tbody>{lignes}</tbody></table></div>')
+    avant = (f'<h2>Différences avec la version principale</h2><div class="defile"><table><thead><tr><th>Élément</th>'
+             f'<th>Version principale ({document.VERSION})</th><th>Version PAX couloir</th></tr></thead><tbody>{lignes}</tbody></table></div>'
+             "<p>Identiques dans les deux versions : les patères et leur applique, le miroir, l'interphone, la "
+             "peinture India et la galerie de cadres (un peu plus au nord dans la version PAX couloir).</p>")
     return _article(M, D, "pax-couloir", chapo, stats, achats, matieres, verifier,
                     "Dimensions : pieces/entree/amenagement/victor.py.", avant)
 

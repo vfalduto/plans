@@ -222,8 +222,8 @@ def principes(M):
     ncd = cd["colonnes"] * cd["rangs"]
     return [
         ("① Banc à chaussures et meuble haut",
-         f"À la place de la penderie, contre la face nord de la salle de bain : comme celui de la {M.BASE}, mais d'un seul "
-         f"niveau d'abattants et plus profond. Deux abattants de {b['modules'][0][1] - b['modules'][0][0]} sur "
+         f"À la place de la penderie, contre la face nord de la salle de bain : plus bas que celui de la version "
+         f"principale et plus profond, avec un seul niveau d'abattants. Deux abattants de {b['modules'][0][1] - b['modules'][0][0]} sur "
          f"{b['z1'] - b['socle']} de haut (environ {M.PAIRES_MEUBLE} paires), plateau vide-poche en chêne à "
          f"{b['z1'] + b['plateau']} sur lequel on s'assoit, avec un coussin de {M.COUSSIN['ep']} (teinte au choix dans "
          f"« Personnaliser »). À l'ouest, il se prolonge jusqu'à la façade du PAX par un volume plein en chêne, coin "
@@ -236,7 +236,7 @@ def principes(M):
          f"{b['x0']} entre le bout du banc et le mur ouest, {M.BANC_MUR['d']:.0f} en diagonale du coin du banc au coin du "
          "mur qui sépare le salon de la chambre."),
         ("③ Penderie IKEA PAX",
-         f"Contre la cloison de la salle de bain, à partir de son coin, à la place du premier module à chaussures : un "
+         f"Contre la cloison de la salle de bain, à partir de son coin, à la place du meuble à chaussures : un "
          f"caisson PAX de {lp} × {pp} × {pe['z1']}, fermé par une porte FORSAND de {pe['portes'][0]} et une de "
          f"{pe['portes'][1]} (229 de haut ; c'est la combinaison IKEA pour un caisson de 75), ouvertes vers l'ouest. À "
          f"{pp} de profondeur, les cintres se suspendent de face sur la tringle KOMPLEMENT à {pe['tringle']} (environ "
@@ -259,5 +259,5 @@ def principes(M):
          f"dans le passage."),
         ("Mur nord et entrée en India",
          f"Le tableau électrique reste dégagé au-dessus de la console. Au sud de y {M.INDIA['y0']}, murs, plafond et "
-         f"porte d'entrée en {M.INDIA['nom']}, comme dans la {M.BASE}."),
+         f"porte d'entrée en {M.INDIA['nom']}, comme dans la version principale."),
     ]
