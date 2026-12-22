@@ -13,7 +13,7 @@ import math
 
 from commun.modele import Camera
 from commun.rendu_cache import CacheRendu
-from pieces.salon.enfilade.document import ENFILADE
+from meubles.enfilade import ENFILADE
 from pieces.salon.piece import Bloc
 
 VERSION = "V1.9"
@@ -227,11 +227,11 @@ CAMERAS = (
 # Empreinte des rendus (commun/rendu_cache.py) : la pièce, les deux meubles de la scène (l'enfilade est sous les étagères),
 # puis le script de rendu et ses volumes. Les quatre dispositions sont déclarées (une variante oubliée ne serait jamais
 # rendue), mais seule Actuelle a des rendus : la recette `just rendu salon/etageres` ne lance qu'elle, rendus/actuelle-<caméra>.jpg.
-_DONNEES = ("pieces.salon.piece", "pieces.salon.enfilade.document", "pieces.salon.etageres.document",
+_DONNEES = ("pieces.salon.piece", "meubles.enfilade", "pieces.salon.etageres.document",
             "pieces.salon.amenagement.document")   # sol et plinthes (rendu.py du salon)
 CACHE_RENDU = CacheRendu(variantes={"actuelle": _DONNEES, "rangs": _DONNEES, "decalee": _DONNEES, "escalier": _DONNEES},
                          code=("pieces/salon/rendu_meubles.py", "pieces/salon/amenagement/rendu.py",
-                               "pieces/salon/etageres/volumes.py", "pieces/salon/enfilade/volumes.py",
+                               "pieces/salon/etageres/volumes.py",
                                "pieces/salon/meubles.py", "3d/rendu.py"),
                          cameras="pieces.salon.etageres.document",
                          script="pieces/salon/rendu_meubles.py", sortie=("SALON_SORTIE", "3d/sortie"),

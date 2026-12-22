@@ -31,7 +31,8 @@ USAGE = """Construction de site/ :
   python3 site.py <piece>/<document>                       reconstruit ce document, le menu, l'accueil et le journal
   python3 site.py --figer <piece>/<document>[/<variante>]  fige la version en cours d'une variante"""
 
-COMMUNS = ("commun/site.css", "commun/site.js")
+COMMUNS = ("commun/site.css", "commun/site.js", "commun/visionneuse.js", "commun/three/three.module.min.js",
+           "commun/three/three.core.min.js", "commun/three/LICENCE.txt")
 
 FIGEES = "archives/figees.json"
 

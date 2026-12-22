@@ -1,5 +1,5 @@
 /* @site reel : l'Enfilade du salon sur le vrai site/, construit par python3 site.py (tests/navigateur/lancer.sh le sert).
-   - Vues : les six vues, les quatre repères de Plans (élévation, profil, dessus, éclaté) et les deux d'Iso (iso,
+   - Vues : les huit vues, les quatre repères de Plans (élévation, profil, dessus, éclaté) et les deux d'Iso (iso,
      ouverte), à 1440, 1100 et 390 px : sans erreur de console ni réponse en erreur, images chargées, rien ne déborde.
    - Entrée sans fragment : Plans, élévation ; ni Comparer ni variante.
    - Mesurer : les deux bouts de la plus longue cote de l'élévation donnent « Mesuré : 240 cm » ; pas de Mesurer
@@ -7,11 +7,12 @@
    - Fiche de Plans : les liens Découpe et Montage ; fiche d'Iso : le lien Plans.
    - Dessins : aucun aplat noir, aucun texte hors du viewBox.
    - Achats (total) et Explication (deux schémas, deux rendus).
-   - Anciennes adresses (#iso → #iso?k=iso), historique (huit entrées, V1.7 en tête), et la page sans JavaScript. */
+   - Anciennes adresses (#iso → #iso?k=iso), historique (la version de la page en tête), et la page sans JavaScript (sans l'onglet 3D, masqué).
+   - 3D : three.js chargé à l'ouverture de l'onglet seulement, la scène dessine, chaque composition du choix s'affiche. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/salon/enfilade/`;
-  const VUES = ["plans", "iso", "decoupe", "montage", "achats", "explication"];
+  const VUES = ["plans", "iso", "3d", "decoupe", "montage", "achats", "controles", "explication"];
   const REPERES = {plans: ["elevation", "profil", "dessus", "eclate"], iso: ["iso", "ouverte"]};   // repères par vue
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
   const echecs = [], erreurs = [];
@@ -209,7 +210,7 @@ async page => {
         }
         return {n: svgs.length, noirs, dehors};
       }, [vue, html]);
-      verifier(r.n > 0 || ["montage", "achats"].includes(vue), `${t} : aucun dessin visible`);
+      verifier(r.n > 0 || ["3d", "montage", "achats", "controles"].includes(vue), `${t} : aucun dessin visible`);
       verifier(r.noirs.length === 0, `${t} : aplat noir ${JSON.stringify(r.noirs.slice(0, 8))}`);
       verifier(r.dehors.length === 0, `${t} : texte hors du viewBox ${JSON.stringify(r.dehors.slice(0, 8))}`);
     }
@@ -264,11 +265,33 @@ async page => {
       const li = [...document.querySelectorAll("ol.fil li")];
       return {n: li.length, premiere: li.length ? li[0].textContent : ""};
     });
-    verifier(h.n === 8, `historique : ${h.n} entrées au lieu de 8`);
-    verifier(h.premiere.includes("V1.7"), `historique : la première entrée n'est pas en V1.7 : « ${h.premiere.slice(0, 60)} »`);
+    await ouvrir(page, DOC);
+    const version = await page.evaluate(() => (document.querySelector("#barre").textContent.match(/V\d+\.\d+/) || [""])[0]);
+    verifier(h.n > 0 && version && h.premiere.includes(version), `historique : ${version} n'est pas en tête : « ${h.premiere.slice(0, 60)} »`);
   });
 
-  // ------------------------------------------------------------------ 9. sans JavaScript
+  // ------------------------------------------------------------------ 9. 3D
+  await partie("3D", async () => {
+    await page.setViewportSize({width: 1440, height: 900});
+    const demandes = [];
+    const noter = r => { if (r.url().includes("three")) demandes.push(r.url()); };
+    page.on("request", noter);
+    await ouvrir(page, DOC + "#plans");
+    await vueAffichee(page, "plans", "3D");
+    verifier(demandes.length === 0, "3D : three.js chargé avant l'ouverture de l'onglet");
+    await page.click('nav.vues a[data-vue="3d"]');
+    await attendre(page, () => document.querySelector('section[data-vue="3d"] canvas'), null, "3D : pas de scène");
+    verifier(demandes.length > 0 && demandes.every(u => u.startsWith(BASE)), `3D : ${JSON.stringify(demandes)}`);
+    const choix = page.locator('[data-3d="modele"]');
+    for (const v of await choix.locator("option").evaluateAll(o => o.map(x => x.value))) {
+      await choix.selectOption(v);
+      const n = await page.locator('[data-3d="piece"] option').count();
+      verifier(n > 10, `3D, ${v} : ${n} pièces`);
+    }
+    page.off("request", noter);
+  });
+
+  // ------------------------------------------------------------------ 10. sans JavaScript
   await partie("sans JavaScript", async () => {
     const sansJs = await page.context().browser().newContext({javaScriptEnabled: false});
     try {
@@ -286,7 +309,7 @@ async page => {
                   titres: ["Débit et découpe", "Outils et montage", "Achats et prix", "Points à valider"].filter(x => texte.includes(x))};
         });
         const suite = s.vues.every((v, i) => i === 0 || v[1] >= s.vues[i - 1][2] - 1);
-        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES) && suite && s.titres.length === 4,
+        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES.filter(v => v !== "3d")) && suite && s.titres.length === 4,
                  `sans JavaScript, ${largeur} px : ${JSON.stringify(s)}`);
         const d = await debordements(p);
         verifier(!d.some(x => x.startsWith("page")), `sans JavaScript, ${largeur} px : déborde (${d.join(" ; ")})`);

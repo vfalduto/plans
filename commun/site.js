@@ -21,6 +21,7 @@ const memo = {
 const donnees = (id, defaut) => { try { return JSON.parse($("#" + id).textContent); } catch (e) { return defaut; } };
 
 const racine = document.documentElement, app = $("#app");
+const ICI = document.currentScript.src;          // l'adresse de ce fichier : visionneuse.js est à côté
 racine.classList.remove("sans-js");   // déjà fait par le script en tête de page (gabarit.TETE_JS), sauf s'il a échoué
 racine.classList.add("js");
 const mobile = matchMedia("(max-width:919px)");
@@ -281,6 +282,20 @@ function vueImage(element, apres) {
           lier(hote) { jumeau = hote; brancherGestes(hote, gestes); pose(); }};
 }
 
+/* 3D d'un meuble : visionneuse.js et three.js ne se chargent qu'ici, à la première ouverture de l'onglet. */
+function vue3d(element, section) {
+  let v = null;
+  import(new URL("visionneuse.js", ICI)).then(module => {
+    v = module.ouvrir(element, section);
+    $(".v3d-etat", element).hidden = true;
+    brancherGestes(element, v);
+  }).catch(e => {
+    console.error(e);
+    $(".v3d-etat", element).textContent = "La 3D ne s'affiche pas dans ce navigateur (elle demande WebGL et une page servie par un site). Les plans et la vue iso restent là.";
+  });
+  return {zoomer(f) { if (v) v.zoomer(f); }, glisser(dx, dy) { if (v) v.glisser(dx, dy); }, recadrer() { if (v) v.recadrer(); }};
+}
+
 /* Le contrôleur d'un élément de scène, créé à son premier affichage (getScreenCTM demande qu'il soit visible). */
 const controleurs = new WeakMap();
 function controleur(element) {
@@ -301,6 +316,9 @@ function controleur(element) {
   } else if ($(":scope > .cadre", element)) {
     scene.classList.add("image");
     c = vueImage(element);
+  } else if ($(":scope > .v3d", element)) {
+    scene.classList.add("image");
+    c = vue3d(element, section);
   }
   if (c && c.mesurer) c.mesurer($(".b-mesure", section)?.getAttribute("aria-pressed") === "true");
   controleurs.set(element, c);

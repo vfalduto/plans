@@ -28,6 +28,8 @@ ICONES = {
     "plan": '<path d="M4 4h16v16H4zM4 12h5M14 4v5"/><path d="M9 12a5 5 0 0 1 5 5"/>',
     "coupes": '<path d="M3 12h18M7 8v8M17 8v8"/><path d="M7 8l-3 2M17 8l3 2"/>',
     "iso": '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/>',
+    "3d": '<path d="M12 7l5 3v5l-5 3-5-3v-5zM12 13l5-3M12 13v5M12 13l-5-3"/><path d="M3 9a10 5 0 0 1 16-3l1.5 1.5M20.5 4v3.5H17"/>',
+    "controles": '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     "camera": '<path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13.5" r="3.5"/>',
     "plans": '<path d="M4 20V4l16 16zM8 16.5v-4l4 4z"/>',
     "decoupe": '<path d="M4 5h16v14H4zM4 11h10M14 5v14M14 15h6"/>',

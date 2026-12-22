@@ -19,20 +19,26 @@ NOMS_VUES = {
     "montage": "Montage",
     "achats": "Achats",
     "projection": "Projection",
+    "3d": "3D",
+    "controles": "Contrôles",
 }
 
-# Vues qu'un document du type peut ajouter, après les vues obligatoires de VUES (le salon : Projection)
-VUES_FACULTATIVES = {"amenagement": ("projection",), "construction": ()}
+# Vues qu'un document du type peut ajouter à celles de VUES : {vue: l'onglet qu'elle suit}. Le salon : Projection ; un
+# meuble décrit par une fiche (meubles/) : 3D et Contrôles
+VUES_FACULTATIVES = {"amenagement": {"projection": "explication"}, "construction": {"3d": "iso", "controles": "achats"}}
 
 
 def vues_du_document(type_: str, vues) -> tuple[str, ...]:
-    """Les vues de la page, dans l'ordre des onglets : celles de VUES, puis les facultatives présentes dans `vues`."""
-    return VUES[type_] + tuple(k for k in VUES_FACULTATIVES[type_] if k in vues)
+    """Les vues de la page, dans l'ordre des onglets : celles de VUES, chacune suivie de la facultative qui la suit, si
+    elle est dans `vues`."""
+    suite = VUES_FACULTATIVES[type_]
+    return tuple(v for k in VUES[type_] for v in (k, *(x for x, apres in suite.items() if apres == k and x in vues)))
+
 
 COMPARABLES = ("plan", "coupes", "iso", "camera", "plans")
 
 # Vues sans scène dessinée
-LECTURE = ("explication", "decoupe", "montage", "achats")
+LECTURE = ("explication", "decoupe", "montage", "achats", "controles")
 
 
 @dataclass(frozen=True)
@@ -187,7 +193,7 @@ class Site:
 def verifier(doc: Document, vues: dict[str, Vue]) -> None:
     attendues = VUES[doc.type]
     for cle in vues:
-        if cle not in attendues + VUES_FACULTATIVES[doc.type]:
+        if cle not in attendues + tuple(VUES_FACULTATIVES[doc.type]):
             raise ValueError(f"{doc.piece}/{doc.id} : vue « {cle} » inconnue pour le type {doc.type}")
     for cle in attendues:
         if cle not in vues:

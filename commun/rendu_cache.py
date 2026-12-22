@@ -102,10 +102,12 @@ def donnees_variante(*modules) -> dict:
     """Constantes en majuscules des modules (la pièce, puis la variante), sans les constantes de page (EXCLUES).
 
     Ce doivent être des données (nombres, textes, listes, dictionnaires, dataclasses) : une constante que `_json`
-    refuse lève TypeError, avec son nom."""
+    refuse lève TypeError, avec son nom. Une fiche de meuble (meubles/) donne ses volumes par `volumes_rendu()`, et eux
+    seuls : un prix ou un texte changé ne périme pas les images."""
     donnees = {f"{m.__name__}.{k}": v
-               for m in modules for k, v in vars(m).items()
+               for m in modules if not hasattr(m, "volumes_rendu") for k, v in vars(m).items()
                if k.isupper() and k not in EXCLUES and not k.startswith("_")}
+    donnees |= {f"{m.__name__}.volumes": m.volumes_rendu() for m in modules if hasattr(m, "volumes_rendu")}
     for nom, v in donnees.items():
         try:
             json.dumps(v, sort_keys=True, default=_json)
@@ -155,11 +157,18 @@ def _importer(nom: str, quoi: str):
         raise
 
 
+def module_du_document(document: str):
+    """Le module qui porte DOCUMENT : pieces/<piece>/<document>/document.py, sinon la fiche meubles/<document>.py."""
+    nom = _paquet(document) + ".document"
+    fiche = "meubles." + document.rsplit("/", 1)[-1].replace("-", "_")
+    chemin = lambda n: RACINE / (n.replace(".", "/") + ".py")  # noqa: E731
+    return _importer(fiche if chemin(fiche).exists() and not chemin(nom).exists() else nom, f"document introuvable : {document}")
+
+
 def declaration(document: str) -> CacheRendu:
-    paquet = _paquet(document)
-    module = _importer(f"{paquet}.document", f"document introuvable : {document}")
+    module = module_du_document(document)
     if not hasattr(module, "CACHE_RENDU"):
-        raise Erreur(f"CACHE_RENDU absente de {paquet}.document")
+        raise Erreur(f"CACHE_RENDU absente de {module.__name__}")
     return module.CACHE_RENDU
 
 

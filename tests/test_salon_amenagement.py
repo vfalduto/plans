@@ -1,6 +1,6 @@
 """Salon, aménagement (pieces/salon/amenagement/document.py) : emprises, changements, versions figées, empreinte."""
+from meubles import enfilade
 from pieces.salon.amenagement import document as amenagement
-from pieces.salon.enfilade import document as enfilade
 from pieces.salon.etageres import document as etageres
 from tests.outils import RACINE, verifier_empreinte
 

@@ -20,6 +20,7 @@ from outils import RACINE, balises, charger_site
 from commun.construction import commande, construire, figer
 from commun.gabarit import adresse
 from commun.modele import Document, Piece, Site
+from commun.rendu_cache import module_du_document
 
 # ce qui n'est pas publié : code, documentation, sorties Blender, outils
 NON_COPIES = {"3d", "docs", "tests", "pieces", "site", "cache", "achats", "reddit", "explorations", "__pycache__"}
@@ -334,12 +335,16 @@ SANS_ANCIENNE_PAGE = {"bureau/amenagement"}
 
 
 def _modules_documents():
-    """(dossier de la pièce, module) de chaque pieces/<piece>/<document>/document.py qui porte DOCUMENT."""
+    """(pièce, module) de chaque pieces/<piece>/<document>/document.py et de chaque fiche meubles/*.py qui porte DOCUMENT."""
     res = []
     for f in sorted((RACINE / "pieces").glob("*/*/document.py")):
         module = importlib.import_module(".".join(f.relative_to(RACINE).with_suffix("").parts))
         if hasattr(module, "DOCUMENT"):
             res.append((f.parts[-3], module))
+    for f in sorted((RACINE / "meubles").glob("[!_]*.py")):
+        module = importlib.import_module(f"meubles.{f.stem}")
+        if hasattr(module, "DOCUMENT"):
+            res.append((module.DOCUMENT.piece, module))
     return res
 
 
@@ -374,7 +379,7 @@ def _caches_faux(site):
     """Documents dont CACHE_RENDU ne déclare pas exactement ses variantes : une variante oubliée n'est jamais rendue."""
     res = []
     for d in _documents(site):
-        module = importlib.import_module(f"pieces.{d.piece}.{d.id.replace('-', '_')}.document")
+        module = module_du_document(f"{d.piece}/{d.id}")
         cache = getattr(module, "CACHE_RENDU", None)
         if cache is not None and set(cache.variantes) != {v.id for v in d.variantes}:
             res.append((f"{d.piece}/{d.id}", sorted(cache.variantes), [v.id for v in d.variantes]))

@@ -47,4 +47,4 @@ def test_cache_declare():
 
 
 def test_empreinte_des_rendus():
-    verifier_empreinte("pieces.salon.piece", "pieces.salon.enfilade.document", "pieces.salon.etageres.document")
+    verifier_empreinte("pieces.salon.piece", "meubles.enfilade", "pieces.salon.etageres.document")

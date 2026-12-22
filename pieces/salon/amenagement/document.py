@@ -1,7 +1,7 @@
 # Salon, aménagement (page salon-v4.html) : les meubles qui ne sont pas fabriqués (canapé, desserte, meuble bas,
 # table, chaises, table basse, siège), la déco, les finitions, les dégagements, la recherche de tables, les rendus,
 # VERSION et CHANGEMENTS. La pièce est dans ../piece.py ; l'enfilade et les étagères, qui ont leur document, sont
-# importées de ../enfilade/document.py et ../etageres/document.py (une seule source pour leur emprise).
+# importées de meubles/enfilade.py et de ../etageres/document.py (une seule source pour leur emprise).
 #
 # Ce fichier ne contient que des données, reprises de 3d/salon/modele.py (V4.26) dans le même ordre : MEUBLES est la
 # liste de l'ancien modèle, bloc pour bloc. Toute modification se fait ici, jamais dans le HTML.
@@ -11,7 +11,7 @@
 import math
 
 from commun.rendu_cache import CacheRendu
-from pieces.salon.enfilade.document import BLOCS as BLOCS_ENFILADE, ENFILADE, MODULES, VOLUME_ENFILADE  # noqa: F401
+from meubles.enfilade import BLOCS as BLOCS_ENFILADE, ENFILADE, MODULES, VOLUME_ENFILADE  # noqa: F401
 from pieces.salon.etageres.document import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVRES, DISPOSITIONS,  # noqa: F401
                                             ETAGERES, METRES_ETAGERES, MONTANTS, NIVEAUX, TABLETTES)
 from pieces.salon.piece import (BAIE, CLIM, COFFRE, DECROCHE, ENVELOPPE, EP, PASSAGE, POUTRE, Bloc, Cyl, H,  # noqa: F401

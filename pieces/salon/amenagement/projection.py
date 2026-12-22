@@ -9,8 +9,12 @@ perdus. Le décalage vertical n'est publié nulle part ; un propriétaire relèv
 près à la hauteur du projecteur : le calcul prend le bas du cadre brut sur l'axe de l'objectif (le haut s'il est monté
 à l'envers), l'objectif à `OBJECTIF` au-dessus de son support ; la fiche donne la source et la sensibilité (±12).
 """
+import hashlib
+import inspect
+import json
 import math
 from functools import cache
+from pathlib import Path
 
 from commun.blocs import fiche_position
 from commun.modele import Element, Vue
@@ -128,8 +132,29 @@ def _pas(c, demi, pas):
     return [c + i * pas for i in range(-n, n + 1)]
 
 
+MEMOIRE = Path(__file__).resolve().parents[3] / "cache" / "projection"   # hors de git
+
+
 @cache
 def calcul(k: str) -> dict:
+    """`_calculer`, gardé d'une construction à l'autre : le calcul prend plus de la moitié du temps de construction du site.
+    Le nom du fichier porte l'empreinte de tout ce que le calcul lit, son code compris : une cote changée le refait."""
+    _, _, _, o, envers, _ = next(p for p in POSITIONS if p[0] == k)
+    entree = [o, envers, PROJECTEUR["rapport"], PROJECTEUR["lumens"], GAIN, LARGEUR_MAX, CENTRE, BAS, piece.P]
+    entree += [inspect.getsource(fn) for fn in (_repere, _dans_image, _sur_mur, _aire, _coins, _visee, _pas, _calculer)]
+    fichier = MEMOIRE / f"{k}-{hashlib.sha256(json.dumps(entree).encode()).hexdigest()[:16]}.json"
+    try:
+        c = json.loads(fichier.read_text())
+    except (OSError, json.JSONDecodeError):
+        c = _calculer(k)
+        MEMOIRE.mkdir(parents=True, exist_ok=True)
+        for ancien in MEMOIRE.glob(f"{k}-*.json"):
+            ancien.unlink(missing_ok=True)
+        fichier.write_text(json.dumps(c))
+    return dict(c, objectif=tuple(c["objectif"]), brut=[tuple(p) for p in c["brut"]])
+
+
+def _calculer(k: str) -> dict:
     """Le plus grand écran (largeur par pas de 5, au plus LARGEUR_MAX) et la visée qui garde le plus de pixels."""
     _, _, _, o, envers, _ = next(p for p in POSITIONS if p[0] == k)
     rapports = [round(PROJECTEUR["rapport"][1] - i * 0.01, 2)

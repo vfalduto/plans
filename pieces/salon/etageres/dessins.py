@@ -15,7 +15,7 @@ from html import escape
 from typing import Callable, Sequence
 
 from pieces.salon.dessin import cote_h, cote_v, f, iso_svg, rect, text
-from pieces.salon.enfilade.document import ENFILADE as EN
+from meubles.enfilade import ENFILADE as EN
 from pieces.salon.etageres import calculs
 from pieces.salon.etageres.calculs import N_TASSEAUX, PAR_TASSEAU, PR
 from pieces.salon.etageres.document import (DRESSAGE, ETAGERES as ET, ETUDE_MONTANTS as EU, KERF, KERF_METAL,

@@ -8,6 +8,8 @@ français simple, accents compris. Toutes les cotes sont en centimètres.
 
 - `pieces/<piece>/piece.py` : murs, ouvertures, caméras. `pieces/<piece>/<document>/` : un document (modèle, dessins, vues,
   `document.py` avec sa version et ses changements). `site.py` : la liste des documents.
+- `meubles/<meuble>.py` : un meuble décrit une seule fois (cotes, planches, prix) ; plans, 3D, débit, achats et contrôles en
+  découlent. Guide : `docs/meubles.md`. Pour l'instant : l'enfilade.
 - `commun/` : le socle de toutes les pages. Un changement ici touche toutes les pièces : le signaler au coordinateur.
 - `site/` : seuls les archives, rendus, images et pages figées sont dans git. Les pages construites n'y sont pas ;
   GitHub Actions les construit à la publication. Ne jamais les ajouter de force.

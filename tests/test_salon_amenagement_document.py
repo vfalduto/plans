@@ -433,6 +433,6 @@ def test_chaque_h2_de_l_ancienne_page_est_traduit(ancienne_page):
 
 def test_liens_vers_les_deux_meubles_et_retour():
     """Les deux meubles renvoient au salon par sa nouvelle adresse."""
-    for chemin in ("pieces/salon/etageres/explication.py", "pieces/salon/enfilade/explication.py"):
+    for chemin in ("pieces/salon/etageres/explication.py", "meubles/enfilade.py"):
         t = (RACINE / chemin).read_text(encoding="utf-8")
         assert "salon-v4.html" not in t and "../amenagement/" in t, chemin

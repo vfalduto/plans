@@ -7,13 +7,13 @@
 # Lancé par `just rendu salon/etageres` et `just rendu salon/enfilade` (cache des empreintes : commun/rendu_cache.py),
 # et leurs recettes d'aperçu. Vues (fichier <sortie>/salon-meuble-<vue>.png, avec <sortie> = 3d/sortie, SALON_SORTIE=<dossier>
 # pour un autre, SALON_APERCU=1 pour 800 x 600 au lieu de 1600 x 1200) : les caméras de pieces/salon/etageres/document.py
-# et de pieces/salon/enfilade/document.py (CAMERAS), préfixées par le document :
+# et de meubles/enfilade.py (CAMERAS), préfixées par le document :
 #   etageres-iso      tout le mur ouest en 3/4 depuis la pièce, étagères et enfilade
 #   etageres-detail   gros plan d'une entaille et de ses deux chevilles
 #   enfilade-iso      enfilade fermée en 3/4, étagères au-dessus
 #   enfilade-ouverte  la même, portes et tiroir du haut ouverts
 #
-# Les volumes viennent de pieces_3d() de pieces/salon/etageres/volumes.py et de pieces/salon/enfilade/volumes.py (mêmes
+# Les volumes viennent de pieces_3d() de pieces/salon/etageres/volumes.py et de meubles/enfilade.py (mêmes
 # boîtes que les vues iso des pages) ; matières → matériaux par pieces.salon.meubles.MATIERES. Matériaux, sol et soleil
 # repris du rendu de l'aménagement (pieces/salon/amenagement/rendu.py, dont le main ne tourne pas ici).
 
@@ -30,8 +30,7 @@ sys.path.insert(0, RACINE)
 
 from pieces.salon import piece as M  # noqa: E402
 from pieces.salon.amenagement import rendu as RS  # noqa: E402
-from pieces.salon.enfilade import document as EN_DOC  # noqa: E402
-from pieces.salon.enfilade import volumes as EN  # noqa: E402
+from meubles import enfilade as EN  # noqa: E402
 from pieces.salon.etageres import document as ET_DOC  # noqa: E402
 from pieces.salon.etageres import volumes as ET  # noqa: E402
 from pieces.salon.meubles import MATIERES  # noqa: E402
@@ -45,11 +44,11 @@ R.MATS.update({
     "s_fibre":    ("#7E6047", 0.8, {}),      # panneau de fibres dures (dos)
 })
 VUES_DEMANDEES = [a for a in R.args if not a.isdigit()]
-E = EN_DOC.ENFILADE
+E = EN.ENFILADE
 
 # les caméras des deux documents, sous le nom <document>-<caméra> ; réglages : ouvert, coupes
 VIEWS = {f"{doc}-{c.id}": dict(ortho=c.ortho, lens=c.focale, loc=c.loc, target=c.cible, **c.reglages)
-         for doc, cameras in (("etageres", ET_DOC.CAMERAS), ("enfilade", EN_DOC.CAMERAS)) for c in cameras}
+         for doc, cameras in (("etageres", ET_DOC.CAMERAS), ("enfilade", EN.CAMERAS)) for c in cameras}
 
 
 def build_scene(ouvert):

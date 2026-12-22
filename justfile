@@ -19,11 +19,7 @@ site *args:
 apercu:
     #!/usr/bin/env bash
     set -euo pipefail
-    port=$(cat cache/port 2>/dev/null || echo 8800)
-    python3 site.py
-    echo "http://127.0.0.1:$port/"
-    ( sleep 1; open -g "http://127.0.0.1:$port/" ) &
-    python3 -m http.server "$port" --bind 127.0.0.1 --directory site
+    exec python3 outils/apercu.py "$(cat cache/port 2>/dev/null || echo 8800)" --ouvrir
 
 # Met en ligne ce qui est validé sur main (refuse ailleurs, ou s'il reste des modifications) ; GitHub Actions construit les pages
 sync:
@@ -86,7 +82,7 @@ chantier-fin branche:
 
 # Lance la session coordinateur (agent .claude/agents/coordinateur.md) dans le checkout principal
 coordinateur:
-    cd "$(git worktree list --porcelain | sed -n '1s/^worktree //p')" && claude --agent coordinateur -n coordinateur
+    cd "$(git worktree list --porcelain | sed -n '1s/^worktree //p')" && claude --agent coordinateur -n coordinateur-appart
 
 # Attend la fin de l'exécution de pages.yml pour le dernier commit
 pages-wait:

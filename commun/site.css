@@ -53,6 +53,8 @@ html[data-vue="plans"] .contenu > .vue[data-vue="plans"],
 html[data-vue="decoupe"] .contenu > .vue[data-vue="decoupe"],
 html[data-vue="montage"] .contenu > .vue[data-vue="montage"],
 html[data-vue="achats"] .contenu > .vue[data-vue="achats"],
+html[data-vue="3d"] .contenu > .vue[data-vue="3d"],
+html[data-vue="controles"] .contenu > .vue[data-vue="controles"],
 html[data-vue="projection"] .contenu > .vue[data-vue="projection"],
 html[data-vue="explication"] .contenu > .vue[data-vue="explication"]{display:block}
 .vue > .vide{display:grid;place-items:center;height:100%;margin:0;padding:24px;background:var(--panel);color:var(--muted);font:500 17px var(--ui);text-align:center}
@@ -146,6 +148,17 @@ a.b-case[aria-current="page"] > .ico{color:inherit}
 .outils .groupe button:first-child{border-left:0}
 .outils button:hover{background:var(--paper)}
 .outils button[aria-pressed="true"]{background:var(--actif);color:var(--sur-actif)}
+
+/* 3D d'un meuble (commun/visionneuse.js) */
+.v3d{position:absolute;inset:0}
+.v3d canvas{display:block;width:100%;height:100%}
+.v3d-etat{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;color:var(--muted);font:500 17px var(--ui);text-align:center}
+.v3d-barre{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;font:500 15px var(--ui)}
+.v3d-barre label{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.v3d-barre input{width:130px;accent-color:var(--actif)}
+.vue[data-vue="3d"] .bandeau{bottom:58px;justify-content:center}
+.v3d-choix{display:block;margin:0 0 12px;font:500 15px var(--ui);color:var(--muted)}
+.v3d-choix select{display:block;width:100%;margin-top:4px;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);text-overflow:ellipsis}
 
 /* bandeau du bas de la scène : variantes comparées, mesure au milieu */
 .bandeau{position:absolute;left:12px;right:12px;bottom:12px;z-index:3;pointer-events:none;display:flex;justify-content:space-between;gap:8px;font:500 14px var(--ui)}
@@ -295,6 +308,7 @@ a.b-case[aria-current="page"] > .ico{color:inherit}
   .vues a{flex:1;flex-direction:column;justify-content:center;gap:2px;padding:0 2px;font:500 13px var(--ui);border-bottom:0;border-top:3px solid transparent;margin-top:-1px;min-width:0}
   .vues a .ico{width:22px;height:22px}
   .vues a span{max-width:100%;overflow:hidden;text-overflow:ellipsis}   /* six onglets à 390 px : le libellé actif ne déborde pas */
+  .vues:has(a:nth-child(8)) a{flex:1 1 auto;padding:0;font-size:11px}   /* huit onglets (3D et Contrôles) : libellés entiers à 390 px */
   .vues a[aria-current="page"]{border-top-color:var(--actif)}
   .planche{display:block;position:relative}
   .planche .scene{position:absolute;inset:0 0 48px 0}
@@ -323,6 +337,7 @@ a.b-case[aria-current="page"] > .ico{color:inherit}
 .sans-js .rail{position:static;transform:none;visibility:visible;overflow:visible;padding-bottom:8px}
 .sans-js .rail-btn,.sans-js .rail-fermer,.sans-js .b-menu,.sans-js .b-bas,.sans-js .b-cases > :not(.version),
 .sans-js .outils,.sans-js .bandeau,.sans-js .segments,.sans-js .fiche-tete .chevron{display:none}
+.sans-js .vue[data-vue="3d"]{display:none}
 .sans-js .barre{display:flex;height:auto}
 .sans-js .b-haut{display:flex}
 .sans-js .contenu > .vue{height:auto;border-top:6px solid var(--line)}
@@ -396,6 +411,9 @@ a:hover>.pl-piece,a:focus-visible>.pl-piece{fill:color-mix(in srgb,var(--repere)
 .liste{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .liste li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line)}
 .liste small{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.alertes{border-top:0;border-left:4px solid var(--line);padding-left:14px}
+.alertes.bloquant{border-left-color:#B3261E}
+.alertes.verifier{border-left-color:var(--repere)}
 .liste .prix{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
 .lecture > .tete-doc,.lecture > .chiffres{max-width:1120px}
 

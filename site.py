@@ -4,7 +4,7 @@
   python3 site.py <piece>/<document>                       reconstruit ce document, le menu, l'accueil et le journal
   python3 site.py --figer <piece>/<document>[/<variante>]  fige la version en cours d'une variante
 
-Chaque document est le Document de pieces/<piece>/<document>/document.py, et son ancienne page est une Redirection.
+Chaque document est le Document de pieces/<piece>/<document>/document.py ou d'une fiche de meuble (meubles/), et son ancienne page est une Redirection.
 Les pages construites ne sont pas dans git : GitHub Actions les construit à la publication (.github/workflows/pages.yml).
 Ce que la construction ne régénère pas vit dans site/, suivi par git : archives/ (pages figées), la page de la porte du cellier
 (3d/v13/porte.py), les images des archives. Toute la logique est dans commun/construction.py (`import site` donne le module standard de Python : ne rien importer d'ici).
@@ -15,12 +15,12 @@ from pathlib import Path
 from commun.construction import commande
 from commun.modele import Piece, Site
 from commun.redirections import Redirection
+from meubles import enfilade
 from pieces.bureau.amenagement import document as bureau_amenagement
 from pieces.chambre.amenagement import document as chambre_amenagement
 from pieces.cuisine.amenagement import document as cuisine_amenagement
 from pieces.entree.amenagement import document as entree_amenagement
 from pieces.salon.amenagement import document as salon_amenagement
-from pieces.salon.enfilade import document as salon_enfilade
 from pieces.salon.etageres import document as salon_etageres
 from pieces.sdb.meuble_bas import document as sdb_meuble_bas
 from pieces.sdb.meuble_haut import document as sdb_meuble_haut
@@ -41,7 +41,7 @@ SITE = Site((
     Piece("salon", "Salon", (
         salon_amenagement.DOCUMENT,
         salon_etageres.DOCUMENT,
-        salon_enfilade.DOCUMENT,
+        enfilade.DOCUMENT,
     )),
     Piece("chambre", "Chambre", (
         chambre_amenagement.DOCUMENT,
