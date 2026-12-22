@@ -8,14 +8,15 @@
      localStorage, les défauts.
    - Dessins : aucun aplat noir, aucun texte hors du viewBox, dans chaque état des options.
    - Explication : 17 cartes « Principe », « Montrer sur le plan », liens vers les deux meubles.
-   - Anciennes adresses (salon-v4.html et ses ancres), historique (29 changements, V4.27 en tête, trois versions
-     figées) et la page sans JavaScript. */
+   - Anciennes adresses (salon-v4.html et ses ancres), historique (un seul journal, la version de la page en tête,
+     trois versions figées) et la page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/salon/amenagement/`;
-  const VUES = ["plan", "coupes", "iso", "camera", "explication"];
+  const VUES = ["plan", "coupes", "iso", "camera", "explication", "projection"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
-  const REPERES = {plan: [""], coupes: ["A", "B", "C", "D"], iso: ["no", "se"], camera: [], explication: [""]};
+  const REPERES = {plan: [""], coupes: ["A", "B", "C", "D"], iso: ["no", "se"], camera: [], explication: [""],
+                   projection: ["plafond", "canape", "appoint", "enfilade", "t122", "t157", "t192"]};
   const ZONES = ["enfilade", "etageres", "canape", "desserte", "chaises", "table", "table-basse", "siege", "meuble-bas",
                  "ecran", "projecteur", "clim"];
   const echecs = [], erreurs = [];
@@ -416,10 +417,12 @@ async page => {
       premiere: (document.querySelector("ol.fil li") || {textContent: ""}).textContent,
     }));
     verifier(egal(h.figees, ["V3.1", "V2.1", "V1"]), `historique : versions figées ${JSON.stringify(h.figees)}`);
-    verifier(egal(h.journaux, [29]), `historique : changements ${JSON.stringify(h.journaux)}`);
-    verifier(h.premiere.includes("V4.27"), `historique : la première entrée n'est pas V4.27 : « ${h.premiere.slice(0, 60)} »`);
+    verifier(h.journaux.length === 1 && h.journaux[0] >= 34, `historique : changements ${JSON.stringify(h.journaux)}`);
     const statuts = await page.evaluate(liens => Promise.all(liens.map(l => fetch(l).then(x => x.status))), h.liens);
     verifier(statuts.length === 3 && statuts.every(s => s === 200), `historique : versions figées introuvables ${JSON.stringify(statuts)}`);
+    await ouvrir(page, DOC);
+    const version = await page.evaluate(() => (document.querySelector("#barre").textContent.match(/V\d+\.\d+/) || [""])[0]);
+    verifier(version && h.premiere.includes(version), `historique : ${version} n'est pas en tête : « ${h.premiere.slice(0, 60)} »`);
   });
 
   // ------------------------------------------------------------------ sans JavaScript

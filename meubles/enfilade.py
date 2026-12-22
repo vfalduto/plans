@@ -1472,7 +1472,7 @@ CHANGEMENTS = [
      "Butée pour la porte nord : deux carrés de chêne de 5 collés, pris dans une chute et vissés au mur nord, aux deux tiers de la "
      "porte et au-dessus de la table basse rangée ; elle arrête la porte avant le mur. Le lot de chevilles ajoute 2,09 € (composition C : 1 030,04 €). Le choix de "
      "composition, dans la barre, change toutes les vues : plans, iso, 3D, découpe, montage, achats, contrôles et textes ; C "
-     "reste la première. 3D recadrée sur le meuble ouvert. Rendus 3D non refaits : ils ne montrent pas la butée."),
+     "reste la première. 3D recadrée sur le meuble ouvert. Rendus 3D refaits avec la butée."),
     ("V1.8", "22/12/2026",
      "Onglet 3D : tourner, éclater, ouvrir portes et tiroirs, toucher une planche pour lire ses mesures, essayer les autres "
      "compositions. Onglet Contrôles : panneaux, chevauchements, ouvertures, flèche, cotes à vérifier. Le meuble ne change "
