@@ -155,8 +155,11 @@ a.b-case[aria-current="page"] > .ico{color:inherit}
 .v3d-etat{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;color:var(--muted);font:500 17px var(--ui);text-align:center}
 .v3d-barre{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;font:500 15px var(--ui)}
 .v3d-barre label{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
-.v3d-barre input{width:130px;accent-color:var(--actif)}
+.v3d-barre input{accent-color:var(--actif)}.v3d-barre input[type=range]{width:130px}
+.v3d-barre select{border:0;background:none;color:inherit;font:inherit}
+.v3d-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .vue[data-vue="3d"] .bandeau{bottom:58px;justify-content:center}
+@media (max-width:919px){.vue[data-vue="3d"]:has([data-couche]) .bandeau{bottom:104px}}
 .v3d-choix{display:block;margin:0 0 12px;font:500 15px var(--ui);color:var(--muted)}
 .v3d-choix select{display:block;width:100%;margin-top:4px;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink);text-overflow:ellipsis}
 

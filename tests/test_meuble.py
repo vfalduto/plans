@@ -281,6 +281,15 @@ def test_l_exemple_du_guide_fonctionne():
     assert not titres(controles.controler(m), "bloquant")
 
 
+def test_piece_entaillee_et_rond_dans_la_3d():
+    m = Meuble("Essai", "possédé", [
+        Planche("Joue", "joue", "", (0, 10), (0, 20), (0, 30), matiere="melamine",
+                morceaux=(((0, 10), (0, 20), (0, 15)), ((0, 5), (0, 20), (15, 30)))),
+        Planche("Tube", "tube", "", (0, 4), (0, 50), (40, 44), matiere="melamine", forme="cyl_y")])
+    scene = vue_3d(m, "Essai").elements[0].scene
+    assert '"s":[[0,10,0,20,0,15],[0,5,0,20,15,30]]' in scene and '"c":"y"' in scene
+
+
 def test_modele_3d_porte_les_memes_boites():
     m = petit()
     (e,) = vue_3d(m, "Petit", "10 € </script>").elements

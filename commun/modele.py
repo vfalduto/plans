@@ -25,7 +25,7 @@ NOMS_VUES = {
 
 # Vues qu'un document du type peut ajouter à celles de VUES : {vue: l'onglet qu'elle suit}. Le salon : Projection ; un
 # meuble décrit par une fiche (meubles/) : 3D et Contrôles
-VUES_FACULTATIVES = {"amenagement": {"projection": "explication"}, "construction": {"3d": "iso", "controles": "achats"}}
+VUES_FACULTATIVES = {"amenagement": {"projection": "explication", "3d": "iso"}, "construction": {"3d": "iso", "controles": "achats"}}
 
 
 def vues_du_document(type_: str, vues) -> tuple[str, ...]:
