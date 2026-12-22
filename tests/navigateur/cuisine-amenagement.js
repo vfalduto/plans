@@ -8,14 +8,16 @@
      dessin, « Valeurs d'origine » revient, le choix tient au rechargement ; sans localStorage, les défauts.
    - Anciennes adresses (cuisine-v13.html et ses ancres, imprimable, maquette : modele.js sans 404 ; three.js, chargé
      depuis jsdelivr, est remplacé par des modules vides : la maquette ne tourne pas, seules les réponses comptent).
+   - 3D : three.js chargé à l'ouverture de l'onglet seulement ; choisir, ouvrir, masquer, zoomer ; murs, réseaux et
+     plafond ; au clavier et au toucher ; la cuisine ouverte tient dans le cadre.
    - Historique (versions figées V11.49 et V12.7, 94 changements ou plus) et la page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/cuisine/amenagement/`;
-  const VUES = ["plan", "coupes", "iso", "camera", "explication"];
+  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication", "controles"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
   const REPERES = {plan: ["", "elec"], coupes: ["A", "B", "C", "elec"], iso: ["no", "so", "so-nuit"],
-                   camera: ["entree", "fenetre", "banquette", "dos_cellier", "cellier"], explication: [""]};
+                   camera: ["entree", "fenetre", "banquette", "dos_cellier", "cellier"], "3d": [""], explication: [""], controles: [""]};
   const echecs = [], erreurs = [];
   const verifier = (vrai, message) => { if (!vrai) echecs.push(message); };
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -70,7 +72,7 @@ async page => {
         const ks = await page.evaluate(v => [...document.querySelectorAll(
           `section[data-vue="${v}"] .segments button[data-k]:not(:disabled)`)].map(b => b.dataset.k), vue);
         const attendus = REPERES[vue].filter(k => k !== "" || vue === "plan");
-        verifier(vue === "explication" ? ks.length === 0 : egal(ks, attendus), `${largeur} px, ${vue} : repères ${JSON.stringify(ks)}`);
+        verifier(["explication", "3d", "controles"].includes(vue) ? ks.length === 0 : egal(ks, attendus), `${largeur} px, ${vue} : repères ${JSON.stringify(ks)}`);
         if (vue === "iso") {
           const gris = await page.evaluate(() => [...document.querySelectorAll(
             'section[data-vue="iso"] .segments button[data-k]:disabled')].map(b => b.dataset.k));
@@ -315,6 +317,99 @@ async page => {
     verifier(statuts.length === 2 && statuts.every(s => s === 200), `historique : versions figées introuvables ${JSON.stringify(statuts)}`);
   });
 
+  // ------------------------------------------------------------------ 3D
+  await partie("3D", async () => {
+    const demandes = [], noter = r => { if (r.url().includes("three")) demandes.push(r.url()); };
+    page.on("request", noter);
+    await page.setViewportSize({width: 1440, height: 900});
+    await ouvrir(page, DOC + "#plan");
+    await attendre(page, () => document.querySelector("#contenu section[data-vue='plan']").checkVisibility(), null, "3D : plan absent");
+    verifier(demandes.length === 0, "3D : three.js chargé avant l'ouverture de l'onglet");
+    await page.click('nav.vues a[data-vue="3d"]');
+    const prete = () => attendre(page, () => { const b = document.querySelector(".v3d-barre"); return b && !b.hidden; }, null, "3D : pas de scène");
+    await prete();
+    verifier(demandes.length > 0 && demandes.every(u => u.startsWith(BASE)), `3D : ${JSON.stringify(demandes)}`);
+    page.off("request", noter);
+    // l'image de la scène au prochain dessin : points peints, points peints au bord, empreinte ; `agir` la fait redessiner
+    const image = agir => page.evaluate(([sel, val]) => new Promise(fin => {
+      const e = document.querySelector(sel);
+      if (val === null) e.click(); else { e.value = val; e.dispatchEvent(new Event("change")); }
+      requestAnimationFrame(() => {
+        const c = document.querySelector('section[data-vue="3d"] canvas'), d = document.createElement("canvas");
+        d.width = c.width; d.height = c.height;
+        const x = d.getContext("2d", {willReadFrequently: true});
+        x.drawImage(c, 0, 0);
+        const p = x.getImageData(0, 0, d.width, d.height).data;
+        let peints = 0, bord = 0, h = 0;
+        for (let j = 0; j < d.height; j++) for (let i = 0; i < d.width; i++) {
+          const k = 4 * (j * d.width + i);
+          h = (h * 31 + p[k] + p[k + 1] * 3 + p[k + 2] * 7 + p[k + 3]) | 0;
+          if (p[k + 3]) { peints++; if (i < 2 || j < 2 || i > d.width - 3 || j > d.height - 3) bord++; }
+        }
+        fin({peints: peints / (d.width * d.height), bord, h});
+      });
+    }), agir);
+    const S = n => `section[data-vue="3d"] [data-3d="${n}"]`, texte = n => page.evaluate(s => document.querySelector(s).textContent, S(n));
+    for (const [largeur, hauteur] of LARGEURS) {
+      const t = `3D, ${largeur} px`;
+      await page.setViewportSize({width: largeur, height: hauteur});
+      await ouvrir(page, DOC + "#3d");
+      await prete();
+      const ferme = await image([S("murs"), "auto"]);
+      const tous = await image([S("murs"), "tous"]), aucun = await image([S("murs"), "aucun"]);
+      verifier(new Set([ferme.h, tous.h, aucun.h]).size === 3 && tous.peints > ferme.peints && ferme.peints > aucun.peints, `${t} : murs ${JSON.stringify([ferme, tous, aucun])}`);
+      await image([S("murs"), "auto"]);
+      const ouverte = await image([S("ouvrir"), null]);
+      verifier(ouverte.h !== ferme.h && ouverte.peints > 0.1 && ouverte.bord === 0, `${t} : cuisine ouverte mal cadrée ${JSON.stringify(ouverte)}`);
+      const refermee = await image([S("ouvrir"), null]);
+      verifier(refermee.h === ferme.h, `${t} : refermer ne revient pas à l'image de départ`);
+      for (const couche of ["eau", "electricite", "plafond"]) {
+        const c = `[data-couche="${couche}"]`, avec = await image([c, null]), sans = await image([c, null]);
+        verifier(avec.h !== ferme.h && sans.h === ferme.h, `${t} : couche ${couche}`);
+      }
+      // choisir au clavier (la liste), ouvrir, masquer, remontrer
+      const rang = await page.evaluate(s => [...document.querySelector(s).options].find(o => o.text === "B3, tiroir du haut").value, S("piece"));
+      await image([S("piece"), rang]);
+      const info = await texte("info");
+      verifier(info.includes("60 × 2, h 20") && info.includes("ustensiles"), `${t} : fiche de B3 « ${info} »`);
+      await image([S("mobile"), null]);
+      verifier(await texte("mobile") === "Fermer B3, tiroir du haut", `${t} : B3 ne s'ouvre pas`);
+      const vu = await image([S("viser"), null]);
+      verifier(vu.peints > 0.5, `${t} : « Zoomer dessus » ${JSON.stringify(vu)}`);
+      await image([S("masquer"), null]);
+      verifier(!await page.evaluate(s => document.querySelector(s).hidden, S("remontrer")), `${t} : « Tout remontrer » absent`);
+      await image([S("remontrer"), null]);
+      const d = await debordements(page);
+      verifier(d.length === 0, `${t} : déborde (${d.join(" ; ")})`);
+    }
+    // toucher : la marque « à retravailler », au milieu de l'étiquette rouge, ouvre la fiche de C1 ; flèches et zoom au clavier
+    await page.setViewportSize({width: 1440, height: 900});
+    await ouvrir(page, DOC + "#3d");
+    await prete();
+    const rouge = await page.evaluate(([s]) => new Promise(fin => {
+      document.querySelector(s).dispatchEvent(new Event("change"));
+      requestAnimationFrame(() => {
+        const c = document.querySelector('section[data-vue="3d"] canvas'), d = document.createElement("canvas"), r = c.getBoundingClientRect();
+        d.width = c.width; d.height = c.height;
+        const x = d.getContext("2d");
+        x.drawImage(c, 0, 0);
+        const p = x.getImageData(0, 0, d.width, d.height).data, xs = [], ys = [];
+        for (let k = 0; k < p.length; k += 4) if (p[k] > 185 && p[k + 1] < 85 && p[k + 2] < 70) { xs.push(k / 4 % d.width); ys.push(Math.floor(k / 4 / d.width)); }
+        const m = l => l.reduce((a, b) => a + b, 0) / l.length;
+        fin([r.left + m(xs) * r.width / d.width, r.top + m(ys) * r.height / d.height]);
+      });
+    }), [S("murs")]);
+    await page.mouse.click(...rouge);
+    verifier((await texte("info")).includes("À retravailler"), `3D : la marque de C1 n'ouvre pas sa fiche (${rouge})`);
+    const repos = await image([S("murs"), "auto"]);
+    await page.focus('section[data-vue="3d"] .scene');
+    await page.keyboard.press("ArrowRight");
+    const tournee = await image([S("murs"), "auto"]);
+    await page.keyboard.press("+");
+    const proche = await image([S("murs"), "auto"]);
+    verifier(new Set([repos.h, tournee.h, proche.h]).size === 3 && proche.peints > tournee.peints, "3D : flèches ou + sans effet au clavier");
+  });
+
   // ------------------------------------------------------------------ sans JavaScript
   await partie("sans JavaScript", async () => {
     const sansJs = await page.context().browser().newContext({javaScriptEnabled: false});
@@ -330,7 +425,7 @@ async page => {
           vues: [...document.querySelectorAll("#contenu > section.vue")].filter(x => x.checkVisibility()).map(x => x.dataset.vue),
           principes: [...document.querySelectorAll("ol.principes > li")].filter(x => x.checkVisibility()).length,
         }));
-        verifier(s.classe.includes("sans-js") && egal(s.vues, VUES) && s.principes > 0,
+        verifier(s.classe.includes("sans-js") && egal(s.vues, VUES.filter(v => v !== "3d")) && s.principes > 0,
                  `sans JavaScript, ${largeur} px : ${JSON.stringify(s)}`);
         // les rendus de l'iso et des caméras restent dans leur section : ni empilés, ni posés sur le texte de l'explication
         const r = await p.evaluate(() => [...document.querySelectorAll("figure.cadre.rendu")].map(f => {

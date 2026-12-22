@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.35"
+VERSION = "V13.37"
 H = 250  # hauteur sous plafond
 
 
@@ -945,6 +945,13 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.37", "22/12/2026",
+     "Onglet Contrôles : appareils dans leur niche, portes et tiroirs, chevauchements, passages, plan de travail, hauteurs, "
+     "prises et cotes supposées, chaque seuil avec sa source. Aucune cote ne change."),
+    ("V13.36", "22/12/2026",
+     "Onglet 3D : tourner, zoomer, toucher un élément pour voir son nom, ses mesures et son contenu, ouvrir portes et "
+     "tiroirs, effacer les murs, montrer le plafond, l'eau et l'électricité. Construite depuis le modèle ; aucune cote ne "
+     "change. L'ancienne maquette 3D reste en place."),
     ("V13.35", "22/12/2026",
      "Colonne C1 marquée « à retravailler » sur le plan, la coupe C et la version imprimable : le lave-vaisselle ne "
      "rentre pas dans une colonne IKEA de 60 ; il reste en hauteur. L'explication est dans la fiche de C1. Aucune cote ne "

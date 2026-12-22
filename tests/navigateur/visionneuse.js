@@ -1,7 +1,8 @@
 /* @site reel : la visionneuse 3D (commun/visionneuse.js) sur un petit modèle écrit ici : ce que l'enfilade et la cuisine n'ont pas.
    - s : une pièce entaillée est un seul objet, visible de tous les côtés, sans trait entre ses morceaux ;
    - c « y » : un rond dans l'axe du mur ; a : une planche tournée autour de la verticale ;
-   - course [0, dy] : une porte qui glisse le long du mur. */
+   - course [0, dy] : une porte qui glisse le long du mur ;
+   - apres : ouvrir le bac ouvre la porte devant lui, refermer la porte rentre le bac. */
 async page => {
   const BASE = new URL(page.url()).origin, echecs = [], erreurs = [];
   page.on("console", m => { if (m.type() === "error") erreurs.push(m.text()); });
@@ -61,5 +62,19 @@ async page => {
   verifier(Math.abs(tournee.ferme.peints - croisee.ferme.peints) < 40 && tournee.ferme.h !== entiere.ferme.h, `angle : ${JSON.stringify([tournee.ferme, croisee.ferme])}`);
   const porte = await essai([{...boite, b: [0, 30, 0, 200, 0, 20]}, {n: "Porte", b: [31, 33, 0, 60, 0, 60], m: "bois", k: 0}], [{n: "Porte", course: [0, 140]}]);
   verifier(porte.ouvert.h !== porte.ferme.h, "la porte coulissante ne bouge pas");
+  // la porte et le bac derrière elle, touchés par la liste puis le bouton de la fiche
+  await essai([{n: "Porte", b: [31, 33, 0, 60, 0, 60], m: "bois", k: 0}, {n: "Bac", b: [0, 30, 5, 55, 5, 40], m: "bois", k: 1}],
+              [{n: "Porte", axe: [33, 0], sens: 1}, {n: "Bac", course: 40, apres: 0}]);
+  const toucher = nom => page.evaluate(nom => {
+    const s = document.querySelector('[data-3d="piece"]'), b = document.querySelector('[data-3d="mobile"]');
+    const choisir = n => { s.value = [...s.options].find(o => o.textContent === n).value; s.dispatchEvent(new Event("change", {bubbles: true})); };
+    choisir(nom);
+    b.click();
+    return ["Porte", "Bac"].map(n => { choisir(n); return b.textContent; });
+  }, nom);
+  // tout est ouvert au départ : refermer la porte rentre le bac, ouvrir le bac ouvre la porte, puis la porte seule
+  const etats = [await toucher("Porte"), await toucher("Bac"), await toucher("Porte"), await toucher("Porte")];
+  const [ferme, ouvert] = [["Ouvrir Porte", "Ouvrir Bac"], ["Fermer Porte", "Fermer Bac"]];
+  verifier(JSON.stringify(etats) === JSON.stringify([ferme, ouvert, ferme, [ouvert[0], ferme[1]]]), `bac derrière la porte : ${JSON.stringify(etats)}`);
   return {ok: echecs.length === 0 && erreurs.length === 0, echecs, erreurs};
 }

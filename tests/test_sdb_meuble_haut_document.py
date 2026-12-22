@@ -79,6 +79,6 @@ def test_recettes():
 
 
 def test_le_bas_mene_au_nouveau_haut():
-    from pieces.sdb.meuble_bas import vues as bas
+    from meubles import meuble_bas as bas
     achats = bas.vues("")["achats"].elements[0].scene
     assert 'href="../meuble-haut/#achats"' in achats and "sdb-meuble-achats.html" not in achats

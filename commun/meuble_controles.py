@@ -7,7 +7,7 @@ n'arrête la construction de la page. Ils aident à éviter les erreurs, sans re
 import math
 from dataclasses import dataclass
 
-from commun.meuble import PHYSIQUE, Porte, Tiroir, chiffrage, cote, cote_juste
+from commun.meuble import PHYSIQUE, Coulissante, Porte, Tiroir, chiffrage, cote, cote_juste
 
 NIVEAUX = {"bloquant": "Bloquant", "verifier": "À vérifier sur place", "conseil": "Conseil", "ok": "Contrôlé, rien à signaler"}
 JEU = 0.1                    # cm : deux pièces qui se frôlent ne se cognent pas
@@ -41,22 +41,46 @@ def _croise(a, b, jeu=1e-6):
 
 
 def _polygone_croise(coins, x, y, jeu):
-    """Un quadrilatère tourné et un rectangle droit se croisent de plus de `jeu` (axes séparateurs)."""
-    rect = [(x[0], y[0]), (x[1], y[0]), (x[1], y[1]), (x[0], y[1])]
-    (ax, ay), (bx, by), (cx, cy) = coins[:3]
-    for ux, uy in ((1, 0), (0, 1), (bx - ax, by - ay), (cx - bx, cy - by)):
-        n = math.hypot(ux, uy)
-        pa = [(px * ux + py * uy) / n for px, py in coins]
-        pb = [(px * ux + py * uy) / n for px, py in rect]
-        if min(max(pa), max(pb)) - max(min(pa), min(pb)) <= jeu:
-            return False
+    """Un quadrilatère tourné et un rectangle droit se croisent de plus de `jeu`."""
+    return _quadrilateres_croisent([(x[0], y[0]), (x[1], y[0]), (x[1], y[1]), (x[0], y[1])], coins, jeu)
+
+
+def _quadrilateres_croisent(a, b, jeu):
+    """Deux rectangles tournés, donnés par leurs coins (axes séparateurs)."""
+    for q in (a, b):
+        for (ax, ay), (bx, by) in ((q[0], q[1]), (q[1], q[2])):
+            n = math.hypot(bx - ax, by - ay)
+            ux, uy = (bx - ax) / n, (by - ay) / n
+            pa, pb = ([px * ux + py * uy for px, py in pts] for pts in (a, b))
+            if min(max(pa), max(pb)) - max(min(pa), min(pb)) <= jeu:
+                return False
     return True
 
 
+def _pieces_croisent(a, b):
+    """Deux planches dont le bois se croise, meuble fermé ; l'une peut être de biais."""
+    if not _croise(a.emprise, b.emprise):
+        return False
+    if a.angle or b.angle:
+        return any(min(x[2][1], y[2][1]) - max(x[2][0], y[2][0]) > 1e-6
+                   and _quadrilateres_croisent(a.coins(x), b.coins(y), 1e-6) for x in a.boites for y in b.boites)
+    return any(_croise(x, y) for x in a.boites for y in b.boites)
+
+
 def _placees(m, planches):
-    """(planche, bornes dans la pièce), une fois par morceau d'une planche entaillée."""
+    """(planche, bornes dans la pièce), une fois par morceau d'une planche entaillée ; une planche de biais : son emprise."""
     dx, dy = m.position
-    return [(p, ((x[0] + dx, x[1] + dx), (y[0] + dy, y[1] + dy), z)) for p in planches for x, y, z in p.boites]
+    return [(p, ((x[0] + dx, x[1] + dx), (y[0] + dy, y[1] + dy), z))
+            for p in planches for x, y, z in ((p.emprise,) if p.angle else p.boites)]
+
+
+def _occupe(m, p, bornes, o):
+    """La planche (à sa place : `bornes`) entre dans l'obstacle ; de biais, on regarde ses vrais coins."""
+    if not _croise(bornes, (o.x, o.y, o.z), JEU) or not p.angle:
+        return _croise(bornes, (o.x, o.y, o.z), JEU)
+    dx, dy = m.position
+    return any(min(b[2][1], o.z[1]) - max(b[2][0], o.z[0]) > JEU
+               and _polygone_croise([(x + dx, y + dy) for x, y in p.coins(b)], o.x, o.y, JEU) for b in p.boites)
 
 
 def _liste(noms, n=4):
@@ -80,8 +104,7 @@ def panneaux(m, ch):
 def chevauchements(m):
     """Paires de planches dont l'intersection a un volume, le meuble fermé."""
     ps = m.planches
-    return [(a.nom, b.nom) for i, a in enumerate(ps) for b in ps[i + 1:]
-            if _croise(a.bornes, b.bornes) and any(_croise(x, y) for x in a.boites for y in b.boites)]
+    return [(a.nom, b.nom) for i, a in enumerate(ps) for b in ps[i + 1:] if _pieces_croisent(a, b)]
 
 
 def volumes(m, obstacles):
@@ -95,7 +118,7 @@ def volumes(m, obstacles):
     pris = {}
     for p, b in _placees(m, m.planches):
         for o in obstacles:
-            if _croise(b, (o.x, o.y, o.z), JEU):
+            if _occupe(m, p, b, o):
                 pris.setdefault((o.nom, o.quand), []).append(p.nom)
     for (nom, quand), noms in pris.items():
         sortie.append(Alerte("conseil" if quand else "bloquant", f"Le meuble fermé occupe la place de : {nom}",
@@ -120,13 +143,30 @@ def _butee_porte(porte, siennes, obstacle, angle_max=None, jeu=JEU):
     return None
 
 
-def _butee_tiroir(tiroir, siennes, obstacle):
-    """La sortie (cm) où le tiroir touche l'obstacle ; None s'il sort en entier."""
+def _butee_glisse(mob, siennes, touche):
+    """La course (cm) où un tiroir ou une porte coulissante touche quelque chose ; None s'il va jusqu'au bout. `touche` :
+    dit si une boîte déplacée touche."""
     for i in range(1, 51):
-        d = tiroir.course * i / 50
-        if any(_croise(((x0 + d, x1 + d), y, z), obstacle, JEU) for (x0, x1), y, z in siennes):
-            return round(tiroir.course * (i - 1) / 50, 1)
+        if any(touche(mob.deplacer(b, i / 50)) for b in siennes):
+            return round(abs(mob.course) * (i - 1) / 50, 1)
     return None
+
+
+def _porte_devant(m, tiroir, obstacles, quand):
+    """La porte qui cache un tiroir, ouverte autant qu'elle peut dans la disposition `quand` : (son nom, le test qui dit
+    si une boîte la touche)."""
+    dx, dy = m.position
+    porte = next(x for x in m.mobiles if x.nom == tiroir.derriere)
+    siennes = [b for p, b in _placees(m, m.planches) if p.mobile == porte.nom]
+    if isinstance(porte, Coulissante):
+        ouvertes = [porte.deplacer(b) for b in siennes]
+        return f"{porte.nom} {porte.mot}", lambda b: any(_croise(b, o, JEU) for o in ouvertes)
+    la = [Obstacle(o.nom, o.x, o.y, o.z) for o in obstacles if o.quand in ("", quand)]
+    angle = min(angle_libre(m, porte.nom, la), arret(m, porte.nom) or porte.angle)
+    placee = Porte(porte.nom, porte.x + dx, porte.y + dy, porte.sens)
+    ouvertes = [(placee.coins(b, angle), b[2]) for b in siennes]
+    return f"{porte.nom} {porte.mot} à {angle}°", lambda b: any(
+        min(z[1], b[2][1]) - max(z[0], b[2][0]) > JEU and _polygone_croise(coins, b[0], b[1], JEU) for coins, z in ouvertes)
 
 
 def _butee(mob, siennes, obstacle, chez_soi=False):
@@ -134,7 +174,7 @@ def _butee(mob, siennes, obstacle, chez_soi=False):
     façon propre à chaque modèle : l'axe fixe d'ici frôle la façade voisine (3 mm tolérés) et ne dit rien au-delà de 90°."""
     if isinstance(mob, Porte):
         return _butee_porte(mob, siennes, obstacle, 90, 0.3) if chez_soi else _butee_porte(mob, siennes, obstacle)
-    return _butee_tiroir(mob, siennes, obstacle)
+    return _butee_glisse(mob, siennes, lambda b: _croise(b, obstacle, JEU))
 
 
 def angle_libre(m, nom, obstacles):
@@ -190,11 +230,14 @@ def _butee_posee(m, mob, siennes, obstacles):
 
 
 def conflits(m):
-    """Paires (a, b) : a ne s'ouvre pas en entier quand b est déjà ouvert, ou l'inverse."""
+    """Paires (a, b) : a ne s'ouvre pas en entier quand b est déjà ouvert, ou l'inverse. Un tiroir et la porte qui le cache
+    n'en sont pas une : la porte s'ouvre d'abord, `ouvertures` regarde ce qu'elle laisse."""
     par = {x.nom: [b for p in m.planches if p.mobile == x.nom for b in p.boites] for x in m.mobiles}
     sortie = []
     for i, a in enumerate(m.mobiles):
         for b in m.mobiles[i + 1:]:
+            if b.nom == getattr(a, "derriere", "") or a.nom == getattr(b, "derriere", ""):
+                continue
             if any(_butee(a, par[a.nom], b.deplacer(x), True) is not None for x in par[b.nom]) or \
                any(_butee(b, par[b.nom], a.deplacer(x), True) is not None for x in par[a.nom]):
                 sortie.append((a.nom, b.nom))
@@ -217,23 +260,30 @@ def ouvertures(m, obstacles):
         if any(p.butee == mob.nom for p in m.planches):
             sortie.append(_butee_posee(m, mob, siennes, obstacles))
             mob = Porte(mob.nom, mob.x, mob.y, mob.sens, arret(m, mob.nom) or mob.angle)
-        autres = [Obstacle(p.nom, *b) for p, b in placees if mob.nom not in (p.mobile, p.butee)]
+        devant = getattr(mob, "derriere", "")
+        autres = [Obstacle(p.nom, *b) for p, b in placees if mob.nom not in (p.mobile, p.butee) and not (devant and p.mobile == devant)]
         butees = {}
         for i, o in enumerate(autres + list(obstacles)):
             jusque = _butee(mob, siennes, (o.x, o.y, o.z), i < len(autres))
             if jusque is not None and jusque < butees.get(o.quand, (math.inf,))[0]:
                 butees[o.quand] = (jusque, o.nom)
+        for quand in dict.fromkeys([""] + [o.quand for o in obstacles]) if devant else ():
+            nom, touche = _porte_devant(m, mob, obstacles, quand)
+            jusque = _butee_glisse(mob, siennes, touche)
+            if jusque is not None and jusque < min(butees.get(k, (math.inf,))[0] for k in ("", quand)):
+                butees[quand] = (jusque, nom)
         for quand, (jusque, nom) in butees.items():
             gene = True
             porte = isinstance(mob, Porte)
-            unite = f"{jusque}°" if porte else f"{cote(jusque)} cm sur {cote(mob.course)}"
+            unite = f"{jusque}°" if porte else f"{cote(jusque)} cm sur {cote(abs(mob.course))}"
             if quand:
                 selon.setdefault((quand, nom), []).append(f"{mob.nom} à {unite}")
                 continue
             if porte and jusque >= 90:
                 niveau, suite = "verifier", f"La charnière va à {cote(mob.angle)}° : prévoir une butée, ou une charnière à 95°."
             else:
-                niveau, suite = "bloquant", "Il faut 90° au moins pour vider le meuble." if porte else "Le tiroir ne sort pas en entier."
+                niveau, suite = "bloquant", ("Il faut 90° au moins pour vider le meuble." if porte else
+                                             "Il ne sort pas en entier." if isinstance(mob, Tiroir) else "Elle ne s'ouvre pas en entier.")
             sortie.append(Alerte(niveau, f"{mob.nom} : s'arrête à {unite}, contre : {nom}", suite))
     sortie += [Alerte("conseil", f"{quand.capitalize()} : {nom} gêne l'ouverture", f"S'arrêtent : {_liste(quoi, 9)}.")
                for (quand, nom), quoi in selon.items()]
@@ -241,7 +291,7 @@ def ouvertures(m, obstacles):
         sortie.append(Alerte("ok", "Portes et tiroirs s'ouvrent en entier", "Un par un, contre les murs et les voisins."))
     paires = conflits(m)
     if paires:
-        portes = [a for paire in paires for a in paire if any(x.nom == a and isinstance(x, Porte) for x in m.mobiles)]
+        portes = [a for paire in paires for a in paire if any(x.nom == a and not isinstance(x, Tiroir) for x in m.mobiles)]
         tiroirs = [a for paire in paires for a in paire if any(x.nom == a and isinstance(x, Tiroir) for x in m.mobiles)]
         sortie.append(Alerte("conseil", "Ouvrir l'un après l'autre",
                              f"{_liste(portes)} ouverte{'s' if len(set(portes)) > 1 else ''} et {_liste(tiroirs)} sorti"

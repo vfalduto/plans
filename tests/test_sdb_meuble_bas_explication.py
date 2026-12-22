@@ -1,7 +1,9 @@
 import re
-from pieces.sdb.meuble_bas import document, vues
+from meubles import meuble_bas as B
 from tests.outils import RACINE
 from tests.sdb_anciennes import corrige, morceaux, page_bas, texte
+
+document = vues = B
 
 V = vues.vues("")
 S = V["explication"].elements[0].scene
@@ -35,7 +37,7 @@ def _tout():
 def test_rien_ne_se_perd():
     """Chaque paragraphe, puce, titre et cellule de l'ancienne page est dans une vue, sauf les retraits du tableau."""
     corps = page_bas().split("<main", 1)[1]
-    retires = ("Repère : origine",)          # note finale : son repère est vérifié plus haut, ses chemins sont retirés
+    retires = ("Repère : origine", "Confirmé par le client")   # le plafond reste à mesurer ; note finale : son repère est vérifié plus haut, ses chemins sont retirés
     for m in morceaux(corps):
         if not m.startswith(retires):
             m = m.replace("À confirmer : le ", "Le ")    # la note devient le premier point à vérifier (ruling 14)

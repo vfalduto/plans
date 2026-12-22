@@ -6,7 +6,7 @@ from html import escape
 
 from commun.blocs import Achat, SectionAchats, euros, note_source, vue_lecture
 from commun.blocs_construction import Calepin, Colonne, calepinage, tableau_debit
-from commun.meuble import MATIERES, Porte, cote, cote_juste, pieces
+from commun.meuble import MATIERES, Coulissante, Porte, cote, cote_juste, pieces
 from commun.meuble_controles import NIVEAUX, conflits
 from commun.meuble_dessins import decoupe_svg
 from commun.modele import Element, Vue
@@ -36,11 +36,16 @@ def _modele(m, prix):
             d["r"] = reps[p.nom]
             d["d"] = " × ".join(cote_juste(v) for v in p.dims)
             d["q"] = m.panneaux[m.cle_panneau(p)]["court"]
+        if p.angle:
+            d["a"] = p.angle
         if p.mobile:
             d["k"] = rang[p.mobile]
         planches.append(d)
     mobiles = [dict(n=x.nom, axe=[round(x.x, 2), round(x.y, 2)], sens=x.sens) if isinstance(x, Porte)
-               else dict(n=x.nom, course=x.course) for x in m.mobiles]
+               else dict(n=x.nom, course=[0, x.course] if isinstance(x, Coulissante) else x.course) for x in m.mobiles]
+    for d, x in zip(mobiles, m.mobiles):
+        if getattr(x, "derriere", ""):
+            d["apres"] = rang[x.derriere]                  # la porte à ouvrir d'abord
     return dict(prix=prix, planches=planches, mobiles=mobiles, genes=[[rang[a], rang[b]] for a, b in conflits(m)])
 
 
@@ -72,12 +77,13 @@ def vue_3d(m, titre, prix="", ouverts=()):
 
 
 # ------------------------------------------------------------------ Contrôles
-def vue_controles(m, alertes):
+def vue_controles(m, alertes, depuis="les mêmes planches que les plans"):
+    """`m` : un meuble, ou tout objet qui a un `nom` et des `cotes` (une pièce) ; `depuis` : d'où vient le calcul."""
     n = {k: sum(a.niveau == k for a in alertes) for k in NIVEAUX}
     corps = [f'<p class="chapo">{escape(m.nom)} : {n["bloquant"]} point{"s" if n["bloquant"] > 1 else ""} '
              f'bloquant{"s" if n["bloquant"] > 1 else ""}, {n["verifier"]} à vérifier sur place, '
              f'{n["conseil"]} conseil{"s" if n["conseil"] > 1 else ""}. '
-             "Calculé à chaque construction de la page, depuis les mêmes planches que les plans.</p>"]
+             f"Calculé à chaque construction de la page, depuis {escape(depuis)}.</p>"]
     for k, nom in NIVEAUX.items():
         lignes = []
         for a in (a for a in alertes if a.niveau == k):

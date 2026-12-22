@@ -8,7 +8,8 @@
      entière), a angle en degrés autour de la verticale, par le milieu de b (de x vers y), v dehors du mur qui le porte
      (effacé quand la caméra passe derrière), l sa couche (réseaux, plafond).
    mobiles : course (nombre selon x, ou [dx, dy]) ou axe [x, y] et sens (porte à 90°), ou tour (« x », « y », « z »), pivot
-     [x, y, z] et angle en degrés ; dans : le rang du mobile qui le porte.
+     [x, y, z] et angle en degrés ; dans : le rang du mobile qui le porte ; apres : le rang de celui à ouvrir d'abord (un bac
+     derrière une porte) : l'ouvrir ouvre aussi cette porte, la refermer le rentre.
    Facultatif, pour une pièce : modele.fiches {nom: [lignes]}, modele.marques [{n, t, p}], donnees.couches [{id, voile}],
      donnees.depart {az, el}. Une matière est une couleur, ou [couleur, opacité]. */
 import * as T from "./three/three.module.min.js";
@@ -289,12 +290,22 @@ export function ouvrir(element, section) {
 
   /* ---------------------------------------------------------------- portes et tiroirs */
   const mobileDe = p => { const x = planches.find(x => x.n === p.n && x.k !== undefined); return x && mobiles[x.k]; };
+  function fermer(i) {
+    mobiles[i].vise = 0;
+    mobiles.forEach((m, j) => { if (m.apres === i && m.vise) fermer(j); });
+  }
+  const derriere = (i, j) => { for (let k = mobiles[i].apres; k !== undefined; k = mobiles[k].apres) if (k === j) return true; return false; };
   function basculer(i, ouvert) {
     i = mobiles[i].dans ?? i;                         // le second vantail suit le premier
-    mobiles[i].vise = ouvert ? 1 : 0;
+    if (!ouvert) fermer(i);
+    else {
+      if (mobiles[i].apres !== undefined) basculer(mobiles[i].apres, true);
+      mobiles[i].vise = 1;
+    }
     if (ouvert) for (const [a, b] of modele.genes) {   // celui qui gênerait se referme
-      if (a === i) mobiles[b].vise = 0;
-      if (b === i) mobiles[a].vise = 0;
+      if (derriere(a, b) || derriere(b, a)) continue;
+      if (a === i) fermer(b);
+      if (b === i) fermer(a);
     }
     for (const m of mobiles) if (m.dans !== undefined) m.vise = mobiles[m.dans].vise;
     majOuvrir();

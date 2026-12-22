@@ -2,14 +2,13 @@
 « Les deux meubles » de la vue Achats (total de chaque meuble et des deux).
 
 MAGASIN, RELEVE_V6 et BUDGET sont copiés de 3d/sdb/modele.py (un test les garde égaux tant qu'il existe). Le total du
-meuble haut vient de pieces/sdb/meuble_haut/modele.py.
+meuble bas vient de meubles/meuble_bas.py, celui du haut de pieces/sdb/meuble_haut/modele.py : lus à l'appel, car ces fichiers
+lisent celui-ci.
 """
 from html import escape
 from typing import Mapping
 
 from commun.blocs import euros, note_source
-from pieces.sdb.meuble_bas import modele as B
-from pieces.sdb.meuble_haut import modele as H
 
 MAGASIN = dict(nom="Weldom Marseille Saint-Barnabé", adresse="90 rue François Scaramelli, 13012 Marseille",
                tel="04 91 49 27 27", url="https://www.weldom.fr/m/weldom-marseille-saint-barnabe", releve="13/10/2026")
@@ -24,7 +23,13 @@ def prix(v: float) -> str:
     return f"{v:.2f}".replace(".", ",") + " €"
 
 
+def total_bas() -> float:
+    from meubles import meuble_bas
+    return meuble_bas.total()
+
+
 def total_haut() -> float:
+    from pieces.sdb.meuble_haut import modele as H
     return H.total()
 
 
@@ -36,7 +41,7 @@ def note_article(q: float, pu: float, stock) -> str:
 def deux_meubles(liens: Mapping[str, str]) -> str:
     """Section « Les deux meubles » ; `liens` : adresses (relatives à la page) des achats de chaque meuble, clés
     « bas » et « haut ». Adresse vide : le meuble de la page qui appelle, écrit sans lien (pas de lien vers soi)."""
-    bas, haut = B.total(), H.total()
+    bas, haut = total_bas(), total_haut()
 
     def ligne(nom, cle, v):
         lien = f'<a href="{escape(liens[cle], quote=True)}">{nom}</a>' if liens[cle] else nom

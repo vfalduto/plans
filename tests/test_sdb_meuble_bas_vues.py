@@ -1,6 +1,8 @@
 import re
-from pieces.sdb.meuble_bas import document, modele as B, vues
+from meubles import meuble_bas as B
 from tests.sdb_anciennes import corrige, entre, morceaux, page_achats, page_bas, section, texte
+
+document = vues = B
 
 V = vues.vues("")
 
@@ -31,7 +33,7 @@ def test_achats():
     assert re.findall(r"<h2>(.*?)</h2>", s) == ["Meuble bas", "Les deux meubles"]
     table = s.split("<tbody>")[1].split("</tbody>")[0]
     assert table.count("<tr>") == 16 and "Total du meuble bas" in table and "296,82 €" in table
-    for nom, ref, q, pu, st in B.prix():
+    for nom, ref, q, pu, st in B.articles():
         assert ref in table and nom.replace("'", "&#x27;") in table
     assert "2 × 16,50 €, stock : 25" in table and "stock : 50" in table
     assert "Le détail est dans la liste d'achats." in texte(s) and "sdb-meuble-achats.html#bas" not in s

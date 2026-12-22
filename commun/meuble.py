@@ -73,10 +73,29 @@ class Piece:
     matiere: str = "chene"
     groupe: str = ""     # morceaux d'une même pièce de bois (tablette entaillée) : pas de joint entre eux
     forme: str = ""      # "" boîte ; "cyl_y" : rond d'axe y inscrit dans la boîte (chevilles en acier rond)
+    angle: float = 0     # degrés, de x vers y : la boîte tournée autour de l'axe vertical de son centre
+
+    @property
+    def coins(self):
+        """Ses quatre coins vus de dessus, tournés."""
+        return tourner(((self.x0, self.x1), (self.y0, self.y1)), self.angle)
+
+
+def tourner(boite, angle, centre=None):
+    """Les quatre coins, vus de dessus, d'une boîte ((x0, x1), (y0, y1), …) tournée de `angle` degrés autour de `centre`
+    (son milieu par défaut)."""
+    (x0, x1), (y0, y1) = boite[:2]
+    cx, cy = centre or ((x0 + x1) / 2, (y0 + y1) / 2)
+    c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    return [(cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c)
+            for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
 
 
 def derriere(a, b):
     """a est caché par b (vue depuis +x, +y, +z) : séparés sur un axe, a du côté bas."""
+    if a.angle or b.angle:                                  # tournées : on compare leurs emprises
+        (ax, ay), (bx, by) = zip(*a.coins), zip(*b.coins)
+        return max(ax) <= min(bx) + 1e-6 or max(ay) <= min(by) + 1e-6 or a.z1 <= b.z0 + 1e-6
     return a.x1 <= b.x0 + 1e-6 or a.y1 <= b.y0 + 1e-6 or a.z1 <= b.z0 + 1e-6
 
 
@@ -132,7 +151,9 @@ class Planche:
     meuble : comptée au débit et dans les volumes, pas dans ses cotes hors tout.
     `morceaux` : une pièce entaillée ou rainurée, en boîtes (x, y, z) sans chevauchement ; x, y, z restent la pièce à
     couper (débit, panneau, cotes hors tout, poids), les morceaux font l'iso, la 3D, Blender et les chevauchements.
-    `forme` : « cyl_y » pour un rond d'axe y. `repere` : son repère au débit, s'il est choisi par la fiche."""
+    `forme` : « cyl_y » pour un rond d'axe y. `repere` : son repère au débit, s'il est choisi par la fiche.
+    `angle` : une planche fixe posée de biais, en degrés de x vers y ; x, y, z et les morceaux la décrivent droite, puis
+    tout tourne ensemble autour de l'axe vertical de son milieu. Le débit n'en dépend pas."""
     piece: str
     nom: str
     ou: str
@@ -149,10 +170,27 @@ class Planche:
     morceaux: tuple = ()
     forme: str = ""
     repere: str = ""
+    angle: float = 0
 
     @property
     def bornes(self):
         return self.x, self.y, self.z
+
+    @property
+    def centre(self):
+        return sum(self.x) / 2, sum(self.y) / 2
+
+    def coins(self, boite=None):
+        """Les quatre coins de la planche (ou d'un de ses morceaux), vus de dessus, à sa place."""
+        return tourner(boite or self.bornes, self.angle, self.centre)
+
+    @property
+    def emprise(self):
+        """La boîte droite qui contient la planche : ses bornes, sauf si elle est tournée."""
+        if not self.angle:
+            return self.bornes
+        xs, ys = zip(*self.coins())
+        return (min(xs), max(xs)), (min(ys), max(ys)), self.z
 
     @property
     def boites(self):
@@ -196,14 +234,27 @@ class Porte:
 
 @dataclass(frozen=True)
 class Tiroir:
-    """Tiroir qui sort de `course` vers la pièce."""
+    """Tiroir ou bac qui sort de `course` vers la pièce. `derriere` : la porte à ouvrir d'abord."""
     nom: str
     course: float
     mot: str = "sorti"
+    derriere: str = ""
 
-    def deplacer(self, bornes):
+    def deplacer(self, bornes, part=1):
         (x0, x1), y, z = bornes
-        return (x0 + self.course, x1 + self.course), y, z
+        return (x0 + self.course * part, x1 + self.course * part), y, z
+
+
+@dataclass(frozen=True)
+class Coulissante:
+    """Porte qui glisse le long du mur, de `course` vers +y (négative : vers -y)."""
+    nom: str
+    course: float
+    mot: str = "ouverte"
+
+    def deplacer(self, bornes, part=1):
+        x, (y0, y1), z = bornes
+        return x, (y0 + self.course * part, y1 + self.course * part), z
 
 
 @dataclass(frozen=True)
@@ -271,6 +322,13 @@ class Meuble:
         inconnus = {n for p in self.planches for n in (p.mobile, p.butee) if n} - {m.nom for m in self.mobiles}
         if inconnus:
             raise ValueError(f"{self.nom} : porte ou tiroir non déclaré : {', '.join(sorted(inconnus))}")
+        portes = {x.nom for x in self.mobiles if not isinstance(x, Tiroir)}
+        perdus = [x.derriere for x in self.mobiles if isinstance(x, Tiroir) and x.derriere and x.derriere not in portes]
+        if perdus:
+            raise ValueError(f"{self.nom} : tiroir derrière une porte non déclarée : {', '.join(perdus)}")
+        biais = [p.nom for p in self.planches if p.angle and p.mobile]
+        if biais:
+            raise ValueError(f"{self.nom} : une pièce de porte ou de tiroir ne peut pas être de biais : {', '.join(biais)}")
         dehors = [p.nom for p in self.planches for b in p.morceaux
                   if any(a0 < p0 - 1e-6 or a1 > p1 + 1e-6 or a1 <= a0 for (a0, a1), (p0, p1) in zip(b, p.bornes))]
         if dehors:
@@ -289,13 +347,14 @@ class Meuble:
 def hors_tout(planches):
     """(x, y, z) : les trois dimensions de la boîte qui contient les planches du meuble (sans une butée posée au mur)."""
     planches = [p for p in planches if not p.butee]
-    return tuple(round(max(p.bornes[i][1] for p in planches) - min(p.bornes[i][0] for p in planches), 2)
+    return tuple(round(max(p.emprise[i][1] for p in planches) - min(p.emprise[i][0] for p in planches), 2)
                  for i in range(3))
 
 
 def volumes(m, ouverts=()):
     """Les boîtes du meuble dans le repère de la pièce ; `ouverts` : noms des portes et tiroirs à dessiner ouverts. Les
-    morceaux d'une pièce entaillée partagent son nom comme `groupe` : sans joint entre eux."""
+    morceaux d'une pièce entaillée partagent son nom comme `groupe` : sans joint entre eux. Une pièce de biais garde son
+    `angle` : chaque boîte est donnée droite, à la place de son propre centre."""
     mobiles = {x.nom: x for x in m.mobiles}
     dx, dy = m.position
     sortie = []
@@ -304,11 +363,21 @@ def volumes(m, ouverts=()):
         if p.mobile in ouverts:
             mob = mobiles[p.mobile]
             nom, boites = nom.replace(mob.nom, f"{mob.nom} ({mob.mot})", 1), [mob.deplacer(b) for b in boites]
+        if p.angle:
+            boites = [_recentrer(p, b) for b in boites]
         for i, ((x0, x1), (y0, y1), (z0, z1)) in enumerate(boites):
             sortie.append(Piece(nom if len(boites) == 1 else f"{nom}, morceau {i + 1}",
                                 *(round(v, 3) for v in (dx + x0, dx + x1, dy + y0, dy + y1, z0, z1)), m.matiere(p),
-                                nom if len(boites) > 1 and not p.forme else "", p.forme))
+                                nom if len(boites) > 1 and not p.forme else "", p.forme, p.angle))
     return sortie
+
+
+def _recentrer(p, boite):
+    """Un morceau d'une planche de biais : la boîte droite qui, tournée autour de son propre centre, prend sa place."""
+    xs, ys = zip(*p.coins(boite))
+    cx, cy = sum(xs) / 4, sum(ys) / 4
+    (x0, x1), (y0, y1), z = boite
+    return (cx - (x1 - x0) / 2, cx + (x1 - x0) / 2), (cy - (y1 - y0) / 2, cy + (y1 - y0) / 2), z
 
 
 # ------------------------------------------------------------------ débit et plan de découpe
@@ -386,7 +455,7 @@ def calepiner(lst, F, trait):
 # ------------------------------------------------------------------ achats
 def comptes(m, ps):
     """Ce que la quincaillerie compte : portes, tiroirs, façades, étagères, caissons, jonctions, pieds, m² de bois à huiler."""
-    portes = sum(isinstance(x, Porte) for x in m.mobiles)
+    portes = sum(not isinstance(x, Tiroir) for x in m.mobiles)
     caissons = len({p.ou for p in m.planches if p.groupe == "caisson"})
     bois = sum(p["L"] * p["l"] for p in ps if m.panneaux[p["panneau"]].get("bois")) / 1e4   # m², une face
     return dict(portes=portes, tiroirs=len(m.mobiles) - portes, facades=len(m.mobiles), bois_m2=bois,
