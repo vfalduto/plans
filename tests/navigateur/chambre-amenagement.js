@@ -6,7 +6,7 @@
      Passages libres) masque tous ses éléments.
    - Position : sur chaque élévation, seul son trait de coupe est marqué sur le mini-plan.
    - Dessins lisibles : aucune forme noire par défaut de style, aucune étiquette hors de son dessin.
-   - Anciennes adresses, historique (une version figée, un journal de 5 lignes), accueil, page sans JavaScript. */
+   - Anciennes adresses, historique (une version figée, un journal de 6 lignes), accueil, page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/chambre/amenagement/`;
@@ -237,7 +237,7 @@ async page => {
       journaux: [...document.querySelectorAll("ol.fil")].map(o => o.children.length),
     }));
     verifier(egal(h.figees, ["V1.2 4 octobre 2026"]), `historique : versions figées ${JSON.stringify(h.figees)}`);
-    verifier(egal(h.journaux, [5]), `historique : journaux ${JSON.stringify(h.journaux)}`);
+    verifier(egal(h.journaux, [6]), `historique : journaux ${JSON.stringify(h.journaux)}`);
     const statuts = await page.evaluate(liens => Promise.all(liens.map(l => fetch(l).then(x => x.status))), h.liens);
     verifier(egal(statuts, [200]), `historique : version figée introuvable ${JSON.stringify(statuts)}`);
   });

@@ -14,6 +14,8 @@ import math
 from html import escape
 
 from commun.dessin import f, rect, rot
+from meubles import chevets_chambre, lit_chambre, plan_chambre
+from pieces.chambre import piece
 
 
 # ------------------------------------------------------------------ outils de tracé
@@ -173,8 +175,8 @@ _DEBORD = 12                                # sol et plafond dépassent de 12 le
 _PANTALONS = ((28, 53, 67), (16, 41, 66))   # u des pantalons de la niche (mur est), barre du fond puis de devant
 _PANTALON = (22, 14)                        # largeur d'un pantalon, z de son bas
 _VETEMENT = (12, 2, 50)                     # vêtement sous une patère : largeur, écart sous la patère, hauteur
-_PIED = 4                                   # pied du sommier : largeur et retrait depuis le bout du lit
-_TIROIR_CHEVET = 55                         # z du filet du tiroir d'un chevet
+_PIED = lit_chambre.PIED                    # pied du sommier : largeur et retrait depuis le bout du lit
+_TIROIR_CHEVET = chevets_chambre.Z_TIROIR   # z du filet du tiroir d'un chevet
 _FIL = 10                                   # fil sous une applique
 _POIGNEE_PORTE = (6, 105)                   # poignée de la porte du couloir : retrait depuis le bord, z
 
@@ -364,17 +366,17 @@ def legende():
     return '<div class="legend">' + "".join(f'<span><svg viewBox="0 0 26 14">{s}</svg>{t}</span>' for s, t in items) + "</div>"
 
 
-# Texte sous chaque dessin de l'ancienne page, repris tel quel : il devient l'aria-label du SVG.
+# Texte sous chaque dessin de l'ancienne page : il devient l'aria-label du SVG. Ses cotes sont lues dans les fiches.
 ALTS = {
     "plan": ("Plan vu de dessus, 1 unité = 1 cm, nord en haut. On entre par le couloir à l'ouest (en haut à gauche). "
              "Le plan du mur est est dessiné en transparence : on voit dessous la niche à pantalons (deux barres) et les "
              "deux commodes ; le pointillé montre un tiroir ouvert."),
     "est": ("Mur est, vu depuis le lit : la niche à pantalons au nord, sous les trois patères, puis les deux commodes "
-            "sous la fenêtre coulissante. Le plan à 85 reste sous l'allège de 106. Le lit et le chevet, au premier "
+            f"sous la fenêtre coulissante. Le plan à {f(plan_chambre.Z1)} reste sous l'allège de {f(piece.FENETRE['allege'])}. Le lit et le chevet, au premier "
             "plan, sont en pointillés."),
     "sud": ("Mur sud, vu depuis le pied du lit : à gauche, le bout du plan et de la commode sud ; le chevet est réduit "
-            "à 30 de large."),
-    "ouest": ("Mur ouest, vu depuis la fenêtre : le placard existant (porte de 155) à gauche, la porte du couloir à "
+            f"à {f(chevets_chambre.CHEVETS['est']['l'])} de large."),
+    "ouest": (f"Mur ouest, vu depuis la fenêtre : le placard existant (porte de {f(piece.PLACARD['porte'][1] - piece.PLACARD['porte'][0])}) à gauche, la porte du couloir à "
               "droite. Le lit et le chevet, au premier plan, sont en pointillés."),
 }
 

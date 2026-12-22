@@ -1,23 +1,31 @@
-# Chambre, aménagement : lit, chevets, plan sur deux commodes (V2.1). La pièce est dans ../piece.py.
+# Chambre, aménagement : lit, chevets, plan sur deux commodes. La pièce est dans ../piece.py.
 #
-# Ce fichier ne contient que des données : il est lu par les générateurs de la chambre. Toute modification se fait
-# ici, jamais dans le HTML.
+# Les meubles sont dans meubles/*_chambre.py, un fichier chacun ; ici, leur place dans la pièce, les objets, les passages et les
+# changements. Toute modification se fait là, jamais dans le HTML.
 #
 # Cotes en cm : x vers l'est depuis le nu du mur ouest, y vers le sud depuis le nu du mur nord, z depuis le sol fini.
 # Les meubles sont des dicts x0, x1, y0, y1 (plan) et z0, z1 (hauteurs) ; une valeur absente est une valeur que la
 # page ne donne pas.
 
 from commun.modele import Changement, Document, Variante
+from meubles import chevets_chambre as chevets
+from meubles import commode_chambre as commode
+from meubles import lit_chambre as lit
+from meubles import niche_chambre as niche
+from meubles import plan_chambre as plan
+from meubles import tete_lit_chambre as tete
 from pieces.chambre.amenagement import dessin
 from pieces.chambre.piece import (CAMERAS, CLIM, DECROCHE, EP, FENETRE, H, H_PORTE, ID, L, NOM, P, PLACARD, PORTE,  # noqa: F401
                                   PORTES, POSITION, SOL, SURFACE)
+from pieces.chambre.pose import Pose, net
 
-VERSION = "V2.1"
+VERSION = "V2.2"
 
 # versions figées : (version, chemin sous site/)
 FIGEES_ANCIENNES = (("V1.2", "archives/chambre-amenagement-v1.2.html"),)
 
 CHANGEMENTS = [
+    ("V2.2", "22/12/2026", "Un fichier par meuble : plan du mur est et sa joue, niche à pantalons, tête de lit, lit, chevets, commode. Le plan, les élévations et les textes lisent leurs cotes dans ces fichiers. Aucune cote, aucun dessin ne change. Rien n'a de plan de fabrication : chaque fichier dit ce qui manque."),
     ("V2.1", "04/10/2026", "Précisions du client. Lit sur sommier sans cadre : 160 × 200, pieds 22, sommier 25, matelas 35 (dessus à 82) ; tête de lit fixée au mur (168 × 4, de 50 à 140). Le pied du lit passe à 47 cm, 75 entre le lit et le plan. Chevets à 70 de haut, appliques à 140, prises à 85. Pas de radiateur ; ajout de la clim au plafond, mur nord, contre le décroché."),
     ("V2", "04/10/2026", "Demande du client : tout le mur est, sous la fenêtre, devient un plan de 241 × 42 posé sur deux commodes de 80 × 40 (dessus à 85) et sur une joue au nord. Patères réduites à 3, au-dessus du plan, au nord de la fenêtre. Niche à pantalons sous le plan (2 barres fixes, 6 pantalons). Chevet est réduit à 30 × 35 pour les tiroirs. Plus de variantes A/B : la V1.2 est archivée (archive/chambre-amenagement-v1.2.html)."),
     ("V1.2", "04/10/2026", "Correction du placard (relevé du client) : 164 de long, porte de 155 ; il n'y a donc pas de pan de mur libre à côté de la porte. La variante A devient un compartiment valet de 40 cm au nord du placard, avec cloison, 3 patères à 165 et une tablette, à la place du banc et des patères sur le mur."),
@@ -25,42 +33,53 @@ CHANGEMENTS = [
     ("V1", "04/10/2026", "Première proposition à partir du relevé : lit 160 × 200 tête au mur sud, centré entre le placard et le mur est (115 cm de chaque côté, 41 au pied), deux chevets 40 × 35, commode 85 × 40 au mur est au nord de la fenêtre. Plan et trois élévations (sud, est, ouest)."),
 ]
 
+# ------------------------------------------------------------------ la place des meubles
+# Chaque meuble est décrit une seule fois dans meubles/ ; ici, on le pose contre son mur, et le plan, les élévations, les
+# textes, la 3D et les contrôles lisent les dicts ci-dessous.
+_axe = (PLACARD["x1"] + L) / 2           # le lit : centré entre le placard et le mur est
+_lit_o, _lit_e = _axe - lit.L / 2, _axe + lit.L / 2
+_ch = chevets.CHEVETS
+POSES = {
+    "tete": Pose("x", _lit_o - tete.DEBORD, P, -1),
+    "lit": Pose("x", _lit_o, P - tete.EP, -1),
+    "chevet_ouest": Pose("x", _lit_o - _ch["ouest"]["ecart"] - _ch["ouest"]["l"], P, -1),
+    "chevet_est": Pose("x", _lit_e + _ch["est"]["ecart"], P, -1),
+    "plan": Pose("y", DECROCHE["y1"], L, -1),
+    "niche": Pose("y", DECROCHE["y1"], L, -1),
+    **{nom: Pose("y", DECROCHE["y1"] + y, L, -1) for nom, y in zip(("commode_nord", "commode_sud"), plan.Y_COMMODES, strict=True)},
+}
+
 # ------------------------------------------------------------------ ① le lit
-# Sommier sur pieds, sans cadre, centré entre le placard et le mur est (117 de chaque côté). Dessus du matelas à 82 :
-# pieds 22 (0 → 22), sommier 25 (22 → 47), matelas 35 (47 → 82).
-LIT = dict(x0=164, x1=324, y0=47, y1=247, z1=82, pieds=22, sommier=25, matelas=35)
-# Panneau fixé au mur sud, 58 au-dessus du matelas.
-TETE = dict(x0=160, x1=328, y0=247, y1=251, z0=50, z1=140)
-COUETTE = dict(x0=166, x1=322, y0=49, y1=177)
-# Deux oreillers de 68 × 34 posés sur le matelas (18 de haut).
-OREILLERS = [dict(x0=172, x1=240, y0=203, y1=237, z0=82, z1=100),
-             dict(x0=248, x1=316, y0=203, y1=237, z0=82, z1=100)]
+# Sommier sur pieds, sans cadre, tête contre la tête de lit murale.
+LIT = POSES["lit"].emprise((0, lit.P), (0, lit.L), (0, lit.Z1)) | dict(pieds=lit.PIEDS, sommier=lit.SOMMIER, matelas=lit.MATELAS)
+TETE = POSES["tete"].emprise((0, tete.EP), (0, tete.L), (tete.Z0, tete.Z1))
+COUETTE = {k: v for k, v in POSES["lit"].emprise(*lit.couette(), (0, 0)).items() if k != "z1"}
+OREILLERS = [POSES["lit"].emprise(*o) for o in lit.oreillers()]
 
 # ------------------------------------------------------------------ ② chevets, appliques, prises
-# Le chevet est est réduit à 30 pour laisser sortir les tiroirs de la commode sud.
-CHEVET_OUEST = dict(x0=117, x1=157, y0=216, y1=251, z1=70)
-CHEVET_EST = dict(x0=329, x1=359, y0=216, y1=251, z1=70)
+CHEVET_OUEST, CHEVET_EST = (POSES[f"chevet_{c}"].emprise((0, chevets.P), (0, _ch[c]["l"]), (0, chevets.Z1)) for c in ("ouest", "est"))
 # Appliques (h 140, corps de 8 × 8 de z 135 à 143) et prises (h 85, 10 × 4 de z 83 à 87), au-dessus de chaque chevet.
-APPLIQUES = dict(x=(137, 344), h=140, l=8, z0=135, z1=143)
-PRISES = dict(x=(137, 344), h=85, l=10, z0=83, z1=87)
+_milieux = tuple(net((c["x0"] + c["x1"]) / 2) for c in (CHEVET_OUEST, CHEVET_EST))
+APPLIQUES = dict(x=_milieux, h=140, l=8, z0=135, z1=143)
+PRISES = dict(x=_milieux, h=85, l=10, z0=83, z1=87)
 
 # ------------------------------------------------------------------ ③ plan sur deux commodes, mur est
-# Plan de bois de 241 × 42, du décroché au mur sud, dessus à 85 ; il dépasse de 2 devant les commodes. Pas de z0 :
-# la fiche dit « h 85 » et l'épaisseur est ep.
-PLAN = dict(x0=399, x1=441, y0=10, y1=251, z1=85, ep=3)
-COMMODE_NORD = dict(x0=401, x1=441, y0=91, y1=171, z1=82)
-COMMODE_SUD = dict(x0=401, x1=441, y0=COMMODE_NORD["y1"], y1=251, z1=82)
-# Quatre tiroirs par commode : séparations (z) et poignées (z du bas ; 12 de large, 2 de haut) vues en élévation.
-COMMODE = dict(tiroirs=4, separations=(20, 41, 62), poignees=(71, 50, 29, 9), poignee_l=12, poignee_h=2)
-# Joue de 2 au nord des commodes, qui porte le plan.
-JOUE = dict(x0=401, x1=441, y0=10, y1=12, z1=82)
+# Pas de z0 pour le plan : la fiche dit « h 85 » et l'épaisseur est ep.
+PLAN = {k: v for k, v in POSES["plan"].emprise((0, plan.P), (0, plan.L), (plan.Z0, plan.Z1)).items() if k != "z0"} | dict(ep=plan.EP)
+COMMODE_NORD, COMMODE_SUD = (POSES[f"commode_{c}"].emprise((0, commode.P), (0, commode.L), (0, commode.Z1)) for c in ("nord", "sud"))
+# Tiroirs : séparations (z) et poignées (z du bas) vues en élévation.
+COMMODE = dict(tiroirs=len(commode.POIGNEES), separations=commode.SEPARATIONS, poignees=commode.POIGNEES,
+               poignee_l=commode.POIGNEE["l"], poignee_h=commode.POIGNEE["h"])
+# Joue au nord des commodes, qui porte le plan.
+JOUE = POSES["plan"].emprise((0, commode.P), (0, plan.EP_JOUE), (0, plan.Z0))
 # ------------------------------------------------------------------ ④ niche à pantalons et patères
-# Deux barres fixes parallèles au mur, décalées : (x, h), devant (côté pièce, x 413) à 70, derrière à 76 ; 3 pantalons
-# par barre.
-NICHE = dict(x0=401, x1=441, y0=12, y1=91, z1=82, barres=((413, 70), (429, 76)), pantalons=3)
+# Deux barres fixes parallèles au mur, décalées : (x, h), devant (côté pièce) puis derrière.
+NICHE = POSES["niche"].emprise((0, commode.P), niche.Y, (0, plan.Z0)) | dict(
+    barres=tuple((POSES["niche"].point(x, 0)[0], z) for x, z in niche.BARRES), pantalons=niche.PANTALONS)
 PATERES = dict(x=439.5, y=(28, 48, 68), z=165)
-# Zone de débattement d'un tiroir ouvert de la commode nord (pas un meuble) : 35 de profondeur.
-TIROIR_OUVERT = dict(x0=COMMODE_NORD["x0"] - 35, x1=COMMODE_NORD["x0"], y0=95, y1=167)
+# Zone de débattement d'un tiroir ouvert de la commode nord (pas un meuble).
+TIROIR_OUVERT = {k: v for k, v in POSES["commode_nord"].emprise(
+    (commode.P, commode.P + commode.COURSE), (commode.MARGE_TIROIR, commode.L - commode.MARGE_TIROIR), (0, 0)).items() if k != "z1"}
 
 # Cercle au centre du lit dans le plan, que la page n'explique pas.
 LAMPE = dict(cx=244, cy=149, r=5)

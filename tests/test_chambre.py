@@ -39,11 +39,11 @@ def test_cotes_de_la_page():
 
 
 def test_changements_de_la_page():
-    assert [(c[0], c[1], c[2]) for c in document.CHANGEMENTS] == [
+    assert [(c[0], c[1], c[2]) for c in document.CHANGEMENTS[-5:]] == [
         (c.version, c.date, c.texte) for c in depuis_page(ANCIENNE)]
-    assert len(document.CHANGEMENTS) == 5
     # le bandeau de la page est « Chambre · V2.1 · plan et élévations » : la version n'en est pas le dernier morceau
-    assert document.VERSION == re.search(r'class="kicker">[^<]*· (V[\d.]+) ·', ANCIENNE).group(1) == "V2.1"
+    assert document.CHANGEMENTS[-5][0] == re.search(r'class="kicker">[^<]*· (V[\d.]+) ·', ANCIENNE).group(1) == "V2.1"
+    assert document.VERSION == document.CHANGEMENTS[0][0]
     assert (RACINE / "site" / document.FIGEES_ANCIENNES[0][1]).is_file()
 
 
@@ -245,7 +245,7 @@ def test_document():
     d = document.DOCUMENT
     assert (d.piece, d.id, d.nom, d.type) == ("chambre", "amenagement", "Aménagement", "amenagement")
     (var,) = d.variantes
-    assert (var.id, var.version, len(var.changements), var.figees) == ("", "V2.1", 5, document.FIGEES_ANCIENNES)
+    assert (var.id, var.version, len(var.changements), var.figees) == ("", document.VERSION, len(document.CHANGEMENTS), document.FIGEES_ANCIENNES)
     modele.verifier(d, d.generer(""))
     assert list(V()) == list(modele.VUES["amenagement"])
 
@@ -373,5 +373,5 @@ def test_bascule():
 
 def test_journal_apres_la_bascule():
     lignes = [e for e in entrees(charger_site().SITE) if e.piece == "Chambre"]
-    assert [(e.version, e.texte) for e in lignes] == [(c.version, c.texte) for c in depuis_page(ANCIENNE)]
+    assert [(e.version, e.texte) for e in lignes][-5:] == [(c.version, c.texte) for c in depuis_page(ANCIENNE)]
     assert {e.lien for e in lignes} == {"chambre/amenagement/"} and {e.variante for e in lignes} == {None}
