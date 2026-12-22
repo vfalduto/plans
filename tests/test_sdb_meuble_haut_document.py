@@ -67,15 +67,14 @@ def test_anciennes_pages_et_generateurs_retires():
         assert nom not in suivis and not (RACINE / nom).exists(), nom
     # ce qui reste de 3d/sdb/ : le modèle V6 (lu par le meuble haut, cad.py et explorations/), pages, plan, montage,
     # cotes et calepinage (explorations/ et le modèle FreeCAD)
-    for nom in ("3d/sdb/modele.py", "3d/sdb/cad.py", "3d/sdb/pages.py"):
+    for nom in ("3d/sdb/modele.py", "3d/sdb/pages.py"):
         assert nom in suivis, nom
 
 
 def test_recettes():
     j = (RACINE / "justfile").read_text(encoding="utf-8")
     assert "\nsdb-meuble-haut:" not in j and "\nsdb:" not in j
-    sdb = j.split("\nsdb-cad:\n", 1)[1].split("\n\n", 1)[0]
-    assert "haut.py" not in sdb and "achats.py" not in sdb and "3d/sdb/cad.py" in sdb
+    assert "\nsdb-cad:" not in j and not (RACINE / "3d/sdb/cad.py").exists()
 
 
 def test_le_bas_mene_au_nouveau_haut():
