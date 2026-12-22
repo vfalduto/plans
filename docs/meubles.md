@@ -39,7 +39,8 @@ modifiee = Meuble("Commode et dessus", "modifié", commode.planches + [
 
 Une porte : `Porte("porte", x, y, sens, angle)` dans `mobiles`, et `mobile="porte"` sur ses planches. Un tiroir :
 `Tiroir("tiroir", course)`. Une butée posée au mur : une planche avec
-`butee="porte"` ; elle compte dans le débit et les volumes, pas dans les cotes hors tout. Un nom en double, une nature inconnue ou une porte non déclarée arrêtent la construction.
+`butee="porte"` ; elle compte dans le débit et les volumes, pas dans les cotes hors tout. Une butée portée par la porte :
+`Porte(…, tampon="nom de la pièce", appui="nom du voisin")` ; le contrôle vérifie qu'elle touche la première, loin des charnières. Un nom en double, une nature inconnue ou une porte non déclarée arrêtent la construction.
 Les cotes et flèches posées à la main dans un dessin lisent les planches, jamais un nombre recopié.
 
 Une pièce entaillée ou rainurée : la planche garde sa boîte entière (débit, panneau, achats) et reçoit `morceaux=((x, y, z), …)`,

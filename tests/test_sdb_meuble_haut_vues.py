@@ -129,7 +129,7 @@ def test_decoupe_montage_achats_explication():
     assert "G12, 864" in d and "·" not in d
     assert "3 étapes" in m and "Fixer le caisson haut au mur" in m and "Outils à réunir" in m and "Comment percer" in m
     assert m.count("Contrôle") == 4 and m.count("Attention") == 1 + 1      # 4 contrôles, 1 attention (+ l'intro)
-    assert "179,82 €" in a and "476,64 €" in a and "Total du meuble haut" in a and "Meuble bas" in a
+    assert "179,82 €" in a and "480,33 €" in a and "Total du meuble haut" in a and "Meuble bas" in a
     assert "Matériaux possibles" in e and "Choix laissé au constructeur" in e and "179,82 €" in e
 
 

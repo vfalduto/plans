@@ -1,6 +1,7 @@
 """Moteur des meubles (commun/meuble*.py) : des règles, vérifiées sur un petit meuble inventé."""
 import json
 import re
+from dataclasses import replace
 
 import pytest
 
@@ -109,6 +110,22 @@ def avec_butee(x, saillie=3.8, mur=-8):
                                     butee="porte")])
     alertes = controles.ouvertures(m, [controles.Obstacle("mur", (0, 200), (mur - 5, mur), (0, 250))])
     return m, next(a for a in alertes if a.titre.startswith("porte"))
+
+
+def test_tampon_porte_par_la_porte():
+    """Le tampon est fixé sur la face de la porte et vient s'appuyer sur le mur, à y = -8."""
+    def avec(y, haut):
+        p = petit()
+        t = Planche("Tampon", "tampon", "porte", (31.8, 31.8 + haut), (y - 1, y + 1), (8, 10), matiere="noir", mobile="porte")
+        mobiles = [replace(q, tampon="tampon", appui="mur") if q.nom == "porte" else q for q in p.mobiles]
+        m = petit(planches=p.planches + [t], mobiles=mobiles)
+        return [(a.niveau, a.titre) for a in controles.ouvertures(m, [controles.Obstacle("mur", (0, 200), (-13, -8), (0, 250))])
+                if a.titre.startswith("porte")]
+    assert [n for n, _ in avec(58, 4)] == ["ok"]
+    assert any("trop près des charnières" in t for _, t in avec(15, 5))
+    assert any("ne touche rien" in t for _, t in avec(5, 0.2))
+    with pytest.raises(ValueError, match="tampon absent"):
+        petit(mobiles=[replace(q, tampon="rien", appui="mur") if q.nom == "porte" else q for q in petit().mobiles])
 
 
 def test_butee_de_porte():

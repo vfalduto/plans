@@ -13,7 +13,7 @@ def test_ordre_et_chiffres():
     assert re.findall(r"<h2>(.*?)</h2>", S) == ["Structure", "Colonne de prises", "Mesures", "À vérifier sur place"]
     assert re.findall(r"<h3>(.*?)</h3>", S) == ["Placard", "Porte", "Pieds", "Tenue", "Relevées",
                                                 "Reprises des versions précédentes", "Ce qu'il reste"]
-    assert re.findall(r"<dt>(.*?)</dt>", S) == ["115 × 62 à 68", "296,82 €", "9", "13"]
+    assert re.findall(r"<dt>(.*?)</dt>", S) == ["115 × 62 à 68", "300,51 €", "9", "13"]
 
 
 def test_corrections_et_a_verifier():

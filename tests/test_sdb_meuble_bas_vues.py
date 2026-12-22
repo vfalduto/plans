@@ -32,7 +32,7 @@ def test_achats():
     s = _s("achats")
     assert re.findall(r"<h2>(.*?)</h2>", s) == ["Meuble bas", "Les deux meubles"]
     table = s.split("<tbody>")[1].split("</tbody>")[0]
-    assert table.count("<tr>") == 16 and "Total du meuble bas" in table and "296,82 €" in table
+    assert table.count("<tr>") == 17 and "Total du meuble bas" in table and "300,51 €" in table
     for nom, ref, q, pu, st in B.articles():
         assert ref in table and nom.replace("'", "&#x27;") in table
     assert "2 × 16,50 €, stock : 25" in table and "stock : 50" in table

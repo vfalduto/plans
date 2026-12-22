@@ -67,6 +67,19 @@ def test_controles_du_meuble_actuel():
     assert not any("bac" in a.titre + a.detail for a in B.alertes() if "fermée" in a.titre)
 
 
+def test_la_butee_arrete_la_porte_avant_la_poignee():
+    (a,) = [a for a in B.alertes() if a.titre.startswith("porte : sa butée")]
+    assert a.niveau == "ok" and f"à {B.OUVERTURE:.0f}°" in a.titre and "porte d'entrée fermée" in a.titre
+    assert "0,8 cm entre le reste de la porte" in a.detail and "94 %" in a.detail
+    assert not any("carrelage" in x.titre or "mur nord" in x.titre for x in B.alertes() if x.titre.startswith("porte :"))
+    # sur la planche pleine : sous la poignée, au-dessus de la découpe du bas
+    r = B.BUTEE["d"] / 2
+    assert max(f[3] for f in B.FENETRES if f[3] < B.POI_Z0) < B.BUTEE["z"] - r and B.BUTEE["z"] + r < B.POI_Z0
+    # une butée moins haute que la poignée ne sert à rien : le contrôle le dit
+    m = fiche_avec('"Butée de la porte, hauteur", 3.8,', '"Butée de la porte, hauteur", 2.5,')
+    assert any("ne dépasse pas assez" in a.titre for a in m.alertes())
+
+
 def test_une_cote_changee_se_propage():
     """Plateau à 95 : joues, porte, colonne, dessins, débit, 3D et étapes suivent, sans autre retouche."""
     m = fiche_avec('"Dessus du plateau", 92,', '"Dessus du plateau", 95,')
