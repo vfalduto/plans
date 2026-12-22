@@ -1,6 +1,8 @@
 # Chambre-bureau : page annexe variantes.html, trois propositions d'aménagement (chambre d'amis + bureau), écrite par
 # commun/construction.py à côté du document (`Annexe` de document.py).
 #
+# Étape du 20/11/2026 : la variante B a été retenue, puis P1 (page Rangements) l'a remplacée le 22/12/2026.
+#
 # Meubles demandés le 20/11/2026 : un lit de 140 (chambre d'amis) et le bureau existant, 130 × 75 de mémoire. Le lit
 # est dessiné à la taille du matelas, 140 × 190 ; un cadre ou une tête de lit ajoutent 5 à 10 cm.
 #
@@ -11,17 +13,18 @@ from html import escape
 
 from commun.dessin import degage, rect, text
 from commun.gabarit import relatif
+from meubles import lit_bureau, table_bureau
 from pieces.bureau import piece as M
 from pieces.bureau.amenagement import dessin
 
 DEPUIS = "bureau/amenagement/variantes.html"
-LIT = (140, 190)                 # matelas : largeur, longueur
-BUREAU = (130, 75)               # plateau : largeur, profondeur
-CHAISE = (50, 46)                # assise vue de dessus : largeur, profondeur
+LIT = (lit_bureau.L, lit_bureau.P)                              # matelas : largeur, longueur
+BUREAU = (table_bureau.L, table_bureau.P)                       # plateau : largeur, profondeur
+CHAISE = (table_bureau.CHAISE["l"], table_bureau.CHAISE["p"])   # assise vue de dessus : largeur, profondeur
 RECUL = 70                       # place de la chaise reculée, depuis le bord du bureau
 RECUL_B = 75                     # variante B : 75 (l'usage) tient hors du débattement de la porte, à 2 cm près
 SURFACE_DPE = 9.20               # m², annoncée par le DPE
-RETENUE = "B"                    # choisie par le client le 20/11/2026 : c'est le plan du document
+RETENUE = "B"                    # choisie le 20/11/2026, remplacée par P1 (rangements.py) le 22/12/2026
 
 # Débattement de la porte : x ≥ PORTE_X, y de PORTE_Y0 à PORTE_Y1 (vantail ouvert à 90° le long de y PORTE_Y1).
 PORTE_X = M.L - (M.PORTE["b"] - M.PORTE["a"])
@@ -43,6 +46,16 @@ def _bureau(x0, y0, face, recul=RECUL):
     return dict(x0=x0, x1=x1, y0=y0, y1=y1, face=face, recul=recul)
 
 
+_COTE, _FOND = M.L - LIT[0], -M.DECROCHE["x"]                     # à côté d'un lit en long nord-sud ; profondeur du décroché
+_NORD_B = M.P - LIT[0] - PORTE_Y1                                 # de la porte ouverte au lit de B
+_BUTEE = (math.degrees(math.asin(_COTE / (PORTE_Y1 - PORTE_Y0))) if _COTE < PORTE_Y1 - PORTE_Y0 else None)
+_PORTE_C = "s'ouvre à 90°" if _BUTEE is None else f"bute sur le lit vers {_BUTEE:.0f}°"
+
+
+def _n(v):
+    return dessin._n(v)
+
+
 # Chaque variante : nom, lit, bureau, passages (a, b, libellé ou None), texte HTML, et l'angle d'ouverture de la porte
 # s'il est limité par un meuble.
 VARIANTES = [
@@ -53,44 +66,39 @@ VARIANTES = [
                    ((M.DECROCHE["x"], 275), (M.L - LIT[0], 275), None),
                    ((172, PORTE_Y1), (172, M.P - LIT[1]), None)],
          texte="En entrant, le lit est à gauche, pied vers la porte ; la porte s'ouvre en grand. Le lit se prend par son grand côté ouest "
-               "(69 cm, 128 au droit du décroché). Le bureau fait face au mur nord, la fenêtre à gauche : la lumière "
+               f"({_n(_COTE)} cm, {_n(_COTE + _FOND)} au droit du décroché). Le bureau fait face au mur nord, la fenêtre à gauche : la lumière "
                "vient du bon côté pour un droitier. Le décroché reste libre à côté du lit : valise, fauteuil, ou une "
-               "penderie de 116 × 59 qui y tient tout juste."),
+               f"penderie d'au plus {_n(M.DECROCHE['y1'] - M.DECROCHE['y0'])} × {_n(_FOND)}."),
     dict(k="B", nom="Lit dans l'angle sud-est, tête à l'est ; bureau face à la fenêtre",
          lit=_lit(M.L - LIT[1], M.P - LIT[0], "e"), bureau=_bureau(0, (M.FENETRE["y0"] + M.FENETRE["y1"] - BUREAU[0]) / 2, "o", recul=RECUL_B),
          passages=[((40, (M.FENETRE["y0"] + M.FENETRE["y1"] + BUREAU[0]) / 2), (40, M.P - LIT[0]), None),
                    ((172, PORTE_Y1), (172, M.P - LIT[0]), None),
                    ((M.DECROCHE["x"], 290), (M.L - LIT[1], 290), None)],
          texte="Le lit, en long contre le mur sud, libère tout le milieu de la pièce : c'est la variante la plus "
-               "dégagée. Il ne se prend que par son grand côté nord (79 cm devant la porte) ; à deux, celui du fond "
+               f"dégagée. Il ne se prend que par son grand côté nord ({_n(_NORD_B)} cm devant la porte) ; à deux, celui du fond "
                "passe par-dessus. Le bureau est sous la fenêtre, centré sur elle, lumière de face et vue dehors ; "
-               f"la chaise recule de {RECUL_B}, juste avant le débattement de la porte. Le décroché fait un coin de 78 cm au pied "
+               f"la chaise recule de {RECUL_B}, juste avant le débattement de la porte. Le décroché fait un coin de {_n(M.L - LIT[1] + _FOND)} cm au pied "
                "du lit."),
     dict(k="C", nom="Lit tête au nord, sous la fenêtre ; bureau au mur sud",
          lit=_lit(0, 0, "n"), bureau=_bureau(M.L - BUREAU[0], M.P - BUREAU[1], "s"),
          passages=[((LIT[0], 170), (M.L, 170), None),
                    ((110, LIT[1]), (110, M.P - BUREAU[1]), None)],
-         porte_max=(math.degrees(math.asin((M.L - LIT[0]) / (PORTE_Y1 - PORTE_Y0)))
-                    if M.L - LIT[0] < PORTE_Y1 - PORTE_Y0 else None),
+         porte_max=_BUTEE,
          texte="Le coin nuit au nord, le coin bureau au sud. Le lit longe le mur de la fenêtre et ne se prend que par "
-               "son côté est (69 cm) ; la porte bute sur lui vers 71° au lieu de s'ouvrir à 90°. Le bureau, au fond, "
+               f"son côté est ({_n(_COTE)} cm) ; la porte {_PORTE_C}. Le bureau, au fond, "
                "tourne le dos à la fenêtre : c'est le plus sombre. Le décroché reste libre à côté du bureau "
                "(bibliothèque, fauteuil)."),
 ]
 
 # Comparaison, une ligne par critère : (critère, A, B, C).
 COMPARAISON = [
-    ("Accès au lit", "un grand côté (69) et le pied", "un grand côté (79)", "un grand côté (69)"),
-    ("Porte", "s'ouvre à 90°", "s'ouvre à 90°", "bute sur le lit vers 71°"),
+    ("Accès au lit", f"un grand côté ({_n(_COTE)}) et le pied", f"un grand côté ({_n(_NORD_B)})", f"un grand côté ({_n(_COTE)})"),
+    ("Porte", "s'ouvre à 90°", "s'ouvre à 90°", _PORTE_C),
     ("Bureau", "face au mur, fenêtre à gauche", "face à la fenêtre", "dos à la fenêtre, au fond"),
     ("Chaise", f"recule de {RECUL}", f"recule de {RECUL_B}", f"recule de {RECUL}"),
     ("Décroché", "à côté du lit", "au pied du lit", "à côté du bureau"),
     ("Milieu de la pièce", "passage", "libre", "passage"),
 ]
-
-
-def _n(v):
-    return dessin._n(v)
 
 
 def _lit_svg(b):
@@ -205,7 +213,7 @@ th{background:var(--paper)}
 
 def page(depuis: str = DEPUIS) -> str:
     cartes = "".join(f'<section class="carte{" retenue" if v["k"] == RETENUE else ""}" id="{v["k"]}">'
-                     f'<h2>{v["k"]}. {escape(v["nom"])}{" (retenue)" if v["k"] == RETENUE else ""}</h2>'
+                     f'<h2>{v["k"]}. {escape(v["nom"])}{" (retenue le 20/11/2026)" if v["k"] == RETENUE else ""}</h2>'
                      f'{variante_svg(v)}<p>{v["texte"]}</p></section>' for v in VARIANTES)
     tete = "".join(f"<th>{v['k']}</th>" for v in VARIANTES)
     lignes = "".join(f"<tr><th>{escape(c)}</th>" + "".join(f"<td>{escape(x)}</td>" for x in xs) + "</tr>"
@@ -226,18 +234,18 @@ def page(depuis: str = DEPUIS) -> str:
 </head>
 <body>
 <main>
-<p><a href="{relatif("bureau/amenagement/", depuis)}">← Chambre-bureau, plan des murs</a></p>
+<p><a href="{relatif("bureau/amenagement/", depuis)}">← Chambre-bureau</a></p>
 <h1>Chambre-bureau : trois aménagements</h1>
 <p class="chapo">Chambre d'amis avec un lit de {LIT[0]} (matelas {LIT[0]} × {LIT[1]}, dessiné sans cadre) et le bureau
 de {BUREAU[0]} × {BUREAU[1]}. La chaise est dessinée devant le bureau, sa place reculée en pointillés ; les
 passages libres sont en vert, en cm.</p>
-<p class="alerte"><b>Mesures relevées le 20/11/2026</b> : la pièce fait {ecart} m² (DPE {dpe}). Les dessins et les
-passages en vert sont à jour ; les chiffres écrits dans les textes et la comparaison datent du plan du logement
-(pièce plus étroite de 16 cm) et sont à revoir.</p>
+<p class="alerte"><b>Étape passée.</b> La variante {RETENUE}, retenue le 20/11/2026, a servi de départ à la page
+<a href="{relatif("bureau/amenagement/rangements.html", depuis)}">Rangements</a> ; sa proposition P1, choisie le 22/12/2026, l'a
+remplacée. Dessins et chiffres sont calculés depuis les mesures relevées le 20/11/2026 : {ecart} m² (DPE {dpe}).</p>
 <div class="grille">{cartes}</div>
 <h2>Comparaison</h2>
 <div class="tableau"><table><tr><th></th>{tete}</tr>{lignes}</table></div>
-<p class="chapo"><b>{RETENUE} retenue</b> le 20/11/2026 : c'est désormais le plan de la
+<p class="chapo"><b>{RETENUE} retenue</b> le 20/11/2026, puis remplacée le 22/12/2026 par P1 : c'est le plan de la
 <a href="{relatif("bureau/amenagement/", depuis)}">chambre-bureau</a>.</p>
 </main>
 </body>

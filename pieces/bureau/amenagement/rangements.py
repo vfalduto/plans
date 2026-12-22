@@ -4,7 +4,9 @@
 # Demandes du 20/11/2026 : « propose différents plans afin de rajouter du rangement ; tu peux déplacer le bureau sur
 # le mur nord », puis « recommence comme un professionnel de l'aménagement : penser aux usages, la priorité est le
 # déplacement dans la pièce ». D'où : un diagnostic des déplacements de la variante B, des règles de dégagement
-# sourcées (REGLES), trois propositions vérifiées contre ces règles (PROPOSITIONS), une recommandation.
+# sourcées (REGLES), trois propositions vérifiées contre ces règles (PROPOSITIONS), une recommandation. P1 choisie le
+# 22/12/2026 : ses meubles sont posés dans p1.py et dessinés aussi par le plan du document. Les chiffres des textes et du
+# tableau sont calculés (degagements.py), jamais recopiés.
 #
 # Le lit reste un 140 × 190 de chambre d'amis. Repère de pieces/bureau/piece.py : x vers l'est depuis le mur de la
 # fenêtre, y vers le sud depuis le mur nord. Volumes bruts, en litres.
@@ -14,31 +16,29 @@ from html import escape
 
 from commun.dessin import degage, rect, rot, text
 from commun.gabarit import relatif
+from meubles import lit_bureau, tete_lit_bureau
 from pieces.bureau import piece as M
-from pieces.bureau.amenagement import dessin
+from pieces.bureau.amenagement import degagements, dessin, p1
 from pieces.bureau.amenagement import variantes as V
+from pieces.bureau.amenagement.degagements import n
 
 DEPUIS = "bureau/amenagement/rangements.html"
 B = V.variante("B")
 PORTE_W = M.PORTE["b"] - M.PORTE["a"]
 PORTE_X = M.L - PORTE_W                  # bord ouest du débattement de la porte battante
-JEU_PORTE = f'{PORTE_X - B["bureau"]["x1"] - B["bureau"]["recul"]:.0f}'   # cm entre la chaise de B reculée et ce débattement
-RECUL = 75                               # recul de la chaise de bureau (REGLES)
+JEU_PORTE = n(PORTE_X - B["bureau"]["x1"] - B["bureau"]["recul"])   # entre la chaise de B reculée et ce débattement
+RETENUE = "P1"                           # choisie par le propriétaire le 22/12/2026
+RECUL = p1.RECUL
 
 # ------------------------------------------------------------------ meubles
-# Bureau au mur nord, contre le mur ouest : la fenêtre est à gauche quand on est assis, la chaise recule de 75 hors du
-# débattement de la porte (x ≥ 136,1).
-BUREAU = V._bureau(0, 0, "n", recul=RECUL)
-# Lit de B décalé de 15 vers l'ouest pour une tête de lit-tablette de 15 au mur est (chevet, lampe, prise).
-TABLETTE = 15
-LIT = V._lit(M.L - TABLETTE - V.LIT[1], M.P - V.LIT[0], "e")              # x 4,1 → 194,1, y 235,4 → 375,4
-TETE = dict(x0=M.L - TABLETTE, x1=M.L, y0=LIT["y0"], y1=LIT["y1"], h=75)
-# Armoires du commerce dans l'angle nord-est (largeur 75, entre le bureau et le mur est ; h 201) : 35 de profondeur
-# (tringle de face) quand la porte reste battante, 58 (tringle classique) quand elle coulisse. Portes de 50 et 25.
-ARMOIRE_35 = dict(x0=M.L - 75, x1=M.L, y0=0, y1=35, h=201, portes=(50, 25))
-ARMOIRE_58 = dict(x0=M.L - 75, x1=M.L, y0=0, y1=58, h=201, portes=(50, 25))
-# Lit coffre : coffre de 25 sous le sommier relevable (vérins), on le soulève depuis le côté nord.
-COFFRE_H = 25
+# Bureau, lit, tablette et armoire de 35 : ceux de P1 (p1.py). Bureau au mur nord, contre le mur ouest : la fenêtre est à
+# gauche quand on est assis. Lit coffre avancé vers l'ouest de l'épaisseur de la tablette.
+BUREAU, LIT, TETE, ARMOIRE_35 = p1.BUREAU, p1.LIT, p1.TETE, p1.ARMOIRE
+TABLETTE = tete_lit_bureau.P
+COFFRE_H = lit_bureau.COFFRE
+# Quand la porte coulisse, l'armoire peut faire 58 de profondeur (tringle classique).
+ARMOIRE_58 = ARMOIRE_35 | dict(y1=58)
+VANTAIL = 5                              # épaisseur prise au mur est par la porte coulissante
 # Porte coulissante en applique : vantail de 78 (73 + 5 de recouvrement), ouvert vers le sud le long du mur est.
 COULISSANTE = (M.PORTE["b"] - 0.5, M.PORTE["b"] - 0.5 + PORTE_W + 5)
 # Lit escamotable vertical 140 × 190 sur le mur sud (maçonné) : caisson 156 × 34,5, h 207 ; ouvert, 211 depuis le mur
@@ -48,6 +48,22 @@ LIT_OUVERT = dict(x0=ESCAMOTABLE["x0"] + 8, x1=ESCAMOTABLE["x1"] - 8, y0=M.P - E
                   y1=ESCAMOTABLE["y0"])
 # Place d'une valise ouverte posée au sol.
 VALISE = (70, 45)
+# Le coin au pied du lit, dans le décroché.
+COIN = (LIT["x0"] - M.DECROCHE["x"], M.DECROCHE["y1"] - M.DECROCHE["y0"])
+
+_M1 = degagements.MESURES
+_M2 = degagements.mesurer(BUREAU, ARMOIRE_58, LIT["y0"], vantail=VANTAIL)
+_M3 = degagements.mesurer(BUREAU, ARMOIRE_35, ESCAMOTABLE["y0"])
+
+
+def _m(cm):
+    """« 1,80 m »."""
+    return f"{cm / 100:.2f} m".replace(".", ",")
+
+
+def _taille(m):
+    """« 75 × 35 »."""
+    return f"{n(m['x1'] - m['x0'])} × {n(m['y1'] - m['y0'])}"
 
 
 def _litres(m, h):
@@ -87,50 +103,50 @@ REGLES = [
 # Chaque proposition : armoire, porte (None : battante ; sinon l'étendue du vantail coulissant ouvert), lit (fixe ou
 # escamotable), passages (a, b), lignes de la vérification (id de règle → (valeur, tenue : True, False ou None pour
 # « à vérifier »)), autres lignes, texte, volume.
+CHAISE = degagements.place_chaise(BUREAU)
 PROPOSITIONS = [
     dict(k="P1", nom="Sans travaux : bureau au nord, armoire peu profonde à l'entrée",
          armoire=ARMOIRE_35, coulissante=None, escamotable=False,
-         passages=[((100, BUREAU["y1"] + RECUL), (100, LIT["y0"])),
+         passages=[((CHAISE[2] - 4, CHAISE[3]), (CHAISE[2] - 4, LIT["y0"])),
                    ((172, M.PORTE["b"]), (172, LIT["y0"])),
-                   ((172, ARMOIRE_35["y1"]), (172, M.PORTE["a"])),
-                   ((M.DECROCHE["x"], 300), (LIT["x0"], 300))],
-         verif={"lit": ("79 côté nord", True), "chaise": ("75, hors de la porte", True),
-                "armoire": ("48 porte de la pièce ouverte, 200 fermée", None)},
-         penderie="75 de tringle de face (35 de profondeur)", travaux="aucun : armoire fixée au mur",
+                   ((M.L - 8, ARMOIRE_35["y1"]), (M.L - 8, M.PORTE["a"])),
+                   ((CHAISE[2], CHAISE[3] - 4), (PORTE_X, CHAISE[3] - 4)),
+                   ((M.DECROCHE["x"], 308), (LIT["x0"], 308))],
+         verif=degagements.verification(_M1, (_M1["porte_fond"], "côté nord, porte ouverte"), chaise=", hors de la porte"),
+         penderie=f"{n(ARMOIRE_35['x1'] - ARMOIRE_35['x0'])} de tringle de face (35 de profondeur)", travaux="aucun : armoire fixée au mur",
          volume=_litres(ARMOIRE_35, ARMOIRE_35["h"]) + _litres(LIT, COFFRE_H),
-         texte="Le bureau passe au mur nord : la fenêtre éclaire de la gauche et la chaise recule de 75 sans entrer "
+         texte=f"Le bureau passe au mur nord : la fenêtre éclaire de la gauche et la chaise recule de {n(RECUL)} sans entrer "
                "dans le débattement de la porte. Dans l'angle qui "
-               "reste, une armoire de 75 × 35 seulement : plus profonde, sa façade et celle de la porte de la pièce "
-               "se gêneraient. Le lit, en coffre, glisse de 15 vers l'ouest pour une tête de lit-tablette qui sert "
+               f"reste, une armoire de {_taille(ARMOIRE_35)} seulement : plus profonde, sa façade et celle de la porte de la pièce "
+               f"se gêneraient. Il reste {n(_M1['bureau_armoire'])} de vide entre le bureau et elle. Le lit, en coffre, glisse de "
+               f"{n(TABLETTE)} vers l'ouest pour une tête de lit-tablette qui sert "
                "de chevet. Le décroché reste vide : c'est la place de la valise, au pied du lit."),
     dict(k="P2", nom="Porte coulissante : on récupère l'entrée pour une vraie armoire",
          armoire=ARMOIRE_58, coulissante=COULISSANTE, escamotable=False,
          passages=[((172, ARMOIRE_58["y1"]), (172, LIT["y0"])),
                    ((100, BUREAU["y1"] + RECUL), (100, LIT["y0"])),
                    ((M.DECROCHE["x"], 300), (LIT["x0"], 300))],
-         verif={"lit": ("85 côté nord, sans porte qui balaie", True), "chaise": ("75", True),
-                "armoire": ("177 jusqu'au lit", True)},
-         penderie="75 de tringle classique (58 de profondeur)",
+         verif=degagements.verification(_M2, (_M2["chaise_fond"], "côté nord, chaise reculée"), coulissante=True),
+         penderie=f"{n(ARMOIRE_35['x1'] - ARMOIRE_35['x0'])} de tringle classique (58 de profondeur)",
          travaux="porte sur rail en applique ; interrupteur et prises du mur est à vérifier",
          volume=_litres(ARMOIRE_58, ARMOIRE_58["h"]) + _litres(LIT, COFFRE_H),
-         texte="Le vrai défaut de la pièce est la porte : elle balaie un carré de 73 cm juste à l'entrée, là où "
+         texte=f"Le vrai défaut de la pièce est la porte : elle balaie un carré de {n(PORTE_W)} cm juste à l'entrée, là où "
                "l'on circule et où l'on rangerait. Montée sur un rail en applique, côté pièce, elle glisse vers le "
-               "sud le long du mur est, jusqu'à 2 cm de la tête de lit. L'angle nord-est reçoit alors une armoire "
-               "de 58 de profondeur, avec 1,77 m libres devant elle. Pour le reste, comme P1 : bureau au nord, lit "
+               f"sud le long du mur est, jusqu'à {n(TETE['y0'] - COULISSANTE[1])} cm de la tête de lit. L'angle nord-est reçoit alors une armoire "
+               f"de {n(ARMOIRE_58['y1'])} de profondeur, avec {_m(_M2['armoire_fond'])} libres devant elle. Pour le reste, comme P1 : bureau au nord, lit "
                "coffre et tête de lit-tablette, valise dans le décroché."),
     dict(k="P3", nom="Lit escamotable : la pièce redevient un bureau dans la journée",
          armoire=ARMOIRE_35, coulissante=None, escamotable=True,
          passages=[((0, 250), (LIT_OUVERT["x0"], 250)),
                    ((172, M.PORTE["b"]), (172, LIT_OUVERT["y0"]))],
-         verif={"lit": ("61 côté ouest, lit ouvert", True), "chaise": ("75 (rangée la nuit)", True),
-                "armoire": ("48 porte de la pièce ouverte, 200 fermée", None)},
-         penderie="75 de tringle de face (35 de profondeur)",
+         verif=degagements.verification(_M3, (LIT_OUVERT["x0"], "côté ouest, lit ouvert"), chaise=" (rangée la nuit)"),
+         penderie=f"{n(ARMOIRE_35['x1'] - ARMOIRE_35['x0'])} de tringle de face (35 de profondeur)",
          travaux="lit fixé au mur sud (maçonné, à vérifier), hauteur sous plafond ≥ 210",
          volume=_litres(ARMOIRE_35, ARMOIRE_35["h"]),
-         texte="Pour quelques nuits par an, un lit fixe prend 2,7 m² tous les jours. Un lit escamotable vertical "
+         texte=f"Pour quelques nuits par an, un lit fixe prend {n(lit_bureau.L * lit_bureau.P / 1e4)} m² tous les jours. Un lit escamotable vertical "
                "de 140 × 190 se replie dans un caisson de 35 contre le mur sud, le plus solide : le jour, il reste "
-               "1,9 m libres entre la chaise et le caisson. Ouvert, il arrive à 8 cm du vantail de la porte et se "
-               "prend par le côté ouest (61) ; la chaise est alors rangée sous le bureau. Il n'y a pas de coffre ; "
+               f"{_m(_M3['chaise_fond'])} libres entre la chaise et le caisson. Ouvert, il arrive à {n(LIT_OUVERT['y0'] - M.PORTE['b'])} cm du vantail "
+               f"de la porte et se prend par le côté ouest ({n(LIT_OUVERT['x0'])}) ; la chaise est alors rangée sous le bureau. Il n'y a pas de coffre ; "
                "le chevet dépend du modèle."),
 ]
 
@@ -149,7 +165,7 @@ def _armoire(a):
                  f'A{w} {w} 0 0 {sens} {bout:.1f} {a["y1"]} Z"/>')
         x += w
     xm = (a["x0"] + a["x1"]) / 2
-    o.append(text(xm, a["y1"] / 2 + 1, f'Armoire 75 × {a["y1"] - a["y0"]}', "lblx"))
+    o.append(text(xm, a["y1"] / 2 + 1, f'Armoire {_taille(a)}', "lblx"))
     return "".join(o)
 
 
@@ -171,7 +187,7 @@ def _escamotable():
 
 def _valise():
     w, p = VALISE
-    x0, y0 = M.DECROCHE["x"] + 4, M.DECROCHE["y0"] + 20
+    x0, y0 = M.DECROCHE["x"] + 4, M.DECROCHE["y0"] + 22
     return (rect(x0, y0, x0 + p, y0 + w, "valise", 3)
             + text(x0 + p / 2, y0 + w / 2, "valise", "lblx muted", extra=rot(x0 + p / 2, y0 + w / 2)))
 
@@ -184,20 +200,20 @@ def _trajets(p):
         lit = (LIT_OUVERT["x0"] - 25, 280)
         vers_lit = [entree, (30, entree[1] + 30), lit]
     else:
-        lit = (110, LIT["y0"] - 25)
+        lit = (128, LIT["y0"] - 25)
         vers_lit = [entree, (150, entree[1] + 60), lit]
     armoire = ((p["armoire"]["x0"] + p["armoire"]["x1"]) / 2, p["armoire"]["y1"] + 18)
     o = []
     for pts in ([entree, chaise], vers_lit, [entree, armoire]):
-        o.append('<polyline class="trajet" points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+        o.append('<polyline class="pass trajet" points="' + " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
                  + '" marker-end="url(#fl-r)"/>')
     return "".join(o)
 
 
-def proposition_svg(p):
+def meubles_svg(p):
+    """Meubles, trajets et passages d'une proposition, sans les murs ; le plan du document s'en sert pour P1."""
     o = ['<defs><marker id="fl-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" '
          'orient="auto"><path class="flm" d="M0 0 L10 5 L0 10 Z"/></marker></defs>']
-    o += dessin.enveloppe(p["coulissante"])
     if p["escamotable"]:
         o.append(_escamotable())
     else:
@@ -209,8 +225,16 @@ def proposition_svg(p):
     o.append(_armoire(p["armoire"]))
     o.append(_trajets(p))
     o += [degage(a, b, V._n(math.dist(a, b))) for a, b in p["passages"]]
+    return "".join(o)
+
+
+def proposition(k):
+    return next(p for p in PROPOSITIONS if p["k"] == k)
+
+
+def proposition_svg(p):
     return (f'<svg class="plan" viewBox="-110 -80 440 500" role="img" '
-            f'aria-label="{escape(p["k"] + " : " + p["nom"])}">{"".join(o)}</svg>')
+            f'aria-label="{escape(p["k"] + " : " + p["nom"])}">{"".join(dessin.enveloppe(p["coulissante"]))}{meubles_svg(p)}</svg>')
 
 
 def _diagnostic_svg():
@@ -225,7 +249,8 @@ def _diagnostic_svg():
             f'{"".join(o)}</svg>')
 
 
-CSS = V.CSS + """
+# Styles des meubles de P1, pour cette page et pour le plan du document.
+MEUBLES_CSS = """
 .armoire{fill:var(--tall);stroke:var(--ink);stroke-width:.9}
 .swing{fill:var(--tri);fill-opacity:.05;stroke:var(--muted);stroke-width:.6;stroke-dasharray:3 2}
 .shelf{fill:var(--wood);fill-opacity:.35;stroke:var(--ink);stroke-width:.7}
@@ -233,6 +258,9 @@ CSS = V.CSS + """
 .valise{fill:none;stroke:var(--muted);stroke-width:.8;stroke-dasharray:2 2}
 .trajet{fill:none;stroke:var(--flow);stroke-width:1.4;stroke-dasharray:1 3;stroke-linecap:round;opacity:.8}
 .flm{fill:var(--flow)}
+"""
+
+CSS = V.CSS + MEUBLES_CSS + """
 .diag{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px;align-items:start;margin:12px 0 20px}
 .diag svg{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
 .diag ol{margin:0;padding-left:20px}
@@ -279,9 +307,10 @@ def _sources():
 
 
 def page(depuis: str = DEPUIS) -> str:
-    cartes = "".join(f'<section class="carte{" retenue" if p["k"] == "P2" else ""}" id="{p["k"]}">'
-                     f'<h2>{p["k"]}. {escape(p["nom"])}</h2>{proposition_svg(p)}<p>{p["texte"]}</p></section>'
+    cartes = "".join(f'<section class="carte{" retenue" if p["k"] == RETENUE else ""}" id="{p["k"]}">'
+                     f'<h2>{p["k"]}. {escape(p["nom"])}{" (choisie)" if p["k"] == RETENUE else ""}</h2>{proposition_svg(p)}<p>{p["texte"]}</p></section>'
                      for p in PROPOSITIONS)
+    armoire = ARMOIRE_35["y1"] - ARMOIRE_35["y0"]
     return f"""<!doctype html>
 <html lang="fr">
 <head>
@@ -303,21 +332,21 @@ def page(depuis: str = DEPUIS) -> str:
 tous les jours, de la porte à la chaise, doit rester direct et libre ; ceux de l'invité (vers le lit, la penderie,
 la valise) passent ensuite, mais respectent les dégagements d'usage. Les rangements se placent là où ils ne coupent
 aucun de ces trajets.</p>
-<p class="alerte"><b>Mesures relevées le 20/11/2026</b> (pièce de 225,4 × 378 au lieu de 209,1 × 375,4) : les
-dessins et les passages en vert sont à jour ; les chiffres écrits dans les textes et la vérification datent du plan
-du logement et sont à revoir.</p>
+<p class="alerte"><b>P1 choisie le 22/12/2026</b>, dans l'esprit : les détails restent à valider. Elle est dessinée dans le
+<a href="{relatif("bureau/amenagement/", depuis)}">plan de la chambre-bureau</a>. Dessins, textes et vérification sont calculés
+depuis les mesures relevées le 20/11/2026 (pièce de {n(M.L)} × {n(M.P)}). La largeur de la porte, {n(PORTE_W)}, est supposée.</p>
 
 <h2>Diagnostic de la variante B</h2>
 <div class="diag">{_diagnostic_svg()}<ol>
-<li><b>La porte balaie 0,53 m² à l'entrée.</b> Elle s'ouvre dans la pièce : le carré de 73 × 73 qu'elle couvre ne
+<li><b>La porte occupe {n(PORTE_W ** 2 / 1e4)} m² à l'entrée.</b> Elle s'ouvre dans la pièce : le carré de {n(PORTE_W)} × {n(PORTE_W)} où elle tourne ne
 peut rien recevoir, et c'est justement le coin libre de la pièce (l'angle nord-est).</li>
-<li><b>La chaise du bureau sous la fenêtre recule jusqu'au bord de ce carré.</b> Avec les 75 cm de recul d'usage, il reste
-{JEU_PORTE} cm avant la porte ouverte : ça passe, mais tout juste (le plan du logement, plus étroit, n'en permettait que 60).
+<li><b>La chaise du bureau sous la fenêtre recule jusqu'au bord de ce carré.</b> Avec les {n(RECUL)} cm de recul d'usage, il reste
+{JEU_PORTE} cm avant la porte ouverte : ça passe, mais tout juste.
 Au mur nord, le bureau garde la lumière (de la gauche) et la chaise recule librement.</li>
-<li><b>Il manque un chevet.</b> Le lit touche deux murs : une tablette de 15 en tête de lit donne la surface pour
+<li><b>Il manque un chevet.</b> Le lit touche deux murs : une tablette de {n(TABLETTE)} en tête de lit donne la surface pour
 le téléphone et la lampe sans prendre de passage.</li>
-<li><b>Le décroché est la place de la valise.</b> Au pied du lit, hors de tout trajet : 63 × 116 une fois le lit
-avancé de 15. Une armoire n'y tiendrait pas (rien pour ouvrir ses portes) ; des étagères y voleraient la place
+<li><b>Le décroché est la place de la valise.</b> Au pied du lit, hors de tout trajet : {n(COIN[0])} × {n(COIN[1])} une fois le lit
+avancé de {n(TABLETTE)}. Une armoire de {n(armoire)} n'y laisserait que {n(COIN[0] - armoire)} pour ouvrir ses portes ; des étagères y voleraient la place
 pour se tenir debout.</li>
 <li><b>Le dessous du lit est le rangement le moins cher en place</b> : un lit coffre relevable n'a besoin d'aucun
 dégagement pour s'ouvrir, au contraire des tiroirs (55 de plus dans le passage).</li>
@@ -333,12 +362,14 @@ libres en vert (cm).</p>
 {_verification()}
 
 <h2>Recommandation</h2>
-<p class="chapo"><b>P2.</b> C'est la seule où rien ne balaie l'entrée : on entre, on range, on s'assoit, sans
-croiser une porte. Elle donne une vraie armoire de 58 de profondeur et 1,77 m libres devant. Elle demande de
-remplacer la porte battante par une porte sur rail en applique et de vérifier que l'interrupteur n'est pas sur le
-mur où glisse le vantail (au sud de la porte). Sans travaux, <b>P1</b> tient toutes les règles tant que la porte de
-la pièce est fermée. <b>P3</b> si la pièce doit d'abord être un bureau : elle libère le plus de sol, au prix d'un
-lit à déplier à chaque visite et d'un mur sud à vérifier.</p>
+<p class="chapo"><b>Choix du propriétaire, le 22/12/2026 : P1</b>, sans travaux. Ses deux règles marquées ≈ ne tiennent que porte
+de la pièce fermée ; les solutions sont dans l'explication du <a href="{relatif("bureau/amenagement/", depuis)}#explication">plan
+de la chambre-bureau</a>.</p>
+<p class="chapo">L'étude du 20/11/2026 conseillait <b>P2</b> : c'est la seule où rien ne balaie l'entrée. Elle donne une armoire de
+{n(ARMOIRE_58["y1"])} de profondeur et {_m(_M2["armoire_fond"])} libres devant. Elle demande de remplacer la porte battante par une
+porte sur rail en applique et de vérifier que l'interrupteur n'est pas sur le mur où glisse le vantail (au sud de la porte).
+<b>P3</b> si la pièce doit d'abord être un bureau : elle libère le plus de sol, au prix d'un lit à déplier à chaque visite et
+d'un mur sud à vérifier.</p>
 
 <h2>Sources</h2>
 {_sources()}
