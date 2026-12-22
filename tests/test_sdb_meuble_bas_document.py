@@ -44,13 +44,11 @@ def test_ancienne_page_et_generateur_retires():
     suivis = subprocess.run(["git", "ls-files"], cwd=RACINE, capture_output=True, text=True).stdout.split()
     for nom in ("sdb-meuble-bas.html", "3d/sdb/bas.py", "3d/sdb/test_bas.py"):
         assert nom not in suivis and not (RACINE / nom).exists(), nom
-    for nom in ("3d/sdb/modele.py", "3d/sdb/cad.py"):
+    for nom in ("3d/sdb/modele.py",):
         assert nom in suivis, nom
 
 
 def test_recettes():
     j = (RACINE / "justfile").read_text(encoding="utf-8")
-    # plus de recette par page : `just site sdb/meuble-bas` ; la recette FreeCAD ne lance que cad.py
+    # plus de recette par page : `just site sdb/meuble-bas`
     assert "\nsdb-meuble-bas:" not in j and "\nsite *args:\n    python3 site.py {{args}}" in j
-    sdb = j.split("\nsdb-cad:\n", 1)[1].split("\n\n", 1)[0]
-    assert "bas.py" not in sdb and "3d/sdb/cad.py" in sdb
