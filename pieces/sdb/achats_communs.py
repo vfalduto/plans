@@ -2,7 +2,7 @@
 « Les deux meubles » de la vue Achats (total de chaque meuble et des deux).
 
 MAGASIN, RELEVE_V6 et BUDGET sont copiés de 3d/sdb/modele.py (un test les garde égaux tant qu'il existe). Le total du
-meuble bas vient de meubles/meuble_bas.py, celui du haut de pieces/sdb/meuble_haut/modele.py : lus à l'appel, car ces fichiers
+meuble bas vient de meubles/meuble_bas.py, celui du haut de meubles/meuble_haut.py : lus à l'appel, car ces fichiers
 lisent celui-ci.
 """
 from html import escape
@@ -29,8 +29,8 @@ def total_bas() -> float:
 
 
 def total_haut() -> float:
-    from pieces.sdb.meuble_haut import modele as H
-    return H.total()
+    from meubles import meuble_haut
+    return meuble_haut.total()
 
 
 def note_article(q: float, pu: float, stock) -> str:

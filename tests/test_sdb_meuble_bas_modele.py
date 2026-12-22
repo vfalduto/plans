@@ -234,7 +234,7 @@ def test_donnees_copiees_de_modele_py():
 
 
 def test_lit_le_meuble_haut():
-    assert (B.Z_HAUT, B.Z_HAUT1, B.LED_X, B.VERSION_HAUT) == (158, 248, 191, "V6.4")
+    assert (B.Z_HAUT, B.Z_HAUT1, B.LED_X, B.VERSION_HAUT) == (158, 248, 191, "V6.7")
 
 
 def test_changements_comme_l_ancienne_page():

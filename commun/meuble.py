@@ -81,6 +81,25 @@ class Piece:
         return tourner(((self.x0, self.x1), (self.y0, self.y1)), self.angle)
 
 
+def evider(boite, trous):
+    """Ce qui reste d'une boîte moins des boîtes, en boîtes sans chevauchement : les morceaux d'une pièce entaillée
+    ou rainurée."""
+    reste = [boite]
+    for t in trous:
+        suite = []
+        for b in reste:
+            if any(min(b1, t1) - max(b0, t0) <= 1e-6 for (b0, b1), (t0, t1) in zip(b, t)):
+                suite.append(b)
+                continue
+            b = list(b)
+            for i in range(3):                             # on détache ce qui dépasse du trou, axe par axe
+                (b0, b1), (t0, t1) = b[i], t[i]
+                suite += [tuple(b[:i] + [m] + b[i + 1:]) for m in ((b0, t0), (t1, b1)) if m[1] - m[0] > 1e-6]
+                b[i] = (max(b0, t0), min(b1, t1))
+        reste = suite
+    return tuple(reste)
+
+
 def tourner(boite, angle, centre=None):
     """Les quatre coins, vus de dessus, d'une boîte ((x0, x1), (y0, y1), …) tournée de `angle` degrés autour de `centre`
     (son milieu par défaut)."""

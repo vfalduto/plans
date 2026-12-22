@@ -4,13 +4,12 @@ from html import escape
 
 from commun.css_dessins import css_dessins
 from commun.modele import Document, Variante, verifier
-from pieces.sdb import iso
-from meubles import meuble_bas as B
-from pieces.sdb.meuble_haut import dessins as D, modele as H, vues
+from pieces.sdb import iso, piece as P
+from meubles import meuble_bas as B, meuble_haut as H
 from tests.outils import RACINE
-from tests.sdb_anciennes import FIXTURES, dessin, morceaux, sans_aria, texte
+from tests.sdb_anciennes import FIXTURES, ancien, dessin, morceaux, sans_aria, texte
 
-M = H.M
+D = vues = H
 V = vues.vues("")
 VIEUX = (FIXTURES / "sdb-meuble-haut.html").read_text(encoding="utf-8")
 
@@ -38,30 +37,31 @@ def test_61_dessins_de_l_ancienne_page_repris():
 
 def test_dessins_comme_l_ancienne_page():
     assert sans_aria(D.iso_meuble("x")) == sans_aria(dessin(VIEUX, "Caisson haut"))
-    assert sans_aria(D.dessin_etape(8)) == sans_aria(dessin(VIEUX, "Étape 8"))
+    assert sans_aria(D.dessin_etape(1)) == sans_aria(dessin(VIEUX, "Étape 8").replace("Étape 8", "Étape 1"))
     eclatee = re.findall(r'<svg[^>]*aria-label="Caisson haut".*?</svg>', VIEUX, re.S)[1]
     assert sans_aria(D.vue_eclatee("x")) == sans_aria(eclatee)
     assert D.percage_type() == dessin(VIEUX, "Perçage type")
-    for rep in {p["rep"] for p in H.debit_haut()}:
-        nom = next(p["nom"] for p in H.debit_haut() if p["rep"] == rep)
+    for rep in {p["rep"] for p in H.lignes_debit()}:
+        nom = next(p["nom"] for p in H.lignes_debit() if p["rep"] == rep)
         assert sans_aria(D.piece_seule(rep, nom)) == sans_aria(dessin(VIEUX, nom)), rep
 
 
 def test_la_pose_suit_le_vrai_meuble_bas():
     """Le caisson se pose sur des cales, elles-mêmes sur le plan du meuble bas : textes, étapes et dessins prennent la
     hauteur de meubles/meuble_bas.py, jamais celle de l'ancien meuble (plan à 87,3, cales de 70,7)."""
-    assert H.CALE == B.Z_HAUT - B.Z_DESSUS == M.CH["z0"] - B.Z_DESSUS
-    assert B.Z_DESSUS + H.CALE + (M.CH["z1"] - M.CH["z0"]) <= M.H          # le caisson posé tient sous le plafond
+    assert H.cale() == B.Z_HAUT - B.Z_DESSUS == H.CH["z0"] - B.Z_DESSUS
+    assert B.Z_DESSUS + H.cale() + (H.CH["z1"] - H.CH["z0"]) <= P.H          # le caisson posé tient sous le plafond
     page = texte(" ".join(_scenes(v) for v in V.values())) + " ".join(vues.alt(k) for k in vues.ALTS)
     cales = re.findall(r"deux cales de (\d+(?:,\d+)?)", page)
-    assert len(cales) >= 4 and set(cales) == {H.cm(H.CALE)}
+    assert len(cales) >= 4 and set(cales) == {H.cm(H.cale())}
+    M = ancien("modele")
     ancienne = H.cm(M.Z_HAUT - M.Z_DESSUS)
     for t in (page, D.pose_de_face(), D.pose_en_coupe()):
         assert ancienne not in t, "cote de l'ancien meuble bas"
-    assert f">cale {H.cm(H.CALE)}<" in D.pose_de_face()
+    assert f">cale {H.cm(H.cale())}<" in D.pose_de_face()
     for svg in (D.pose_de_face(), D.pose_en_coupe()):                      # le plan dessiné est celui du meuble bas
         assert re.search(rf'<rect class="top"[^>]* y="-{B.Z_DESSUS}"', svg)
-    for n in (9, 10):                                                      # et les étapes montrent ce meuble-là
+    for n in (2, 3):                                                       # et les étapes montrent ce meuble-là
         plateau = next(b for b in B.blocs() if b.nom == "plateau")
         coin = "{:.2f},{:.2f}".format(*iso.proj(plateau.x0, plateau.y1, plateau.z1))
         assert coin in D.dessin_etape(n)
@@ -76,7 +76,7 @@ def test_cinq_vues_et_verifier():
     doc = Document("sdb", "meuble-haut", "Meuble haut", "construction", (Variante("", "Meuble haut", "V6.4", ()),),
                    vues.vues)
     verifier(doc, V)
-    assert list(V) == ["plans", "iso", "decoupe", "montage", "achats", "explication"]
+    assert list(V) == ["plans", "iso", "3d", "decoupe", "montage", "achats", "controles", "explication"]
     try:
         vues.vues("autre")
     except ValueError:
@@ -110,7 +110,7 @@ def test_classes_ont_une_regle_et_pas_de_chasse_fixe():
     regle = lambda c, t: re.search(rf"\.{re.escape(c)}(?![\w-])", t) is not None   # noqa: E731
     classes = {c for s in tous for m in re.findall(r'class="([^"]+)"', s) for c in m.split()}
     assert {"inew", "ical", "imur", "isac", "iapp", "ihub", "fta", "ftb", "fent", "tb", "pvis", "dg", "top", "w"} <= classes
-    assert sorted(c for c in classes if not regle(c, css) and not regle(c, site)) == []
+    assert sorted(c for c in classes if not regle(c, css) and not regle(c, site)) == ["ok"]    # le niveau « ok » des Contrôles : le trait par défaut
     for interdit in ("JetBrains", "monospace", "var(--bas)", "var(--haut)", "var(--tile)", "var(--dg)", "uppercase"):
         assert interdit not in D.CSS_DOCUMENT
     assert "·" not in "".join(tous)                                          # pas de point médian
@@ -166,7 +166,7 @@ def test_fixation_au_mur_huit_consignes():
     m = V["montage"].elements[0].scene
     consignes = re.search(r'<h2>Fixer le caisson haut au mur</h2>.*?<ol class="pistes">(.*?)</ol>', m, re.S)[1]
     assert consignes.count("<li>") == 8 and 'href="#plans?k=elevation"' in m and 'href="#plans?k=coupe"' in m
-    assert "six vis" in consignes and f"à {M.CARRELAGE}" in consignes
+    assert "six vis" in consignes and f"à {P.CARRELAGE}" in consignes
 
 
 def test_pas_de_li_dans_les_etapes():

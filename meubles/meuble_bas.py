@@ -21,11 +21,12 @@ from html import escape, unescape
 
 from commun.blocs import Achat, a_verifier, chiffres, nombre, note_source, tableau_achats, tete, vue_lecture
 from commun.blocs_construction import Colonne, DessinMeuble, Etape, etapes, tableau_debit, vues_plans
-from commun.meuble import Charge, Cotes, Meuble, Planche, Porte, Tiroir, chiffrage, debit, pieces
-from commun.meuble_controles import angle_libre, NIVEAUX, Alerte, Obstacle, controler
+from commun.meuble import Charge, Cotes, Meuble, Planche, Porte, Tiroir, chiffrage, debit, evider, pieces
+from commun.meuble_controles import NIVEAUX, Alerte, Obstacle, angle_libre, controler
 from commun.meuble_pages import vue_3d, vue_controles
 from commun.modele import Vue
-from pieces.sdb import ancien, dessin_cotes as DC, iso, piece as P
+from meubles import meuble_haut as HAUT
+from pieces.sdb import dessin_cotes as DC, iso, piece as P
 from pieces.sdb.achats_communs import deux_meubles, note_article, prix
 from pieces.sdb.archives import FIGEES_COMMUNES
 
@@ -39,11 +40,10 @@ def cm(v):
 
 
 # ================================================================== ① les cotes
-_HAUT = ancien.modele()
-Z_HAUT = _HAUT.Z_HAUT                     # dessous du meuble haut
-Z_HAUT1 = _HAUT.Z_HAUT1                   # dessus du meuble haut
-VERSION_HAUT = _HAUT.VERSION              # version de la page du meuble haut
-LED_X = _HAUT.LED.x0                      # profil LED sous le meuble haut
+Z_HAUT = HAUT.Z_HAUT                     # dessous du meuble haut
+Z_HAUT1 = HAUT.Z_HAUT1                   # dessus du meuble haut
+VERSION_HAUT = HAUT.VERSION              # version de la page du meuble haut
+LED_X = HAUT.LED.x0                      # profil LED sous le meuble haut
 
 IKEA_BAC = "https://www.ikea.com/fr/fr/p/slibb-panier-a-linge-blanc-70612723/"
 IKEA_CHARNIERE = "https://www.ikea.com/fr/fr/p/utrusta-charn-a-amort-integre-cuisine-80524882/"
@@ -79,7 +79,7 @@ COTES("Arrivée d'eau, hauteur", P.TUYAUX["arrivee_z"], "supposée", "position r
 COTES("Robinet d'arrêt, hauteur", P.ROBINET["z"], "supposée", "position de la V5.7, à recaler sur le plateau", critique=True)
 COTES("Robinet et tuyaux, depuis le mur nord", P.ROBINET["y"], "mesurée", "41 du mur sud ; elle place l'encoche du plateau", critique=True)
 COTES("Dessous du meuble haut", Z_HAUT, "choisie",
-      "lu dans le modèle du meuble haut ; il dépend du plafond, donc recouper la colonne une fois les deux meubles posés")
+      "lu dans meubles/meuble_haut.py ; il dépend du plafond, donc recouper la colonne une fois les deux meubles posés")
 
 # le meuble
 EP = COTES("Épaisseur des panneaux", 1.8, "fiche", "tablettes de chêne et de mélaminé de 18")
@@ -177,7 +177,7 @@ POI_Z0, POI_Z1 = 52, 52 + POIGNEE["L"]    # entre les deux découpes, à portée
 OUVERTURE = min(CHARNIERE["angle"], LIMITEUR["angle"])   # la porte du placard, arrêtée par ses limiteurs
 
 # colonne : un panneau en diagonale dans l'angle du fond et du mur nord, posé sur le plateau, sous le meuble haut. Chants biseautés à 45°.
-COL_H = Z_HAUT - Z_DESSUS - JEU_PORTE     # 2 mm de moins que l'écart, à recouper à la mesure réelle
+COL_H = max(0.5, Z_HAUT - Z_DESSUS - JEU_PORTE)   # 2 mm de moins que l'écart, à recouper à la mesure réelle
 COL_L = 18                                # largeur de la face avant, assez pour la boîte Ø 67 derrière
 COL_JAMBE = COL_L / math.sqrt(2)          # emprise le long de chaque mur : 12,7
 COL_XF, COL_YF = JX1, PY0                 # sommet de l'angle, à 0,3 des murs
@@ -333,27 +333,7 @@ MOBILES = {"porte": "porte", "poignee": "porte", "bac_1": "bac du bas", "bac_2":
 COL_TRANCHES = 3        # les chants biseautés de la colonne, en marches : elles restent dans le bois
 
 
-def moteur(x0, x1, y0, y1, z0, z1):
-    """Une boîte du repère de la pièce dans celui du moteur : x depuis le mur du fond, y depuis le mur sud."""
-    return tuple((round(a, 4), round(b, 4)) for a, b in ((P.X1 - x1, P.X1 - x0), (P.Y1 - y1, P.Y1 - y0), (z0, z1)))
-
-
-def _evider(boite, trous):
-    """Ce qui reste d'une boîte moins des boîtes, en boîtes sans chevauchement."""
-    reste = [boite]
-    for t in trous:
-        suite = []
-        for b in reste:
-            if any(min(b1, t1) - max(b0, t0) <= 1e-6 for (b0, b1), (t0, t1) in zip(b, t)):
-                suite.append(b)
-                continue
-            b = list(b)
-            for i in range(3):                             # on détache ce qui dépasse du trou, axe par axe
-                (b0, b1), (t0, t1) = b[i], t[i]
-                suite += [tuple(b[:i] + [m] + b[i + 1:]) for m in ((b0, t0), (t1, b1)) if m[1] - m[0] > 1e-6]
-                b[i] = (max(b0, t0), min(b1, t1))
-        reste = suite
-    return tuple(reste)
+moteur = P.moteur        # du repère de la pièce à celui du moteur
 
 
 def _planche(b):
@@ -379,7 +359,7 @@ def _planche(b):
         trous.append(moteur(t["x"] - t["d"] / 2, t["x"] + t["d"] / 2, t["y"] - t["d"] / 2, t["y"] + t["d"] / 2, b.z0, b.z1))
     if b.nom == "porte":                                   # les angles arrondis des découpes sont comptés droits
         trous += [moteur(b.x0, b.x1, *f) for f in FENETRES]
-    return Planche(piece, nom, "", *boite, morceaux=_evider(boite, trous) if trous else (), **commun)
+    return Planche(piece, nom, "", *boite, morceaux=evider(boite, trous) if trous else (), **commun)
 
 
 def planches():

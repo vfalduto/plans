@@ -1,8 +1,8 @@
 """L'ancien modèle de 3d/sdb/ et ses modules, chargés à la demande.
 
 modele() : 3d/sdb/modele.py (V6.4), chargé une fois sous le nom sdb_ancien_modele (il n'importe que math et
-dataclasses). Il décrit le caisson haut et l'ancien meuble bas V6 : le meuble haut (pieces/sdb/meuble_haut/) en lit les
-données, le meuble bas en lit Z_HAUT, Z_HAUT1, LED et VERSION ; cad.py et explorations/ l'importent aussi.
+dataclasses). Il décrit le caisson haut et l'ancien meuble bas V6. Plus aucune page ne le lit (les meubles sont dans
+meubles/meuble_bas.py et meuble_haut.py) : restent les tests de comparaison, cad.py et explorations/.
 charger(nom) : 3d/sdb/<nom>.py importé comme le font les anciens générateurs (3d/sdb/ en tête de sys.path), puis retiré
 de sys.modules avec ses dépendances de 3d/sdb/ : leurs noms (modele, plan, haut…) ne restent pas visibles ailleurs.
 """

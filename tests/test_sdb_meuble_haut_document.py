@@ -2,10 +2,11 @@
 import subprocess
 
 from commun.journal import entrees
-from pieces.sdb.meuble_haut import dessins, document, vues
+from meubles import meuble_haut as H
 from tests.outils import RACINE, charger_site
 from tests.sdb_anciennes import ancien
 
+document = H
 ANCRES = {"iso": "iso?k=iso", "montage": "montage", "comment-percer": "montage", "fixer-haut": "montage",
           "fiches": "decoupe", "decoupe": "decoupe", "achats": "achats", "materiaux": "explication"}
 ANCIENNES_ANCRES = ("iso", "montage", "etape-8", "etape-9", "etape-10", "op-8-1", "op-8-4", "op-9-3", "op-10-1",
@@ -16,7 +17,7 @@ ANCIENNES_ANCRES = ("iso", "montage", "etape-8", "etape-9", "etape-10", "op-8-1"
 def test_document():
     d = document.DOCUMENT
     assert (d.piece, d.id, d.nom, d.type, d.css, d.generer, d.options) == \
-        ("sdb", "meuble-haut", "Meuble haut", "construction", dessins.CSS_DOCUMENT, vues.vues, ())
+        ("sdb", "meuble-haut", "Meuble haut", "construction", H.CSS_DOCUMENT, H.vues, ())
     (v,) = d.variantes
     assert (v.id, v.nom, v.version, v.figees) == ("", "Meuble haut", document.VERSION, document.FIGEES)
     assert v.figees[0] == ("V6.2", "archives/sdb-meuble-v4-haut.html")
@@ -65,7 +66,7 @@ def test_anciennes_pages_et_generateurs_retires():
     suivis = subprocess.run(["git", "ls-files"], cwd=RACINE, capture_output=True, text=True).stdout.split()
     for nom in ("sdb-meuble-haut.html", "sdb-meuble-achats.html", "3d/sdb/haut.py", "3d/sdb/achats.py"):
         assert nom not in suivis and not (RACINE / nom).exists(), nom
-    # ce qui reste de 3d/sdb/ : le modèle V6 (lu par le meuble haut, cad.py et explorations/), pages, plan, montage,
+    # ce qui reste de 3d/sdb/ : le modèle V6 (lu par cad.py, explorations/ et les tests, plus par aucune page), pages, plan, montage,
     # cotes et calepinage (explorations/ et le modèle FreeCAD)
     for nom in ("3d/sdb/modele.py", "3d/sdb/cad.py", "3d/sdb/pages.py"):
         assert nom in suivis, nom
