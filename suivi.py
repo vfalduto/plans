@@ -5,7 +5,7 @@ fait passe de CHOIX à DECIDES. Le dépôt est public : rien de personnel ici. C
 """
 from commun.suivi import Choix, Decide, Etat, Suivi
 
-SALLE_DE_BAIN, SALON, ENTREE = "Salle de bain", "Salon", "Entrée"
+SALLE_DE_BAIN, SALON, ENTREE, CHAMBRE = "Salle de bain", "Salon", "Entrée", "Chambre"
 
 SUIVI = Suivi(
     date="22/12/2026",
@@ -40,6 +40,35 @@ SUIVI = Suivi(
               "La version principale est choisie.", (
                   ("L'archiver", "Elle reste consultable, et une seule version est à tenir à jour."),
                   ("La garder à côté de la principale", "Utile en cas d'hésitation.")), conseil=0),
+        Choix(CHAMBRE, "quel passage au pied du lit ?", "chambre/amenagement/#plan", "47 aujourd'hui, pour 60 conseillés.", (
+            ("Garder 47", "Rien ne change, le passage reste étroit."),
+            ("Literie de 190 au lieu de 200", "Passage de 57."),
+            ("Pas de tête de lit", "Passage de 51."),
+            ("Literie de 190 et pas de tête de lit", "Passage de 61."))),
+        Choix(CHAMBRE, "quel modèle de commodes ?", "chambre/amenagement/",
+              "À choisir avant les plans du mur est : il fixe la hauteur du plan, la niche et la sortie des tiroirs.", (
+                  ("Des commodes de 80 × 40, dessus à 85", "Les cotes du dessin ; modèle à trouver. Un tiroir ouvert laisse 42 jusqu'au lit, "
+                   "sans compter la poignée."),
+                  ("Un autre format", "Le plan, la niche et les passages sont à redessiner.")), conseil=0),
+        Choix(CHAMBRE, "comment poser le grand plan sous la fenêtre ?", "chambre/amenagement/#coupes",
+              "Il fait 241, exactement la place entre les murs : il n'entrerait pas tel quel.", (
+                  ("Le couper plus court et cacher le jeu", "Le plus simple à poser."),
+                  ("L'ajuster au mur sur place", "Pas de jeu visible, mais une découpe délicate."),
+                  ("Le faire en deux longueurs", "Plus facile à porter ; un joint visible au-dessus d'une commode.")), conseil=0),
+        Choix(CHAMBRE, "comment tenir ce plan au mur ?", "chambre/amenagement/#coupes",
+              "Le tasseau prévu ne passe pas derrière des commodes collées au mur.", (
+                  ("Un tasseau dans la niche seulement", "Les commodes portent le reste."),
+                  ("Avancer les commodes de l'épaisseur du tasseau", "Moins de passage devant le lit."),
+                  ("Entailler les commodes", "On abîme un meuble acheté."),
+                  ("Pas de tasseau", "Plan vissé aux commodes par des équerres.")), conseil=0),
+        Choix(CHAMBRE, "comment tenir les barres de la niche à pantalons ?", "chambre/amenagement/#coupes",
+              "D'un côté, elles sont prévues dans le flanc d'une commode achetée, dont la solidité est inconnue.", (
+                  ("Une deuxième joue contre la commode", "Niche de 77 au lieu de 79."),
+                  ("Une fixation à travers le flanc", "Seulement après avoir vérifié le flanc."),
+                  ("Des supports sous le plan", "Rien dans la commode ; le plan porte les pantalons.")), conseil=0),
+        Choix(CHAMBRE, "les chevets sont-ils achetés ou fabriqués ?", "chambre/amenagement/", "La page ne le dit pas.", (
+            ("Achetés", "Comptés ainsi aujourd'hui ; modèle à choisir."),
+            ("Fabriqués", "Plans, découpe et achats à faire."))),
         Choix("Chambre-bureau", "quels rangements ?", "bureau/amenagement/rangements.html", "Trois propositions dessinées.", (
             ("P1, sans travaux", "Bureau au nord, armoire de 75 × 35 à l'entrée, lit coffre."),
             ("P2, porte coulissante", "Elle libère l'entrée pour une armoire de 75 × 58. Mur où glisse la porte à vérifier."),
@@ -57,7 +86,7 @@ SUIVI = Suivi(
         Etat("Salon", "salon/amenagement/", "Deux vues refaites, à valider."),
         Etat("Salon, étagères", "salon/etageres/", "Bloquées par le choix de l'accroche."),
         Etat("Salon, enfilade", "salon/enfilade/", "Prête. Un tiroir d'essai avant de fabriquer les trois."),
-        Etat("Chambre", "chambre/amenagement/", "3D et contrôles en cours."),
+        Etat("Chambre", "chambre/amenagement/", "3D et contrôles faits, à valider. Aucun plan de fabrication : les choix passent d'abord."),
         Etat("Chambre-bureau", "bureau/amenagement/", "En attente du choix des rangements."),
     ),
     verifier=(
@@ -68,6 +97,7 @@ SUIVI = Suivi(
         (ENTREE, "Trou d'essai dans le mur du meuble à chaussures et du meuble haut, même précaution."),
         (ENTREE, "Scie sur table disponible ou non, pour l'arrondi des meubles."),
         (SALON, "Trou d'essai dans le mur ouest (étagères, enfilade) et dans le mur nord (butée de l'enfilade)."),
+        (CHAMBRE, "Côté des charnières de la porte : nord dans la page de la chambre, sud dans celle de l'entrée."),
         ("Portes", "Largeur libre : salon 78 ou 82, chambre 71 ou 67, salle de bain 76 ou 73, bureau 77 ou 73, cuisine 79 ou 78."),
     ),
     decides=(
