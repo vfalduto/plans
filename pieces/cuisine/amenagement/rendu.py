@@ -35,7 +35,8 @@ if R is None:
 from commun.modele import Camera  # noqa: E402
 from pieces.cuisine import modele as M  # noqa: E402
 from pieces.cuisine import piece  # noqa: E402
-from pieces.cuisine.volumes import volumes  # noqa: E402
+from pieces.cuisine.matieres import COULEURS, NOMS, ROLES  # noqa: E402
+from pieces.cuisine.volumes import complements, volumes  # noqa: E402
 
 OUT = os.environ.get("CUISINE_SORTIE", os.path.join(RACINE, "cache", "cuisine"))
 os.makedirs(OUT, exist_ok=True)
@@ -43,65 +44,41 @@ APERCU = os.environ.get("CUISINE_APERCU") == "1"
 VUES_DEMANDEES = [a for a in R.args if not a.isdigit()]
 
 # ------------------------------------------------------------------ matériaux V11 (section Matériaux de modele.py)
-MUR = "#EFE9DC"            # blanc légèrement chaud (piste Wimborne White) : murs et plinthes
-R.COULEUR_BAS = "#3C524C"  # Canopée Plum Living
+R.COULEUR_BAS = COULEURS["v11_canopee"]
 R.ESSENCE = "chene"
 R.TEINTE_TERRAZZO = (0.0, 0.9, 0.45)
 CHENE = {"tex": "noyer", "sens": "v", "teinte": R.NOYER["teinte"]}   # remplacé par le chêne miel (ESSENCE)
 R.MATS.update({
-    "v11_mur":       (MUR, 0.9, {"enduit": True}),
-    "v11_plafond":   ("#F4F1EA", 0.95, {"enduit": True}),
-    "v11_plinthe":   (MUR, 0.6, {}),
+    "v11_mur":       (COULEURS["v11_mur"], 0.9, {"enduit": True}),
+    "v11_plafond":   (COULEURS["v11_plafond"], 0.95, {"enduit": True}),
+    "v11_plinthe":   (COULEURS["v11_plinthe"], 0.6, {}),
     "v11_canopee":   ("COULEUR_BAS", 0.45, {"laque": True}),
-    "v11_chene":     ("#A8743F", 0.5, CHENE),
-    "v11_chene_h":   ("#A8743F", 0.5, dict(CHENE, sens="h")),
-    "v11_zellige":   ("#E7E5DF", 0.08, {"zellige": True}),
-    "v11_inox":      ("#C9C9C7", 0.45, {"metal": True}),
-    "v11_bac":       ("#B9B9B6", 0.5, {"metal": True}),
-    "v11_bonde":     ("#8E8E8B", 0.25, {"metal": True}),
-    "v11_banquette": (MUR, 0.5, {"laque": True}),
-    "v11_soies":     ("#3B3833", 0.95, {}),
-    "v11_chene_fume": ("#5A4636", 0.5, {"tex": "noyer", "sens": "v", "teinte": (R.NOYER["teinte"][0] * 0.6, R.NOYER["teinte"][1] * 0.42)}),
-    "v11_zellige_blanc_casse": ("#EDE6D8", 0.08, {"zellige": True}),
-    "v11_zellige_gris_chaud":  ("#CFC7BA", 0.08, {"zellige": True}),
-    "v11_zellige_greige":      ("#B9AE9D", 0.08, {"zellige": True}),
-    "v11_pan":       ("#3F5A4E", 0.85, {"enduit": True}),
-    "v11_rose":      ("#D9BDBB", 0.35, {}),
-    "v11_vitre":     ("#0B0B0C", 0.04, {}),
-    "v11_four":      ("#1A1C1E", 0.08, {}),
-    "v11_porte":     ("#EEECE6", 0.5, {"laque": True}),
-    "v11_led":       ("#FFE2B8", 0.5, {"emission": 6.0}),
-    "v11_cuivre":    ("#B87333", 0.3, {"metal": True}),
-    "v11_pvc":       ("#9EA3A6", 0.5, {}),
-    "v11_aimant":    ("#A9ABAD", 0.4, {"metal": True}),
-    "v11_sol_wc":    ("#D8D5CE", 0.5, {}),
+    "v11_chene":     (COULEURS["v11_chene"], 0.5, CHENE),
+    "v11_chene_h":   (COULEURS["v11_chene_h"], 0.5, dict(CHENE, sens="h")),
+    "v11_zellige":   (COULEURS["v11_zellige"], 0.08, {"zellige": True}),
+    "v11_inox":      (COULEURS["v11_inox"], 0.45, {"metal": True}),
+    "v11_bac":       (COULEURS["v11_bac"], 0.5, {"metal": True}),
+    "v11_bonde":     (COULEURS["v11_bonde"], 0.25, {"metal": True}),
+    "v11_banquette": (COULEURS["v11_banquette"], 0.5, {"laque": True}),
+    "v11_soies":     (COULEURS["v11_soies"], 0.95, {}),
+    "v11_chene_fume": (COULEURS["v11_chene_fume"], 0.5, {"tex": "noyer", "sens": "v", "teinte": (R.NOYER["teinte"][0] * 0.6, R.NOYER["teinte"][1] * 0.42)}),
+    "v11_zellige_blanc_casse": (COULEURS["v11_zellige_blanc_casse"], 0.08, {"zellige": True}),
+    "v11_zellige_gris_chaud":  (COULEURS["v11_zellige_gris_chaud"], 0.08, {"zellige": True}),
+    "v11_zellige_greige":      (COULEURS["v11_zellige_greige"], 0.08, {"zellige": True}),
+    "v11_pan":       (COULEURS["v11_pan"], 0.85, {"enduit": True}),
+    "v11_rose":      (COULEURS["v11_rose"], 0.35, {}),
+    "v11_vitre":     (COULEURS["v11_vitre"], 0.04, {}),
+    "v11_four":      (COULEURS["v11_four"], 0.08, {}),
+    "v11_porte":     (COULEURS["v11_porte"], 0.5, {"laque": True}),
+    "v11_led":       (COULEURS["v11_led"], 0.5, {"emission": 6.0}),
+    "v11_cuivre":    (COULEURS["v11_cuivre"], 0.3, {"metal": True}),
+    "v11_pvc":       (COULEURS["v11_pvc"], 0.5, {}),
+    "v11_aimant":    (COULEURS["v11_aimant"], 0.4, {"metal": True}),
+    "v11_sol_wc":    (COULEURS["v11_sol_wc"], 0.5, {}),
 })
-BETONS = {"v11_plan": ("#D6D4CE", "#BDBBB5", 0.45), "v11_ciment": ("#BDBAB3", "#A9A69F", 0.6)}
-VELOURS = {"v11_velours": "#C08A2E"}   # ocre moutarde (V11.49 / V11.50)
+BETONS = {"v11_plan": (COULEURS["v11_plan"], "#BDBBB5", 0.45), "v11_ciment": (COULEURS["v11_ciment"], "#A9A69F", 0.6)}
+VELOURS = {"v11_velours": COULEURS["v11_velours"]}   # ocre moutarde (V11.49 / V11.50)
 
-ROLES = {
-    "mur": "v11_mur", "allege": "v11_mur", "linteau": "v11_mur", "cloison": "v11_mur", "dormant": "v11_mur",
-    "dormant_haut": "v11_mur", "tech": "v11_mur", "plafond": "v11_plafond",
-    "sol_parquet": "sol_bois", "sol_ciment": "v11_ciment", "sol_wc": "v11_sol_wc",
-    "socle": "v11_plinthe", "facade": "v11_canopee", "caisson": "v11_canopee",
-    "caisson_haut": "v11_chene", "colonne": "v11_chene", "facade_haut": "v11_chene", "facade_col": "v11_chene",
-    "joue": "v11_chene", "fileur": "v11_chene_h", "poignee_bois": "v11_chene",
-    "poignee_inox": "v11_inox", "plan": "v11_plan", "credence": "v11_zellige_greige",
-    "plaque": "vitro", "aspiration": "noir", "hotte": "v11_inox", "evier": "v11_inox", "egouttoir": "v11_inox", "cuve": "v11_bac", "mitigeur": "v11_inox",
-    "four": "v11_four", "micro_onde": "v11_four", "led": "v11_led",
-    "banquette": "v11_banquette", "coussin": "v11_velours", "etagere_haute": "v11_chene_h", "chaise": "v11_chene",
-    "table": "v11_rose", "chant": "noir", "peinture": "v11_pan", "pied": "epoxy_blanc", "lampe": "globe", "fil": "noir", "enceinte": "tissu_noir", "cafetiere": "v11_four", "aspirateur": "v11_pvc",
-    "pot": "terre_cuite", "plante": "feuillage", "seau": "v11_pvc",
-    "porte": "v11_porte", "paumelle": "v11_inox", "ardoise": "ardoise", "aimant": "v11_aimant",
-    "etagere": "bois_clair", "montant": "bois_clair", "ballon": "electro_blanc",
-    "balai": "noir", "manche": "bois_clair", "ratelier": "v11_inox",
-    "alim": "v11_cuivre", "evac": "v11_pvc", "verre": "verre", "alu": "alu",
-    "ext_sol": "sol_ext", "ext_pelouse": "pelouse", "ext_facade": "facade_ext", "ext_alu": "alu", "ext_vitre": "vitre_ext",
-}
-# exceptions par nom d'objet (même rôle, autre matière)
-NOMS = {"fileur_ouest": "v11_canopee", "fileur_c1": "v11_plinthe", "socle_fileur_ouest": "v11_plinthe",
-        "bonde": "v11_bonde", "soies": "v11_soies", "monture": "bois_clair"}
-NOMS.update({f"tiroir_banquette_{k}": "v11_banquette" for k in (1, 2)})
 LISSES = {"lampe", "plante", "pot", "pied", "table", "fil", "mitigeur", "alim", "evac", "ballon", "manche"}
 SANS_CHANFREIN = {"plafond", "credence", "verre", "led", "sol_parquet", "sol_ciment", "sol_wc"}
 
@@ -222,76 +199,9 @@ def volume(sc, nom, morceaux):
     sc.collection.objects.link(bpy.data.objects.new(nom, me))
 
 
-def complements(sc):
-    # plafond, sol du WC (vu en isométrie)
-    boite(sc, "plafond__plafond", -20, 494, -20, 262, M.H, M.H + 10)
-    boite(sc, "sol_wc__wc", 392, 484, 110, 252, -2, 0)
-    # crédence zellige entre le plan et les hauts, sur toute la rangée
-    boite(sc, "credence__credence", 0, M.X_CLOISON, 0, 0.4, M.PT_Z1 + 0.05, M.HAUT_Z0 - 0.05)
-    # V13.20 : en retour sur le mur ouest (jusqu'au tableau de la fenêtre) et sur le retour de cloison du cellier, à
-    # l'est de la machine à café (jusqu'au bord du plan de B6)
-    boite(sc, "credence__credence_ouest", 0, 0.4, 0.4, M.CREDENCE_RETOURS["ouest"], M.PT_Z1 + 0.05, M.HAUT_Z0 - 0.05)
-    boite(sc, "credence__credence_est", M.X_CLOISON - 0.4, M.X_CLOISON, 0.4, M.CREDENCE_RETOURS["est"], M.PT_Z1 + 0.05,
-          M.HAUT_Z0 - 0.05)
-    # fenêtre coulissante (2 vantaux) dans la baie du mur ouest, alu, à 10 du nu intérieur
-    fe = M.FENETRE
-    y0, y1, z0, z1 = fe["y0"], fe["y1"], fe["allege"], fe["linteau"]
-    ym = (y0 + y1) / 2
-    boite(sc, "verre__fenetre", -11, -10.6, y0 + 4, y1 - 4, z0 + 4, z1 - 4)
-    for k, (a, b, c, d) in enumerate([(y0, y1, z0, z0 + 4), (y0, y1, z1 - 4, z1), (y0, y0 + 4, z0, z1),
-                                      (y1 - 4, y1, z0, z1), (ym - 2.5, ym + 2.5, z0, z1)]):
-        boite(sc, f"alu__fenetre_{k}", -13, -8, a, b, c, d)
-    boite(sc, "alu__appui", -13, 1, y0, y1, z0 - 1.5, z0)
-    # porte pliante du cellier repliée (montrée quand la porte est ouverte) : deux vantaux côte à côte, côté cuisine
-    if M.PLIANTE:
-        a = M.PLIANTE
-        for k in range(2):
-            boite(sc, f"porte__pliante_replie_{k}", a["rail"] - a["l"], a["rail"], a["y0"] + k * (a["ep"] + 0.2),
-                  a["y0"] + k * (a["ep"] + 0.2) + a["ep"], a["z0"], a["z1"])
-    # extérieur (comme la variante A) : cuisine au 2e étage, rue à -560, immeuble en face à 12 m, mêmes fenêtres
-    sol, fx = -560, -1200
-    boite(sc, "ext_sol__rue", -2400, -20, -1600, 2000, sol - 2, sol)
-    boite(sc, "ext_pelouse__pelouse", -1100, -250, -1600, 2000, sol, sol + 2)
-    boite(sc, "ext_facade__facade", fx - 40, fx, -1400, 1800, sol, 1100)
-    for etage in range(6):
-        z0 = sol + etage * 280 + fe["allege"]
-        for k in range(-4, 6):
-            a = y0 + k * 330
-            boite(sc, f"ext_vitre__{etage}_{k}", fx, fx + 1, a + 5, a + 137, z0 + 5, z0 + 104)
-            for n, (b0, b1, c0, c1) in enumerate([(a, a + 142, z0, z0 + 5), (a, a + 142, z0 + 104, z0 + 109),
-                                                  (a, a + 5, z0, z0 + 109), (a + 137, a + 142, z0, z0 + 109),
-                                                  (a + 68, a + 74, z0, z0 + 109)]):
-                boite(sc, f"ext_alu__{etage}_{k}_{n}", fx, fx + 3, b0, b1, c0, c1)
-    # banquette : coussins d'assise et de dossier en velours
-    bq = M.BANQ
-    d = bq["x0"] + bq["dossier"]                     # V13.17 : dossier contre le mur ouest, assise vers l'est
-    boite(sc, "coussin__assise", d + 0.5, bq["x1"] - 0.5, bq["y0"] + 0.5, bq["y1"] - 0.5, 45, 50)
-    boite(sc, "coussin__dossier", d + 0.2, d + 6, bq["y0"] + 0.5, bq["y1"] - 0.5, 50, 84)
-    # poignées : profilé toute longueur en chêne sur les façades bois, barres inox sur les bas Canopée
-    for b in M.MEUBLES:
-        pg = getattr(b, "poignee", "")
-        if not pg or b.role not in ("facade", "facade_haut", "facade_col"):
-            continue
-        if b.role == "facade" and pg == "porte":     # porte basse (B6) : barre inox verticale côté est, en haut
-            ya, yb = b.y1 + 2.2, b.y1 + 3.4
-            boite(sc, f"poignee_inox__{b.nom}", b.x1 - 4.6, b.x1 - 3.4, ya, yb, b.z1 - 24, b.z1 - 4)
-        elif b.role == "facade":                     # barre inox Ø 1,2 de 20 ; bas : face au sud, banquette : au nord
-            xm, zt = (b.x0 + b.x1) / 2, b.z1 - 4
-            nord = b.nom.startswith("tiroir_banquette")
-            f0, s = (b.y0, -1) if nord else (b.y1, 1)
-            ya, yb = sorted((f0 + s * 2.2, f0 + s * 3.4))
-            boite(sc, f"poignee_inox__{b.nom}", xm - 10, xm + 10, ya, yb, zt - 0.6, zt + 0.6)
-            for xp in (xm - 9, xm + 9):
-                ya, yb = sorted((f0, f0 + s * 2.4))
-                boite(sc, f"poignee_inox__{b.nom}_pied{xp:.0f}", xp - 0.5, xp + 0.5, ya, yb, zt - 0.5, zt + 0.5)
-        elif b.role == "facade_haut":               # hauts, face au sud : profilé vertical côté est
-            boite(sc, f"poignee_bois__{b.nom}", b.x1 - 3, b.x1 - 0.8, b.y1, b.y1 + 1.8, b.z0 + 1, b.z1 - 1)
-        else:                                        # colonnes, face à l'ouest (x0)
-            if pg == "tiroir":
-                boite(sc, f"poignee_bois__{b.nom}", b.x0 - 1.8, b.x0, b.y0 + 1, b.y1 - 1, b.z1 - 3, b.z1 - 0.8)
-            else:                                    # porte : C2 (frigo) poignée au nord, C1 au sud
-                ya, yb = (b.y0 + 0.8, b.y0 + 3) if b.nom.endswith("_c2") else (b.y1 - 3, b.y1 - 0.8)
-                boite(sc, f"poignee_bois__{b.nom}", b.x0 - 1.8, b.x0, ya, yb, b.z0 + 1, b.z1 - 1)
+def ajouter_complements(sc):
+    for nom, *bornes in complements():
+        boite(sc, nom, *bornes)
 
 
 def bonde_et_balais(sc):
@@ -402,7 +312,7 @@ def build_scene():
     sc = bpy.context.scene
     for nom, morceaux in volumes():
         volume(sc, nom, morceaux)
-    complements(sc)
+    ajouter_complements(sc)
     bonde_et_balais(sc)
     mats, inconnus = {}, set()
     for o in list(sc.objects):

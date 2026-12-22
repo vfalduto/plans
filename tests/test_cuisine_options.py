@@ -6,7 +6,7 @@ import re
 from commun import modele
 from pieces.cuisine import piece
 from pieces.cuisine.amenagement import dessins, document, options
-from tests.cuisine_anciens import FIXTURES
+from tests.cuisine_anciens import FIXTURES, sans_reprise
 
 DOC = document.construire_document()
 VUES = DOC.generer("")
@@ -110,7 +110,7 @@ def _normal(svg):
 def test_defaut_inchange():
     etat = _defauts()
     for nom, dessin in (("plan", dessins.plan_svg), ("coupe-a", dessins.coupe_a), ("coupe-c", dessins.coupe_c)):
-        nouveau = _normal(_sans_tete(_visible(dessin(ARIA), etat)))
+        nouveau = _normal(_sans_tete(_visible(sans_reprise(dessin(ARIA)), etat)))
         assert nouveau == _normal(_reference(nom)), nom
 
 

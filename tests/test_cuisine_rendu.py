@@ -33,7 +33,8 @@ def test_cache_declare():
     from pieces.cuisine.amenagement import document
     c = document.CACHE_RENDU
     assert c.variantes == {"": ("pieces.cuisine.piece", "pieces.cuisine.modele")}
-    assert c.code == ("pieces/cuisine/amenagement/rendu.py", "pieces/cuisine/volumes.py", "3d/rendu.py")
+    assert c.code == ("pieces/cuisine/amenagement/rendu.py", "pieces/cuisine/volumes.py",
+                      "pieces/cuisine/matieres.py", "3d/rendu.py")
 
 
 def _volume_signe(morceaux):

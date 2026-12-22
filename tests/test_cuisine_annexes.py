@@ -9,7 +9,7 @@ from commun.construction import construire
 from commun.modele import Piece, Site
 from pieces.cuisine.amenagement import document, imprimable
 from pieces.cuisine.modele import VERSION
-from tests.cuisine_anciens import FIGEE, FIXTURES
+from tests.cuisine_anciens import FIGEE, FIXTURES, sans_reprise
 from tests.outils import RACINE
 
 IMPRIMABLE = "cuisine/amenagement/imprimable.html"
@@ -27,7 +27,7 @@ def test_imprimable_identique_hors_liens():
                            .replace('href="apple-touch-icon.png"', 'href="../../apple-touch-icon.png"')
                            .replace('href="cuisine-v13.html"', 'href="./"'))
     page = imprimable.page()
-    assert page == attendu
+    assert sans_reprise(page) == attendu
     assert "·" not in page
     assert imprimable.page(IMPRIMABLE) == page
 

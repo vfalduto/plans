@@ -12,7 +12,8 @@ from commun.rendu_cache import CacheRendu
 
 # une seule variante, d'id vide : rendus/<caméra>.jpg, `-` en ligne de commande
 CACHE_RENDU = CacheRendu(variantes={"": ("pieces.cuisine.piece", "pieces.cuisine.modele")},
-                         code=("pieces/cuisine/amenagement/rendu.py", "pieces/cuisine/volumes.py", "3d/rendu.py"),
+                         code=("pieces/cuisine/amenagement/rendu.py", "pieces/cuisine/volumes.py",
+                               "pieces/cuisine/matieres.py", "3d/rendu.py"),
                          script="pieces/cuisine/amenagement/rendu.py", sortie=("CUISINE_SORTIE", "cache/cuisine"),
                          apercu="CUISINE_APERCU", png="cuisine-{camera}.png")
 

@@ -789,6 +789,7 @@
   }
  ],
  "EP": 2,
+ "EP_METOD": 1.8,
  "EP_VANTAIL": 1.9,
  "ETAGERES_MUR": {
   "contenus": [
@@ -3354,14 +3355,14 @@
   ]
  ],
  "RENDUS_VERSION": {
-  "banquette": "V13.26",
-  "cellier": "V13.26",
-  "dos_cellier": "V13.26",
-  "entree": "V13.26",
-  "fenetre": "V13.26",
-  "iso": "V13.26",
-  "iso_no": "V13.27",
-  "iso_nuit": "V13.26"
+  "banquette": "V13.33",
+  "cellier": "V13.33",
+  "dos_cellier": "V13.33",
+  "entree": "V13.33",
+  "fenetre": "V13.33",
+  "iso": "V13.33",
+  "iso_no": "V13.33",
+  "iso_nuit": "V13.33"
  },
  "REPERES": {
   "implantation": [

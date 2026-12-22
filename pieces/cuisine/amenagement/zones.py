@@ -11,6 +11,7 @@ from html import escape
 
 from commun.blocs import Zone, cotes_meuble
 from pieces.cuisine import modele as M
+from pieces.cuisine.amenagement import reprise
 
 _COORDS = ("x0", "x1", "y0", "y1", "z0", "z1")
 
@@ -100,7 +101,8 @@ def zones(textes: Mapping[str, str]) -> list[Zone]:
     sortie = []
     for id_, titre, motif, coupe, iso in MEUBLES_PLAN:
         e = emprise(motif)
-        morceaux = [textes.get(id_, "")] + [f"{escape(m)} : {escape(c)}" for m, c in _lignes_contenu(id_, titre)]
+        a_reprendre = f"<b>{escape(reprise.texte())}</b>" if id_ == reprise.ID else ""
+        morceaux = [a_reprendre, textes.get(id_, "")] + [f"{escape(m)} : {escape(c)}" for m, c in _lignes_contenu(id_, titre)]
         sortie.append(Zone(id_, titre, rectangle(id_, e), cotes_meuble(e),
                            "<br>".join(t for t in morceaux if t), coupe, iso))
     return sortie

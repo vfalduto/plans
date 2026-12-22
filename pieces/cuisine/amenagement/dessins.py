@@ -11,6 +11,7 @@ import re
 from html import escape
 
 from pieces.cuisine import modele as M
+from pieces.cuisine.amenagement import reprise
 from pieces.cuisine.amenagement.options import PORTE_CELLIER, PORTE_ENTREE, TAILLE, TRANSPARENCE, marque
 from pieces.cuisine.dessin import aire, cote_d, cote_h, cote_v, f, pts, rect, text, volumes_plan
 
@@ -247,6 +248,7 @@ def plan_svg(aria: str, zones: str = "") -> str:
     # nord
     o.append('<g transform="translate(470 -60)"><path class="dark" d="M0 -10 L5 4 L0 1 L-5 4 Z"/>'
              + text(0, 14, "N", "lblb") + "</g>")
+    o.append(reprise.marque_plan())
     return (f'<svg viewBox="-75 -90 590 410" role="{"group" if zones else "img"}" aria-label="{_attr(aria)}">'
             f'{"".join(o)}{zones}</svg>')
 
@@ -505,7 +507,7 @@ def coupe_c(aria: str) -> str:
     svg = coupe_svg(COUPE_C, "est", -20, 262, [(cols, 22)],
                     [M.SOCLE_COL, M.LV_PORTE_Z0, M.MO_Z0, M.MO_Z1, M.FRIGO_Z1, M.COL_Z1], -50, cellier,
                     transparents=("cellier_pliante", "linteau_cellier"), aria=aria)
-    return regle(svg, -20, 262)
+    return regle(svg, -20, 262).replace("</svg>", reprise.marque_coupe() + "</svg>")
 
 
 # pastilles de la légende de la règle (ancien TAILLE_LEG)
@@ -763,4 +765,6 @@ tr.hpr td{background:color-mix(in srgb,#2F7FB5 10%,transparent)}
 td.num,th.num{text-align:right;white-space:nowrap}
 .mat th{width:30%;color:var(--ink);font-weight:600;font-size:15px;padding-right:16px}
 .ech{display:block;margin:0 0 6px}
+.reprise-c{fill:none;stroke:var(--tri);stroke-width:1.6;stroke-dasharray:5 3}
+.reprise-e{fill:var(--tri)}.reprise-t{font-size:7px;font-weight:700;fill:#fff}.reprise a{cursor:pointer}
 """

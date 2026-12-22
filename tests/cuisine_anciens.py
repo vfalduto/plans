@@ -4,6 +4,7 @@ Chaque ancien module (modele, porte ; plan et imprimable sont partis) est import
 générateurs (3d/v13/ en tête de sys.path). Un ancien module absent fait sauter (skip) les seuls tests qui le lisent ; une erreur d'import échoue.
 """
 import importlib
+import re
 import sys
 
 import pytest
@@ -36,3 +37,9 @@ def ancien(nom):
                 _cache.setdefault(n, m)
         sys.modules.update(gardes)
     return _cache[nom]
+
+
+def sans_reprise(page):
+    """Sans la marque « à retravailler » de C1 (V13.35), que les références n'ont pas : son dessin, son texte, son CSS."""
+    page = re.sub(r'<g class="reprise">.*?</g>| <b class="reprise">.*?</b>', "", page, flags=re.S)
+    return re.sub(r"\.reprise-c\{.*\n\.reprise-e\{.*\n", "", page)
