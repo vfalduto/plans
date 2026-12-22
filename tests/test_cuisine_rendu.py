@@ -23,7 +23,7 @@ ANCIENS = {"iso_so": "iso", "iso_so_nuit": "iso_nuit"}
 
 
 def _rendu_cache(*args, cwd):
-    """`python3 -m commun.rendu_cache …` lancé depuis `cwd` (cache/empreintes.json se lit depuis le dossier courant)."""
+    """`python3 -m commun.rendu_cache …` lancé depuis `cwd` (cache/empreintes/ se lit depuis le dossier courant)."""
     env = dict(os.environ, PYTHONPATH=str(RACINE), BLENDER_REEL="/opt/homebrew/bin/blender")
     return subprocess.run([sys.executable, "-m", "commun.rendu_cache", *args], cwd=cwd, env=env, capture_output=True,
                           text=True)
@@ -102,7 +102,7 @@ def test_recettes():
     for nom, texte in cuisine.items():
         assert "/Applications/" not in texte, nom
     for nom in ("cuisine-amenagement-maquette", "cuisine-amenagement-video-apercu", "cuisine-amenagement-video"):
-        assert '"${BLENDER:-/opt/homebrew/bin/blender}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/' \
+        assert '"{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/' \
             in cuisine[nom], nom
     # les anciennes recettes de rendu ne lancent plus les scripts de 3d/v13/
     for nom, texte in recettes.items():

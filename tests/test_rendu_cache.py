@@ -216,7 +216,7 @@ def faux(tmp_path, monkeypatch, blender):
         (tmp_path / "code" / nom).write_text(f"# rendu {nom}\n")
     monkeypatch.setattr(pieces, "__path__", [*pieces.__path__, str(tmp_path / "pieces")])
     monkeypatch.setattr(rendu_cache, "RACINE", tmp_path)
-    monkeypatch.setattr(rendu_cache, "FICHIER", tmp_path / "cache" / "empreintes.json")
+    monkeypatch.setattr(rendu_cache, "EMPREINTES", tmp_path / "cache" / "empreintes")
     yield tmp_path
     for nom in [n for n in sys.modules if n == "pieces.essai" or n.startswith("pieces.essai.")]:
         del sys.modules[nom]
@@ -243,7 +243,7 @@ def test_faux_meuble_a_tiret(faux, capsys):
         assert rendu_cache.empreintes("essai/meuble-bas", variante, "16") == attendues
     assert commande(capsys, "liste", "essai/meuble-bas", "laque", "16") == (0, "tiroir dessus", "")
     assert commande(capsys, "noter", "essai/meuble-bas", "laque", "16", "tiroir") == (0, "", "")
-    assert set(json.loads(rendu_cache.FICHIER.read_text())) == {"essai/meuble-bas/laque/tiroir"}
+    assert set(json.loads((rendu_cache.EMPREINTES / "essai-meuble-bas.json").read_text())) == {"essai/meuble-bas/laque/tiroir"}
 
 
 def test_faux_document_sans_variante(faux, capsys):
@@ -256,7 +256,7 @@ def test_faux_document_sans_variante(faux, capsys):
     assert rendu_cache.empreintes("essai/plan", "", "64") == attendues
     assert commande(capsys, "liste", "essai/plan", "-", "64") == (0, "haut face", "")
     assert commande(capsys, "noter", "essai/plan", "-", "64", "haut", "face") == (0, "", "")
-    assert set(json.loads(rendu_cache.FICHIER.read_text())) == {"essai/plan/haut", "essai/plan/face"}
+    assert set(json.loads((rendu_cache.EMPREINTES / "essai-plan.json").read_text())) == {"essai/plan/haut", "essai/plan/face"}
     assert commande(capsys, "liste", "essai/plan", "-", "64") == (0, "", "")
 
 
@@ -303,7 +303,7 @@ def test_erreur_sans_trace_en_ligne_de_commande():
     assert r.stderr == "variante non déclarée pour entree/amenagement : inconnue\n"
 
 
-# ------------------------------------------------------------------ version de Blender (blender-seul.sh)
+# ------------------------------------------------------------------ version de Blender (blender_seul.py)
 def _faux_binaire(dossier, nom, corps):
     f = dossier / nom
     f.write_text("#!/bin/sh\n" + corps + "\n")
@@ -312,7 +312,7 @@ def _faux_binaire(dossier, nom, corps):
 
 
 def test_version_lue_par_blender_reel(tmp_path, monkeypatch):
-    # BLENDER est le script d'attente (blender-seul.sh) ; la question de version va droit au Blender réel
+    # BLENDER est le script d'attente (blender_seul.py) ; la question de version va droit au Blender réel
     monkeypatch.setattr(rendu_cache, "BLENDER", _faux_binaire(tmp_path, "attente", "exit 3"))
     monkeypatch.setenv("BLENDER_REEL", _faux_binaire(tmp_path, "reel", 'echo "Blender 5.2.2"; echo "build x"'))
     assert rendu_cache._version_blender() == "Blender 5.2.2"
