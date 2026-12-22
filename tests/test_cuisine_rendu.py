@@ -1,6 +1,6 @@
-"""Cuisine, aménagement : chaîne de rendu FreeCAD puis Blender (pieces/cuisine/amenagement/), sans Blender ni FreeCAD.
+"""Cuisine, aménagement : volumes (pieces/cuisine/volumes.py) et chaîne de rendu Blender, sans Blender.
 
-Les scripts importent bpy ou FreeCAD : ils sont lus comme du texte (et compilés), pas importés."""
+Les scripts importent bpy : ils sont lus comme du texte (et compilés), pas importés."""
 import hashlib
 import json
 import os
@@ -16,7 +16,7 @@ from tests.cuisine_anciens import FIXTURES
 from tests.outils import RACINE
 
 DOSSIER = RACINE / "pieces" / "cuisine" / "amenagement"
-SCRIPTS = ("rendu.py", "cad.py", "video.py", "maquette.py")
+SCRIPTS = ("rendu.py", "video.py", "maquette.py")
 RENDUS = RACINE / "site" / "cuisine" / "amenagement" / "rendus"
 # nouveau nom (id de caméra) -> ancien nom dans cuisine-v13-3d/
 ANCIENS = {"iso_so": "iso", "iso_so_nuit": "iso_nuit"}
@@ -33,7 +33,53 @@ def test_cache_declare():
     from pieces.cuisine.amenagement import document
     c = document.CACHE_RENDU
     assert c.variantes == {"": ("pieces.cuisine.piece", "pieces.cuisine.modele")}
-    assert c.code == ("pieces/cuisine/amenagement/rendu.py", "pieces/cuisine/amenagement/cad.py", "3d/rendu.py")
+    assert c.code == ("pieces/cuisine/amenagement/rendu.py", "pieces/cuisine/volumes.py", "3d/rendu.py")
+
+
+def _volume_signe(morceaux):
+    """Volume d'une surface fermée aux faces tournées vers l'extérieur (faces planes, éventail depuis leur 1er sommet)."""
+    total = 0
+    for pts, faces in morceaux:
+        for f in faces:
+            for i, j in zip(f[1:], f[2:]):
+                (ax, ay, az), (bx, by, bz), (cx, cy, cz) = pts[f[0]], pts[i], pts[j]
+                total += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)
+    return total / 6
+
+
+def _aretes_ouvertes(morceaux):
+    """Arêtes parcourues une seule fois : aucune si la surface est fermée et bien orientée."""
+    cle = lambda p: tuple(round(v, 6) + 0.0 for v in p)  # noqa: E731
+    sens = {(cle(pts[a]), cle(pts[b])) for pts, faces in morceaux for f in faces for a, b in zip(f, f[1:] + f[:1])}
+    return [a for a in sens if a[::-1] not in sens]
+
+
+def test_volumes():
+    """Un volume fermé par objet du modèle, à son emprise ; le plan, l'évier et le caisson sont percés au droit du bac."""
+    from pieces.cuisine import modele as M
+    from pieces.cuisine.volumes import volumes
+    liste = volumes()
+    vs = dict(liste)
+    assert len(vs) == len(liste)
+    assert {f"{b.role}__{b.nom}" for b in [*M.ENVELOPPE, *M.MEUBLES, M.BALLON]} <= set(vs)
+    for nom, morceaux in liste:
+        assert not _aretes_ouvertes(morceaux), nom
+        assert _volume_signe(morceaux) > 0, nom
+    for b in [*M.ENVELOPPE, *M.MEUBLES]:
+        pts = [p for sommets, _ in vs[f"{b.role}__{b.nom}"] for p in sommets]
+        for k, bornes in enumerate(((b.x0, b.x1), (-b.y1, -b.y0), (b.z0, b.z1))):
+            assert (min(p[k] for p in pts), max(p[k] for p in pts)) == pytest.approx(bornes, abs=0.03), b.nom
+    trou = 41.2 * 41.2
+    assert _volume_signe(vs["plan__plan_nord"]) == pytest.approx(270 * M.P_PLAN * 4 - trou * 4)
+    assert _volume_signe(vs["caisson__caisson_b5"]) == pytest.approx(60 * 60 * 80 - trou * 16)
+    assert _volume_signe(vs["cuve__evier_bac"]) == pytest.approx(40 * 40 * 20 - 39 * 39 * 19.5)
+
+
+def test_volume_en_biais():
+    from pieces.cuisine import modele as M
+    from pieces.cuisine.volumes import _volume
+    pan = _volume(M.Pan("porte", "essai", (10, 20), (40, 60), 2, 0, 100), [])
+    assert not _aretes_ouvertes(pan) and _volume_signe(pan) == pytest.approx(50 * 2 * 100)
 
 
 def test_cache_variantes():
@@ -64,8 +110,6 @@ def test_chemins_de_la_chaine(nom, tmp_path):
         assert "from pieces.cuisine import modele" in texte and "from pieces.cuisine import piece" in texte
         assert 'os.path.join(RACINE, M.PAPIER_PEINT["image"])' in texte
         assert "CUISINE_SORTIE" in texte and "CUISINE_APERCU" in texte
-    if nom == "cad.py":
-        assert "CUISINE_SORTIE" in texte and "from pieces.cuisine import modele" in texte
     if nom in ("video.py", "maquette.py"):             # rendu.py chargé depuis leur propre dossier
         assert re.search(r'os\.path\.join\(HERE, (fichier|"rendu\.py")\)', texte)
     if nom == "maquette.py":
@@ -96,9 +140,9 @@ def _recettes():
 def test_recettes():
     recettes = _recettes()
     cuisine = {n: t for n, t in recettes.items() if n.startswith("cuisine-amenagement-")}
-    # les rendus passent par `just rendu cuisine/amenagement` (déclaration CACHE_RENDU) ; restent FreeCAD, maquette, vidéos
-    assert sorted(cuisine) == sorted(["cuisine-amenagement-cad", "cuisine-amenagement-maquette",
-                                      "cuisine-amenagement-video-apercu", "cuisine-amenagement-video"])
+    # les rendus passent par `just rendu cuisine/amenagement` (déclaration CACHE_RENDU) ; restent maquette et vidéos
+    assert sorted(cuisine) == sorted(["cuisine-amenagement-maquette", "cuisine-amenagement-video-apercu",
+                                      "cuisine-amenagement-video"])
     for nom, texte in cuisine.items():
         assert "/Applications/" not in texte, nom
     for nom in ("cuisine-amenagement-maquette", "cuisine-amenagement-video-apercu", "cuisine-amenagement-video"):
@@ -115,7 +159,7 @@ def test_declaration_du_rendu():
     c = document.CACHE_RENDU
     assert c.script == "pieces/cuisine/amenagement/rendu.py" and (RACINE / c.script).is_file()
     assert c.png == "cuisine-{camera}.png" and c.sortie == ("CUISINE_SORTIE", "cache/cuisine")
-    assert c.avant == "just cuisine-amenagement-cad" and c.avant_apercu == "just _cuisine-amenagement-glb"
+    assert not (c.avant or c.avant_apercu or c.copie_apercu)     # rien à préparer : Blender lit le modèle
 
 
 def test_apercu_lance_blender_a_sec(monkeypatch, tmp_path):
@@ -126,8 +170,7 @@ def test_apercu_lance_blender_a_sec(monkeypatch, tmp_path):
     monkeypatch.setattr(rendu_cache.shutil, "copy", lambda *a, **k: None)
     monkeypatch.delenv("CUISINE_SORTIE", raising=False)
     rendu_cache.apercu("cuisine/amenagement", ["iso_so"])
-    (prep, _), (blender, kw) = appels
-    assert prep == "just _cuisine-amenagement-glb"
+    (blender, kw), = appels
     assert blender[-3:] == ["--", "16", "iso_so"]
     assert "pieces/cuisine/amenagement/rendu.py" in blender
     assert kw["env"]["CUISINE_APERCU"] == "1" and kw["env"]["CUISINE_SORTIE"].endswith("cache/apercu")

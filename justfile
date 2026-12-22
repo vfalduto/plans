@@ -4,8 +4,6 @@ repo := "vfalduto/plans"
 site := "https://vfalduto.github.io/plans/"
 # Blender passe par une file d'attente : un seul à la fois, tous worktrees confondus (BLENDER=<binaire> pour l'éviter)
 blender := env_var_or_default("BLENDER", justfile_directory() / "outils/blender_seul.py")
-# FreeCAD en ligne de commande, pour la cuisine (FREECADCMD=<binaire> pour un autre)
-cuisine_freecadcmd := env_var_or_default("FREECADCMD", "/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd")
 
 # Liste les commandes
 default:
@@ -107,7 +105,7 @@ pages-wait:
 v13-porte:
     python3 3d/v13/porte.py
 
-# Ce qui distingue un document (script, variables, bois du salon, FreeCAD de la cuisine) est dans sa CACHE_RENDU (document.py).
+# Ce qui distingue un document (script, variables, bois du salon) est dans sa CACHE_RENDU (document.py).
 # Rendus 3D (Blender) d'un document → site/<piece>/<document>/rendus/, puis sa page ; ne rend que les caméras dont l'empreinte a changé, ou celles nommées
 rendu page echantillons="64" *vues:
     python3 -m commun.rendu_cache rendre {{page}} {{echantillons}} {{vues}}
@@ -116,37 +114,17 @@ rendu page echantillons="64" *vues:
 rendu-apercu page *vues:
     python3 -m commun.rendu_cache apercu {{page}} {{vues}}
 
-# (CUISINE_SORTIE=<dossier> pour un autre)
-# Cuisine, aménagement : modèle FreeCAD depuis pieces/cuisine/modele.py → cache/cuisine/cuisine-v13.FCStd et .glb
-cuisine-amenagement-cad:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    sortie="${CUISINE_SORTIE:-$PWD/cache/cuisine}"
-    mkdir -p "$sortie"
-    rm -f "$sortie/cuisine-v13.glb"
-    CUISINE_SORTIE="$sortie" "{{cuisine_freecadcmd}}" pieces/cuisine/amenagement/cad.py
-    [ -s "$sortie/cuisine-v13.glb" ] || { echo "cad.py n'a pas écrit $sortie/cuisine-v13.glb" >&2; exit 1; }   # freecadcmd sort en 0 sur une erreur
-
-# Le glb de la cuisine, refait s'il manque ou s'il est plus ancien que le modèle ou que cad.py
-_cuisine-amenagement-glb:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    glb="${CUISINE_SORTIE:-$PWD/cache/cuisine}/cuisine-v13.glb"
-    if [ ! -f "$glb" ] || [ "$glb" -ot pieces/cuisine/modele.py ] || [ "$glb" -ot pieces/cuisine/amenagement/cad.py ]; then
-      just cuisine-amenagement-cad
-    fi
-
 # (CUISINE_MAQUETTE=<fichier> pour un autre)
 # Cuisine, aménagement : maquette 3D tournante (three.js) → site/cuisine/amenagement/maquette-3d/modele.js
-cuisine-amenagement-maquette: _cuisine-amenagement-glb
+cuisine-amenagement-maquette:
     "{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/maquette.py
 
 # Cuisine, aménagement : vidéo du tour à 360° en vue iso, mannequin au centre, aperçu EEVEE 960 × 540 → cache/cuisine/cuisine-video-apercu-360.mp4
-cuisine-amenagement-video-apercu: _cuisine-amenagement-glb
+cuisine-amenagement-video-apercu:
     "{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/video.py -- apercu
 
 # Cuisine, aménagement : la même vidéo en définitif (Cycles, 1920 × 1080) → cache/cuisine/cuisine-video-360.mp4
-cuisine-amenagement-video echantillons="64": _cuisine-amenagement-glb
+cuisine-amenagement-video echantillons="64":
     "{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/video.py -- {{echantillons}}
 
 # Meuble linge de la salle de bain : modèle FreeCAD (3d/sdb/modele.py, ancien meuble) → 3d/sortie/sdb-meuble-v4.FCStd

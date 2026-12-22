@@ -4,7 +4,7 @@
 # Reprend la scène de rendu.py (pièces complémentaires, chaises, mannequin de video.py), remplace chaque matériau par
 # sa couleur unie (glTF ne porte pas les matériaux procéduraux de Cycles), retire plafond, extérieur et lumières, et
 # exporte un glb encodé en base64 dans CUISINE_MAQUETTE (défaut site/cuisine/amenagement/maquette-3d/modele.js ; chargé
-# par <script>, donc lisible en file://). Le glb lu et le glb écrit sont dans la sortie de rendu.py (CUISINE_SORTIE).
+# par <script>, donc lisible en file://). Le glb écrit est dans la sortie de rendu.py (CUISINE_SORTIE).
 
 import base64
 import importlib.util

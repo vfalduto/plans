@@ -2,7 +2,7 @@
 # reste un relais vers ce module) ; la pièce (contour, portes, caméras) en est tirée par piece.py.
 #
 # Ce fichier ne contient que des données : il est lu par plan.py (HTML : plan et élévations,
-# projetés depuis ces volumes) et par cad.py (FreeCAD → .FCStd / .glb). Toute modification
+# projetés depuis ces volumes) et par volumes.py (rendus Blender). Toute modification
 # se fait ici, jamais dans le HTML ni dans le modèle 3D.
 #
 # Cotes en cm : x vers l'est, y vers le sud (comme le plan), z depuis le sol fini.
@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.33"
+VERSION = "V13.34"
 H = 250  # hauteur sous plafond
 
 
@@ -950,6 +950,9 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.34", "22/12/2026",
+     "Les rendus se construisent directement depuis le modèle, sans passer par FreeCAD. Aucune cote ne change, les images "
+     "non plus : celles de la V13.33 restent en place."),
     ("V13.33", "22/12/2026",
      "Les 8 rendus réalistes refaits avec le modèle de la V13.32 : ils dataient d'avant le lave-vaisselle Bosch (façade 72, "
      "tiroir de 58). La maquette 3D et la vidéo n'ont pas été refaites."),

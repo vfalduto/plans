@@ -4,7 +4,7 @@
 #   apercu : EEVEE, 960 × 540, pour valider le mouvement → <sortie>/cuisine-video-apercu-360.mp4
 #   sans   : Cycles, 1920 × 1080 (rendu définitif)       → <sortie>/cuisine-video-360.mp4
 # (just cuisine-amenagement-video-apercu, just cuisine-amenagement-video) ; <sortie> : celle de rendu.py
-# (CUISINE_SORTIE, défaut cache/cuisine), où se lit aussi le glb. Sortie vidéo directe de Blender (FFmpeg intégré,
+# (CUISINE_SORTIE, défaut cache/cuisine). Sortie vidéo directe de Blender (FFmpeg intégré,
 # H.264).
 #
 # Reprend la scène de rendu.py (matériaux, lumière du jour). Les murs entre la caméra et la pièce sont masqués à la
