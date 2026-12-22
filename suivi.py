@@ -69,10 +69,6 @@ SUIVI = Suivi(
         Choix(CHAMBRE, "les chevets sont-ils achetés ou fabriqués ?", "chambre/amenagement/", "La page ne le dit pas.", (
             ("Achetés", "Comptés ainsi aujourd'hui ; modèle à choisir."),
             ("Fabriqués", "Plans, découpe et achats à faire."))),
-        Choix("Chambre-bureau", "quels rangements ?", "bureau/amenagement/rangements.html", "Trois propositions dessinées.", (
-            ("P1, sans travaux", "Bureau au nord, armoire de 75 × 35 à l'entrée, lit coffre."),
-            ("P2, porte coulissante", "Elle libère l'entrée pour une armoire de 75 × 58. Mur où glisse la porte à vérifier."),
-            ("P3, lit escamotable", "La pièce redevient un bureau dans la journée. C'est ce qui libère le plus de sol.")), conseil=1),
         Choix("Cuisine", "qui fabrique la colonne du lave-vaisselle ?", "cuisine/amenagement/",
               "Il reste en hauteur. Solidité à étudier. Ne rien commander pour cette colonne ni construire le petit mur du cellier avant.", (
                   ("Panneaux à fabriquer soi-même", "Les plans restent à faire."),
@@ -84,11 +80,11 @@ SUIVI = Suivi(
         Etat("Salle de bain, meuble haut", "sdb/meuble-haut/", "Prêt. Plafond et mur à vérifier avant d'acheter."),
         Etat("Entrée", "entree/amenagement/", "Version principale choisie, 3D et contrôles faits. Meuble à chaussures et meuble haut : en attente du bois et du tiroir."),
         Etat("Entrée, banc", "entree/banc-entree/", "Plan complet, construction vérifiée. Plinthe à mesurer, avis de l'électricien à demander."),
-        Etat("Salon", "salon/amenagement/", "Plans et vues à jour."),
+        Etat("Salon", "salon/amenagement/", "Plans et vues à jour. 3D et contrôles en cours."),
         Etat("Salon, étagères", "salon/etageres/", "Bloquées par le choix de l'accroche."),
         Etat("Salon, enfilade", "salon/enfilade/", "Prête. Un tiroir d'essai avant de fabriquer les trois."),
         Etat("Chambre", "chambre/amenagement/", "3D et contrôles faits. Aucun plan de fabrication : les choix passent d'abord."),
-        Etat("Chambre-bureau", "bureau/amenagement/", "En attente du choix des rangements."),
+        Etat("Chambre-bureau", "bureau/amenagement/", "Rangements P1 choisis. Plan, 3D et contrôles en cours."),
     ),
     verifier=(
         (SALLE_DE_BAIN, "Hauteur du plafond, avant de couper le meuble haut : 250 dans les plans, 254,5 relevé au salon."),
@@ -106,6 +102,7 @@ SUIVI = Suivi(
         Decide("22/12/2026", SALLE_DE_BAIN, "Meuble bas : clips Blum cachés dans les charnières."),
         Decide("22/12/2026", SALLE_DE_BAIN, "Meuble haut : portes sans poignée pour l'instant."),
         Decide("22/12/2026", ENTREE, "Version principale ; plateau et banc en 2,6."),
+        Decide("22/12/2026", "Chambre-bureau", "Rangements P1, sans travaux : bureau au nord, armoire de 75 × 35, lit coffre."),
         Decide("22/12/2026", "Cuisine", "Le lave-vaisselle reste en hauteur."),
     ),
 )
