@@ -92,8 +92,10 @@ def test_controles_du_meuble_actuel():
     assert plafond.niveau == "verifier" and "AVANT de découper le meuble haut" in plafond.detail and "254,5" in plafond.detail
     assert any(t.startswith("Mur du fond, matière") for t in par) and any(t.startswith("Carrelage, épaisseur") for t in par)
     (masse,) = [a for t, a in par.items() if t.startswith("Masse")]
-    assert masse.niveau == "verifier" and f"et non {H.MASSE_ANNONCEE}" in masse.titre
-    assert f"≈ {H.MASSE_ANNONCEE} kg" in tout(H, "montage")          # la phrase que le contrôle met en doute
+    assert masse.niveau == "verifier" and "≈ 62 kg caisson vide" in masse.titre and "≈ 20 kg par cheville" in masse.titre
+    m = tout(H, "montage")          # la notice dit les mêmes masses, calculées ; elle annonçait 25 kg jusqu'à la V6.7
+    assert all(t in m for t in ("≈ 62 kg", "≈ 36 à soulever à deux", "≈ 20 kg par cheville", "Chevilles à choisir après le trou"))
+    assert "25 kg" not in m and "suffisent largement" not in m
 
 
 @pytest.mark.parametrize("bas, haut, attendu", [

@@ -30,7 +30,7 @@ from pieces.sdb import dessin_cotes as DC, iso, piece as P
 from pieces.sdb.achats_communs import deux_meubles, note_article, prix
 from pieces.sdb.archives import FIGEES_COMMUNES
 
-VERSION = "V8.9"
+VERSION = "V8.10"
 NATURE = "fabriqué"
 ETAT = "à construire"
 
@@ -1074,8 +1074,8 @@ def _structure() -> str:
 <li><b>Découpe.</b> Fond arrondi à {cm(FEN_R)}, angles hauts de la découpe fermée à {cm(FEN_RH)} : percer un trou dans chaque angle fermé, couper à la scie sauteuse, adhésif de masquage sur le tracé. Plaquer le chant sur tout le tour pour que rien n'accroche.</li>
 <li><b>Charnières.</b> 2 <a href="https://www.ikea.com/fr/fr/p/utrusta-charn-a-amort-integre-cuisine-80524882/">IKEA UTRUSTA {CHARNIERE["angle"]}°</a> amorties, côté mur nord, à {CHARN_Z[0]} et {CHARN_Z[1]} du sol. La haute reste sous la découpe. Cuvette Ø {cm(CUVETTE * 10)} mm à percer dans la porte, plaque vissée sur la joue nord. Cotes de perçage à reprendre sur la notice IKEA avant de percer : les caissons METOD sont percés d'usine, pas nos joues.</li>
 <li><b>Poignée.</b> <a href="https://www.ikea.com/fr/fr/p/billsbro-poignee-blanc-50334303/">IKEA BILLSBRO blanc</a> de {POIGNEE["L"]}, à droite, dans le montant côté machine, entre les deux découpes, de {POI_Z0} à {POI_Z1} du sol. Elle convient aux portes de 16 à 19 mm. Le lot en contient 2, une seule sert.</li>
-<li><b>Limiteurs d'ouverture.</b> Un <a href="{VENTE_LIMITEUR}">clip Blum 70T3553</a> dans chacune des {LIMITEUR["n"]} charnières : la porte s'arrête à {LIMITEUR["angle"]}° au lieu de toucher le mur carrelé vers 93°. Il ne se voit pas, ne se colle pas, et agit que la porte d'entrée soit ouverte ou fermée. L'arrêt est tout près de l'axe : pousser de 5 kg sur la poignée porte ouverte fait un effort d'environ {5 * 9.81 * (POI_Y - PORTE_Y0) / 100:.0f} N m, partagé entre les 2 charnières et leurs vis dans l'aggloméré. Ne pas s'appuyer sur la porte ouverte.</li>
-<li><b>Repli sans limiteur.</b> Une <a href="{REPLI_BUTEE}">butée en caoutchouc</a> de Ø 30 mm et 3,8 de haut (Castorama, 3,69 € le 22/12/2026, non comptée), collée sous la poignée. Plus haute qu'elle, elle s'appuie sur la porte d'entrée fermée, vers 86°. Elle ménage les charnières, mais elle se voit et n'agit que porte d'entrée fermée.</li>
+<li><b>Limiteurs d'ouverture (choix fait le 22/12/2026).</b> Un <a href="{VENTE_LIMITEUR}">clip Blum 70T3553</a> dans chacune des {LIMITEUR["n"]} charnières : la porte s'arrête à {LIMITEUR["angle"]}° au lieu de toucher le mur carrelé vers 93°. Il ne se voit pas, ne se colle pas, et agit que la porte d'entrée soit ouverte ou fermée. L'arrêt est tout près de l'axe : pousser de 5 kg sur la poignée porte ouverte fait un effort d'environ {5 * 9.81 * (POI_Y - PORTE_Y0) / 100:.0f} N m, partagé entre les 2 charnières et leurs vis dans l'aggloméré. Ne pas s'appuyer sur la porte ouverte. Ni IKEA ni Blum n'écrivent que le clip va dans la charnière UTRUSTA : l'essayer sur une charnière avant de percer la porte.</li>
+<li><b>Repli, si l'essai échoue.</b> Une <a href="{REPLI_BUTEE}">butée en caoutchouc</a> de Ø 30 mm et 3,8 de haut (Castorama, 3,69 € le 22/12/2026, non comptée), collée sous la poignée. Plus haute qu'elle, elle s'appuie sur la porte d'entrée fermée, vers 86°. Elle ménage les charnières, mais elle se voit et n'agit que porte d'entrée fermée.</li>
 <li><b>Ouverture.</b> Porte d'entrée fermée, la porte du placard s'ouvre à {OUVERTURE}°, arrêtée par ses limiteurs, à vérifier sur place : la poignée passe alors tout près de la porte d'entrée. Les bacs sortent tout droit. <b>Porte d'entrée ouverte à 90°, elle ne s'ouvre que d'environ {ANGLE_VANTAIL:.0f}°</b> : le vantail n'est qu'à {cm(DEVANT_PORTE)} devant elle. Il faut donc fermer la porte d'entrée pour sortir un bac, pas pour jeter du linge.</li>
 <li><b>Porte de la machine.</b> Elle s'ouvre vers le placard, et la poignée dépasse maintenant de {cm(JX0 - PORTE_X0 + POIGNEE["saillie"])} devant les joues. Son angle maximal n'a pas été relevé : à vérifier avant de percer pour la poignée.</li>
 </ul>"""
@@ -1182,6 +1182,7 @@ def vue_explication() -> Vue:
 
 # ================================================================== ⑨ les changements et le document
 CHANGEMENTS = [
+    ("V8.10", "22/12/2026", "Arrêt de la porte du placard : les clips Blum cachés sont choisis par le client. La butée en caoutchouc reste le repli. Rien d'autre ne change."),
     ("V8.9", "22/12/2026", "Ouverture de la porte du placard limitée à 86°, à la demande du client, pour qu'elle ne touche plus le mur carrelé : un clip Blum dans chacune des 2 charnières. Rien à percer ni à coller, rien de visible, les bacs sortent toujours en entier. Débit inchangé : le meuble bas passe à 299,20 €, frais de port des clips en plus."),
     ("V8.8", "22/12/2026", "Deux onglets de plus : 3D (tourner le meuble, l'ouvrir, choisir une pièce) et Contrôles (ce qui est vérifié, ce qui reste à mesurer sur place). Dessin, cotes, débit, achats et prix inchangés."),
     ("V8.7", "17/11/2026", "Plan de travail remonté à 92 (dessus du plateau), à la demande du client : 4,2 d'air au-dessus de la machine au lieu de 1. Joues, fond et porte rallongés de 3,2 (joues de 88,2, porte de 88), étages de 42,3, découpes de la porte recalées sur les 3/4 de chaque étage, colonne raccourcie à 65,8. Tout tient encore dans les mêmes tablettes : prix inchangé."),

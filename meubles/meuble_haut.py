@@ -29,7 +29,7 @@ from pieces.sdb import calepinage as CAL, dessin_cotes as DC, iso, piece as P
 from pieces.sdb.achats_communs import RELEVE_V6, deux_meubles, note_article, prix
 from pieces.sdb.archives import FIGEES_COMMUNES
 
-VERSION = "V6.7"
+VERSION = "V6.8"
 NATURE = "fabriqué"
 ETAT = "à construire"
 f, text = DC.f, DC.text
@@ -535,7 +535,11 @@ def obstacles():
     ]
 
 
-MASSE_ANNONCEE = 25     # kg, caisson vide : l'estimation écrite dans « Fixer le caisson haut au mur »
+def masses():
+    """(caisson vide, ce qu'on soulève à la pose, contenu supposé, charge moyenne par cheville), en kg : lues par le montage et
+    les contrôles."""
+    vide, contenu = poids(meuble()), sum(c.kg * n for c, n in zip(CHARGES, ETAGERES.values()))
+    return vide, poids(meuble(), lambda p: p.repere not in ("K4", "K5", "K6", "K7")), contenu, (vide + contenu) / N_CHEVILLES
 
 
 def propres():
@@ -569,14 +573,11 @@ def propres():
     barres = coupe[PANNEAUX["G"][0]["ref"]]
     sortie.append(juge(coupe == achats and barres <= PANNEAUX["G"][0]["lot"], "Plan de découpe : les mêmes panneaux que la liste d'achats",
                        "Plan de découpe : il ne correspond pas à la liste d'achats", f"{sum(coupe.values()) - barres} tablettes et {barres} barre de tasseau."))
-    masse = poids(meuble())
-    pose = poids(meuble(), lambda p: p.repere not in ("K4", "K5", "K6", "K7"))
-    contenu = sum(c.kg * n for c, n in zip(CHARGES, ETAGERES.values()))
-    sortie.append(juge(abs(masse - MASSE_ANNONCEE) <= MASSE_ANNONCEE * 0.25, f"Masse : ≈ {masse:.0f} kg, caisson vide",
-                       f"Masse : ≈ {masse:.0f} kg caisson vide, et non {MASSE_ANNONCEE} comme l'écrit le montage",
+    masse, pose, contenu, cheville = masses()
+    sortie.append(Alerte("verifier", f"Masse : ≈ {masse:.0f} kg caisson vide, ≈ {cheville:.0f} kg par cheville une fois rempli",
                        f"Calculée sur les panneaux du débit. ≈ {pose:.0f} kg à soulever à deux, sans les étagères, les portes ni le fileur. "
-                       f"Avec ≈ {contenu:.0f} kg de contenu supposé, {(masse + contenu) / N_CHEVILLES:.0f} kg par cheville en moyenne : à comparer "
-                       "à la charge écrite sur l'emballage, pour le mur trouvé au trou d'essai.", "verifier"))
+                       f"Avec ≈ {contenu:.0f} kg de contenu supposé, c'est une moyenne : à comparer "
+                       "à la charge écrite sur l'emballage, pour le mur trouvé au trou d'essai."))
     return sortie
 
 
@@ -779,7 +780,7 @@ def fiche(b, q) -> str:
                    for (k, s), f_ in sorted(faces.items()))
     if not figs:
         figs = '<p class="remarque">Aucun perçage.</p>'
-    return (f'<div class="fiche"><div class="ftete"><b class="crep">{b.rep}</b> {escape(nom)}'
+    return (f'<div class="fpiece"><div class="ftete"><b class="crep">{b.rep}</b> {escape(nom)}'
             f'<span class="cq">× {q}</span><span class="dims">{" × ".join(f"{d * 10:.0f}" for d in dims)}</span></div>'
             f'{figs}<ul class="fliens">{liens}</ul></div>')
 
@@ -1016,7 +1017,7 @@ div.op:first-child{border-top:none}
 details.perc{margin:10px 0 0}
 details.perc summary{cursor:pointer;font-weight:600}
 .fiches{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:8px 0}
-.fiche{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.fpiece{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
 .ftete{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;font-size:15px}
 .ftete .cq{margin-left:auto}
 .ftete .dims{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -1261,6 +1262,7 @@ def _etape(n: int) -> Etape:
 
 
 def _fixation() -> str:
+    vide, pose, contenu, cheville = masses()
     zf = sorted({round(t["z"]) for t in TROUS if t["vis"] == "cheville"})
     etapes_ = [
         f"<b>Où</b> : six vis à travers le fond K8, toutes au-dessus du carrelage (il s'arrête à {P.CARRELAGE}) : deux "
@@ -1287,8 +1289,9 @@ def _fixation() -> str:
         "caisson, percer le mur au foret du mur choisi (percussion seulement sur brique ou béton), poser les chevilles.",
         "<b>Visser</b> : remettre le caisson sur ses cales, visser d'abord les deux trous du haut aux coins, contrôler le "
         "niveau, puis les quatre autres. Retirer les cales.",
-        "<b>Charge</b> : caisson vide ≈ 25 kg (estimation), plus les serviettes et les produits ; six chevilles adaptées au "
-        "mur suffisent largement (de mémoire, à vérifier sur l'emballage des chevilles).",
+        f"<b>Charge</b> : caisson vide ≈ {vide:.0f} kg, dont ≈ {pose:.0f} à soulever à deux (étagères, portes et fileur posés après). "
+        f"Avec ≈ {contenu:.0f} kg de contenu supposé, ≈ {cheville:.0f} kg par cheville en moyenne. Chevilles à choisir après le trou "
+        "d'essai : comparer cette charge à celle écrite sur l'emballage pour ce mur.",
     ]
     return ("<h2>Fixer le caisson haut au mur</h2>"
             '<p class="actions"><a class="btn" href="#plans?k=elevation">Pose, de face</a>'
@@ -1366,6 +1369,7 @@ def vue_explication() -> Vue:
 
 # ================================================================== ⑨ les changements et le document
 CHANGEMENTS = [
+    ("V6.8", "22/12/2026", "Montage : la masse du caisson est calculée (≈ 62 kg vide, ≈ 36 à soulever à deux, ≈ 20 par cheville une fois rempli) au lieu de 25 estimés ; chevilles à choisir après le trou d'essai. Panneau de droite sans cadre blanc ; sur téléphone, les perçages pièce par pièce se lisent de nouveau (les fiches s'empilaient en bas de l'écran). Meuble, cotes et prix inchangés."),
     ("V6.7", "22/12/2026", "Deux onglets de plus : 3D (tourner le meuble, ouvrir ses portes, choisir une pièce) et Contrôles (ce qui est vérifié, ce qui reste à mesurer sur place, le plafond d'abord). Dessin, cotes, débit, achats et prix inchangés."),
     ("V6.6", "22/12/2026", "Cales de pose corrigées : 66 au lieu de 70,7. La notice se réglait encore sur l'ancien meuble bas (plan à 87,3) ; elle lit maintenant le vrai (plan à 92). Dessins de pose et des étapes refaits avec le vrai meuble bas, étapes numérotées de 1 à 3, conseil de perçage du plan retiré. Ni les pièces ni les achats ne changent."),
     ("V6.5", "17/11/2026", "Plans séparés en deux onglets : Plans (dessins cotés, avec Mesurer) et Iso (vues axonométriques : iso et éclatée)."),

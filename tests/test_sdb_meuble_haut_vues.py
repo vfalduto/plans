@@ -144,6 +144,7 @@ RETIRES = (
     "Une vue éclatée par sous-ensemble",              # légende des fiches : l'éclatée est dans Plans
     "Long.", "Larg.",                                  # en-têtes : « Longueur », « Largeur »
     "Le caisson haut, acheté seul",                   # section Achats : liens retirés
+    "Charge : caisson vide ≈ 25 kg",                  # V6.8 : masse calculée
     "Tablette mélaminée blancheretenu",               # badge : « (retenu) »
     "Repère : origine",                               # note finale : chemins de l'ancien générateur
 )
@@ -179,6 +180,7 @@ def test_pas_de_li_dans_les_etapes():
 def test_cotes_des_faces_ancrees_par_attribut():
     """La cote d'en-tête d'une face est ancrée à droite : aucune règle CSS ne doit l'écraser (elle sortait du cadre)."""
     assert "text-anchor" not in re.search(r"\.ftx\{[^}]*\}", D.CSS)[0]
+    assert 'class="fiche"' not in D.fiches() and not re.search(r"\.fiche(?![\w-])", D.CSS)      # .fiche est le panneau de la page
     assert 'class="ftx muted" x=' in D.fiches() and 'text-anchor="end"' in D.fiches()
 
 
