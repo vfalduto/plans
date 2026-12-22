@@ -9,7 +9,7 @@ VUES = document.DOCUMENT.generer("")
 
 
 def test_vue_apres_explication():
-    assert modele.vues_du_document("amenagement", VUES)[-2:] == ("explication", "projection")
+    assert modele.vues_du_document("amenagement", VUES)[-3:] == ("explication", "projection", "controles")
     assert [e.k for e in VUES["projection"].elements] == [p[0] for p in P.POSITIONS]
     modele.verifier(document.DOCUMENT, VUES)
 
