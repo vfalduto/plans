@@ -75,7 +75,7 @@ SUIVI = Suivi(
                   ("Menuisier", "Un devis reste à demander."))),
     ),
     etats=(
-        Etat("Cuisine", "cuisine/amenagement/", "Plans, 3D et contrôles faits. Colonne du lave-vaisselle à retravailler. Entrée du cellier : portes coulissantes à l'étude."),
+        Etat("Cuisine", "cuisine/amenagement/", "Plans, 3D et contrôles faits. Entrée du cellier : deux portes coulissantes dessinées, à adapter en les fabriquant. Colonne du lave-vaisselle à retravailler."),
         Etat("Salle de bain, meuble bas", "sdb/meuble-bas/", "Prêt. Essais à faire avant d'acheter."),
         Etat("Salle de bain, meuble haut", "sdb/meuble-haut/", "Prêt. Plafond et mur à vérifier avant d'acheter."),
         Etat("Entrée", "entree/amenagement/", "Version principale choisie, 3D et contrôles faits. Meuble à chaussures et meuble haut : en attente du bois et du tiroir."),
@@ -104,5 +104,6 @@ SUIVI = Suivi(
         Decide("22/12/2026", ENTREE, "Version principale ; plateau et banc en 2,6."),
         Decide("22/12/2026", "Chambre-bureau", "Rangements P1, sans travaux : bureau au nord, armoire de 75 × 35, lit coffre."),
         Decide("22/12/2026", "Cuisine", "Le lave-vaisselle reste en hauteur."),
+        Decide("22/12/2026", "Cuisine", "Cellier gardé, fermé par deux portes coulissantes faites maison, petit mur aligné sur le plan de travail."),
     ),
 )
