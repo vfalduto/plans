@@ -14,10 +14,10 @@
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/cuisine/amenagement/`;
-  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication"];
+  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication", "controles"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
   const REPERES = {plan: ["", "elec"], coupes: ["A", "B", "C", "elec"], iso: ["no", "so", "so-nuit"],
-                   camera: ["entree", "fenetre", "banquette", "dos_cellier", "cellier"], "3d": [""], explication: [""]};
+                   camera: ["entree", "fenetre", "banquette", "dos_cellier", "cellier"], "3d": [""], explication: [""], controles: [""]};
   const echecs = [], erreurs = [];
   const verifier = (vrai, message) => { if (!vrai) echecs.push(message); };
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -72,7 +72,7 @@ async page => {
         const ks = await page.evaluate(v => [...document.querySelectorAll(
           `section[data-vue="${v}"] .segments button[data-k]:not(:disabled)`)].map(b => b.dataset.k), vue);
         const attendus = REPERES[vue].filter(k => k !== "" || vue === "plan");
-        verifier(vue === "explication" || vue === "3d" ? ks.length === 0 : egal(ks, attendus), `${largeur} px, ${vue} : repères ${JSON.stringify(ks)}`);
+        verifier(["explication", "3d", "controles"].includes(vue) ? ks.length === 0 : egal(ks, attendus), `${largeur} px, ${vue} : repères ${JSON.stringify(ks)}`);
         if (vue === "iso") {
           const gris = await page.evaluate(() => [...document.querySelectorAll(
             'section[data-vue="iso"] .segments button[data-k]:disabled')].map(b => b.dataset.k));

@@ -15,7 +15,7 @@ from commun.blocs import (Coupe, Lieu, fiche_position, figure_rendu, points_iso,
 from commun.modele import Element, Vue
 from pieces.cuisine import modele as M
 from pieces.cuisine import piece
-from pieces.cuisine.amenagement import dessins, explication, legende, reprise, vue3d, zones
+from pieces.cuisine.amenagement import controles, dessins, explication, legende, reprise, vue3d, zones
 from pieces.cuisine.dessin import f
 
 RENDUS_SITE = Path(__file__).resolve().parents[3] / "site" / "cuisine" / "amenagement" / "rendus"
@@ -156,4 +156,5 @@ def vues(variante: str) -> dict[str, Vue]:
         "3d": vue3d.vue(),
         "camera": _vue_camera(variante),
         "explication": vue_lecture("explication", explication.explication(RENDUS_SITE, "cuisine/amenagement/")),
+        "controles": controles.vue(),
     }
