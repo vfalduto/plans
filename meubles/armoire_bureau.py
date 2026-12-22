@@ -28,6 +28,6 @@ def fiche():
     for i, l in enumerate(PORTES):       # noqa: E741
         nom = f"porte de {l}"
         ps.append(Planche("Porte", nom, "", (P - FACADE, P), (a, a + l), (0, Z1), "z", matiere="melamine", mobile=nom))
-        mobiles.append(Porte(nom, P - FACADE / 2, a if i == 0 else a + l, 1 if i == 0 else -1))
+        mobiles.append(Porte(nom, P, a if i == 0 else a + l, 1 if i == 0 else -1))      # paumelles à l'angle de la façade
         a += l
     return Meuble("Armoire", NATURE, ps, etat=ETAT, mobiles=mobiles, cotes=COTES)

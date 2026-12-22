@@ -111,6 +111,40 @@ async page => {
     }
   });
 
+  await partie("3D", async () => {
+    const S = n => `section[data-vue="3d"] [data-3d="${n}"]`, lire = n => page.evaluate(s => document.querySelector(s).textContent, S(n));
+    for (const [largeur, hauteur] of LARGEURS) {
+      const t = `${largeur} px, 3D`;
+      await page.setViewportSize({width: largeur, height: hauteur});
+      await ouvrir(page, DOC + "#3d");
+      if (!await attendre(page, () => { const b = document.querySelector(".v3d-barre"); return b && !b.hidden; }, null, `${t} : pas de scène`)) continue;
+      const d = await debordements(page);
+      verifier(d.length === 0, `${t} : déborde (${d.join(" ; ")})`);
+      // chaque ouverture s'ouvre et se referme
+      const noms = await page.evaluate(s => JSON.parse(document.querySelector(".v3d script").textContent).modele.mobiles.map(m => m.n));
+      verifier(noms.length === 6, `${t} : ${noms.length} ouvertures`);
+      for (const nom of noms) {
+        await page.evaluate(([s, nom]) => {
+          const l = document.querySelector(s);
+          l.value = [...l.options].find(o => o.textContent === nom).value;
+          l.dispatchEvent(new Event("change"));
+        }, [S("piece"), nom]);
+        verifier((await lire("info")).includes(nom), `${t} : ${nom}, pas de mesures`);
+        for (const mot of ["Fermer", "Ouvrir"]) {
+          await page.evaluate(s => document.querySelector(s).click(), S("mobile"));
+          verifier(await lire("mobile") === `${mot} ${nom}`, `${t} : ${nom} : ${await lire("mobile")}`);
+        }
+      }
+      // toucher le milieu de la scène donne une mesure
+      await page.evaluate(s => { const l = document.querySelector(s); l.value = ""; l.dispatchEvent(new Event("change")); }, S("piece"));
+      const r = await page.evaluate(() => { const b = document.querySelector('section[data-vue="3d"] canvas').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+      await page.mouse.click(...r);
+      const mes = await page.evaluate(() => { const m = document.querySelector('section[data-vue="3d"] .bandeau .mes'); return m && !m.hidden ? m.textContent : ""; });
+      verifier(/\d/.test(mes), `${t} : toucher ne donne pas de mesure (« ${mes} »)`);
+      for (const c of ["plafond", "chaise", "porte"]) await page.evaluate(c => document.querySelector(`[data-couche="${c}"]`).click(), c);
+    }
+  });
+
   await partie("fiches", async () => {
     await page.setViewportSize({width: 1440, height: 900});
     for (const [k, titre] of [["bureau", "Bureau"], ["armoire", "Armoire"], ["lit", "Lit coffre"], ["tete", "Tête de lit-tablette"]]) {

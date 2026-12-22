@@ -16,12 +16,14 @@ COFFRE = COTES("Lit, hauteur du coffre", 25, "choisie", "proposition P1")
 SOMMIER = COTES("Lit, épaisseur du sommier", 5, "supposée", "relevable, sur vérins")
 MATELAS = COTES("Lit, épaisseur du matelas", 20, "supposée", "aucun modèle choisi")
 Z1 = COFFRE + SOMMIER + MATELAS
+ANGLE = COTES("Lit, angle du sommier levé", 45, "supposée", "ouverture par le grand côté libre, celle prévue par P1 : la notice du modèle décidera")
 CADRE = (5, 10)                          # ce qu'un cadre ajoute, d'après la page
 COUETTE = dict(retrait=3, bas=50)        # en retrait des bords ; elle s'arrête à 50 de la tête
 OREILLER = dict(p=34, h=12, tete=6, bord=7)
 
 MANQUE = (f"le modèle, donc sa taille hors tout : le dessin est à la taille du matelas, un cadre ajoute {CADRE[0]} à {CADRE[1]}",
-          "le côté par où le coffre s'ouvre, et la place que prend le sommier levé",
+          "le côté par où le coffre s'ouvre : dessiné par le grand côté libre, à choisir avec le modèle",
+          "l'angle, le poids et la place du sommier levé",
           "les hauteurs du sommier et du matelas, supposées")
 
 

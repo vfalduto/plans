@@ -1,7 +1,8 @@
 """Vues de l'aménagement de la chambre-bureau (une seule variante, d'id vide) : la proposition P1 de la page Rangements.
 
 Plan et élévations dessinent les meubles posés par p1.py ; chaque chiffre des textes vient d'eux, du relevé (piece.py) ou des
-dégagements calculés (degagements.py). Pas encore de 3D ni de rendus : onglets grisés.
+dégagements calculés (degagements.py). La 3D vient de vue3d.py. Pas de rendus : onglets
+grisés.
 """
 from html import escape
 
@@ -15,7 +16,7 @@ from meubles import table_bureau as table
 from meubles import tete_lit_bureau as tablette
 from pieces.bureau import piece as M
 from pieces.bureau.amenagement import degagements as D
-from pieces.bureau.amenagement import dessin, elevations, p1, rangements
+from pieces.bureau.amenagement import dessin, elevations, p1, rangements, vue3d
 from pieces.bureau.amenagement.degagements import n
 
 LIEU = Lieu(M.SOL, M.PORTES, "Position dans la chambre-bureau")
@@ -122,8 +123,9 @@ def vues(variante: str) -> dict[str, Vue]:
     return {
         "plan": vue_plan(plan, zones, dessin.legende(), calques=(("cotes", "Cotes"), ("passages", "Passages et trajets"))),
         "coupes": vue_coupes(coupes, LIEU),
-        "iso": Vue("iso", [], vide="Pas de modèle 3D"),
-        "camera": Vue("camera", [], vide="Pas de modèle 3D"),
+        "iso": Vue("iso", [], vide="Pas encore rendu"),
+        "3d": vue3d.vue(),
+        "camera": Vue("camera", [], vide="Pas encore rendu"),
         "explication": vue_lecture("explication", tete(CHAPO, liens=LIENS) + chiffres(stats) + principes(cartes) + _degagements()
                                    + a_verifier(_manques(), titre="Ce qui manque aux meubles")
                                    + a_verifier(POINTS, titre="À relever sur place")),
