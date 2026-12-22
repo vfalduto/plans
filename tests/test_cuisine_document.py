@@ -15,13 +15,14 @@ from commun.modele import Piece, Site
 from pieces.cuisine import modele as M, piece
 from pieces.cuisine.amenagement import dessins, document, legende, vues
 from pieces.cuisine.amenagement import zones as Z
-from tests.cuisine_anciens import FIXTURES
+from tests.cuisine_anciens import FIGEE, FIXTURES
 from tests.outils import RACINE, balises
 
 DOC = document.construire_document()
 VUES = DOC.generer("")
 LEGENDES = json.loads((FIXTURES / "legendes.json").read_text(encoding="utf-8"))
 TABLEAUX = json.loads((FIXTURES / "tableaux.json").read_text(encoding="utf-8"))
+TABLEAUX["capacite"] = TABLEAUX["capacite"].replace(FIGEE, M.VERSION)
 RENDUS = {"iso": ("iso", "so"), "iso_nuit": ("iso", "so-nuit"), "iso_no": ("iso", "no"),
           "entree": ("camera", "entree"), "fenetre": ("camera", "fenetre"), "banquette": ("camera", "banquette"),
           "dos_cellier": ("camera", "dos_cellier"), "cellier": ("camera", "cellier")}
@@ -80,7 +81,7 @@ def test_cone_de_nuit_au_coin_so():
 def test_document():
     assert (DOC.piece, DOC.id, DOC.nom, DOC.type) == ("cuisine", "amenagement", "Aménagement", "amenagement")
     (v,) = DOC.variantes
-    assert (v.id, v.nom, v.version) == ("", "Principale", "V13.32")
+    assert (v.id, v.nom, v.version) == ("", "Principale", M.VERSION)
     assert DOC.css == dessins.CSS_DESSINS
     assert document.DOCUMENT.variantes == DOC.variantes   # exposé à la bascule (tâche 11)
 
@@ -118,14 +119,14 @@ def test_alt_est_la_legende():
 
 def test_changements():
     (v,) = DOC.variantes
-    assert len(v.changements) == 92 and v.changements[0].version == "V13.32"
+    assert v.changements[0].version == M.VERSION
     reference = re.findall(r'<tr><td class="mono">([^<]+)</td>', TABLEAUX["changements"])
-    assert [c.version for c in v.changements] == reference
+    assert len(reference) == 92 and [c.version for c in v.changements][-92:] == reference   # les suivants s'ajoutent en tête
     # un changement est de l'histoire : texte d'origine, seul le point médian devient une virgule
     for c, (_, _, origine) in zip(v.changements, M.CHANGEMENTS, strict=True):
         assert c.texte == origine.replace(" · ", ", "), c.version
         assert "·" not in c.texte
-    assert v.changements[2].texte.endswith("Lien dans le sommaire : #hauteur-du-plan-de-travail-etude.")
+    assert v.changements[-90].texte.endswith("Lien dans le sommaire : #hauteur-du-plan-de-travail-etude.")
 
 
 def test_figees():
@@ -139,7 +140,7 @@ def test_figees():
 def test_journal_compte():
     site = Site((Piece("cuisine", "Cuisine", (DOC,)),))
     lignes = [e for e in entrees(site) if (e.piece, e.document) == ("Cuisine", "Aménagement")]
-    assert len(lignes) == 92
+    assert len(lignes) == len(M.CHANGEMENTS)
     assert all(e.variante is None for e in lignes)
 
 

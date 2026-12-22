@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.32"
+VERSION = "V13.33"
 H = 250  # hauteur sous plafond
 
 
@@ -950,6 +950,9 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.33", "22/12/2026",
+     "Les 8 rendus réalistes refaits avec le modèle de la V13.32 : ils dataient d'avant le lave-vaisselle Bosch (façade 72, "
+     "tiroir de 58). La maquette 3D et la vidéo n'ont pas été refaites."),
     ("V13.32", "03/12/2026",
      "Lave-vaisselle acheté : Bosch SMV4EVX36F (Série 4, Serenity, Silence Plus, 14 couverts, 44 dB), tout intégrable "
      "60, installation en colonne prévue par Bosch. La niche de C1 (82, h 56 → 138) tient dans la plage de Bosch "

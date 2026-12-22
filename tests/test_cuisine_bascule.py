@@ -7,7 +7,8 @@ import pytest
 
 from commun.modele import Document
 from pieces.cuisine.amenagement import document as cuisine_amenagement
-from tests.cuisine_anciens import FIXTURES, ancien
+from pieces.cuisine import modele as M
+from tests.cuisine_anciens import FIGEE, FIXTURES, ancien
 from tests.outils import RACINE, charger_site
 
 ANCRES = json.loads((FIXTURES / "ancres.json").read_text(encoding="utf-8"))
@@ -86,7 +87,7 @@ def test_redirection_ancre_inconnue():
 
 
 def test_porte_liens_reecrits():
-    attendu = (FIXTURES / "porte-cellier.html").read_text(encoding="utf-8")
+    attendu = (FIXTURES / "porte-cellier.html").read_text(encoding="utf-8").replace(FIGEE, M.VERSION)
     attendu = attendu.replace('<a class="back" href="cuisine-v13.html">', '<a class="back" href="cuisine/amenagement/">')
     attendu = attendu.replace('de la <a href="cuisine-v13.html">', 'de la <a href="cuisine/amenagement/#explication">')
     page = ancien("porte").page()

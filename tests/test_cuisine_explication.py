@@ -7,12 +7,14 @@ import re
 import pytest
 
 from pieces.cuisine.amenagement import explication as X
-from tests.cuisine_anciens import FIXTURES
+from pieces.cuisine.modele import VERSION
+from tests.cuisine_anciens import FIGEE, FIXTURES
 from tests.outils import RACINE
 
 DEPUIS = "cuisine/amenagement/"
 RENDUS_SITE = RACINE / "site" / "cuisine" / "amenagement" / "rendus"
 TABLEAUX = json.loads((FIXTURES / "tableaux.json").read_text(encoding="utf-8"))
+TABLEAUX["capacite"] = TABLEAUX["capacite"].replace(FIGEE, VERSION)
 LEGENDES = json.loads((FIXTURES / "legendes.json").read_text(encoding="utf-8"))
 PAGE = X.explication(RENDUS_SITE, DEPUIS)
 
@@ -64,7 +66,7 @@ def test_ordre_et_titres():
     titres = re.findall(r"<h2>(.*?)</h2>", PAGE)
     assert titres == ["Principe", "Hauteur du plan de travail (étude)", "Porte du cellier, Mantion Tango",
                       "Électricité", "Rendus", "Matériaux", "Contenu des rangements",
-                      "Capacité : V11.34 → V13.32 et proposition 9 A"]
+                      f"Capacité : V11.34 → {VERSION} et proposition 9 A"]
     assert re.findall(r"<h3>([^<]*)</h3>", PAGE.split("<h2>Électricité</h2>")[1].split("<h2>")[0]) == [
         "Quel interrupteur allume quoi", "Points", "Circuits proposés"]
     assert PAGE.startswith('<div class="tete-doc">')

@@ -1,9 +1,9 @@
 .DS_Store
 .playwright-cli/
 3d/sortie/
-3d/textures/
+3d/textures
 __pycache__/
-3d/modeles/
+3d/modeles
 achats/
 /cache/*
 !/cache/empreintes.json
