@@ -21,15 +21,16 @@ from html import escape, unescape
 
 from commun.blocs import Achat, a_verifier, chiffres, nombre, note_source, tableau_achats, tete, vue_lecture
 from commun.blocs_construction import Colonne, DessinMeuble, Etape, etapes, tableau_debit, vues_plans
-from commun.meuble import Charge, Cotes, Meuble, Planche, Porte, Tiroir, chiffrage, debit, pieces
-from commun.meuble_controles import NIVEAUX, Alerte, Obstacle, controler
+from commun.meuble import Charge, Cotes, Meuble, Planche, Porte, Tiroir, chiffrage, debit, evider, pieces
+from commun.meuble_controles import NIVEAUX, Alerte, Obstacle, angle_libre, controler
 from commun.meuble_pages import vue_3d, vue_controles
 from commun.modele import Vue
-from pieces.sdb import ancien, dessin_cotes as DC, iso, piece as P
-from pieces.sdb.achats_communs import deux_meubles, note_article, prix
+from meubles import meuble_haut as HAUT
+from pieces.sdb import dessin_cotes as DC, iso, piece as P
+from pieces.sdb.achats_communs import deux_meubles, note_article, ordre_conseille, prix
 from pieces.sdb.archives import FIGEES_COMMUNES
 
-VERSION = "V8.8"
+VERSION = "V8.12"
 NATURE = "fabriqué"
 ETAT = "à construire"
 
@@ -39,14 +40,17 @@ def cm(v):
 
 
 # ================================================================== ① les cotes
-_HAUT = ancien.modele()
-Z_HAUT = _HAUT.Z_HAUT                     # dessous du meuble haut
-Z_HAUT1 = _HAUT.Z_HAUT1                   # dessus du meuble haut
-VERSION_HAUT = _HAUT.VERSION              # version de la page du meuble haut
-LED_X = _HAUT.LED.x0                      # profil LED sous le meuble haut
+Z_HAUT = HAUT.Z_HAUT                     # dessous du meuble haut
+Z_HAUT1 = HAUT.Z_HAUT1                   # dessus du meuble haut
+VERSION_HAUT = HAUT.VERSION              # version de la page du meuble haut
+LED_X = HAUT.LED.x0                      # profil LED sous le meuble haut
 
 IKEA_BAC = "https://www.ikea.com/fr/fr/p/slibb-panier-a-linge-blanc-70612723/"
 IKEA_CHARNIERE = "https://www.ikea.com/fr/fr/p/utrusta-charn-a-amort-integre-cuisine-80524882/"
+BLUM_LIMITEUR = "https://ea.blum.com/en/opening-angle-stops-for-110-and-107-hinges/"
+VENTE_LIMITEUR = "https://www.aucomptoirdelaquincaillerie.fr/limiteur-douverture-charniere-a14129.html"
+AVIS_LIMITEUR = "https://www.amazon.com/gp/customer-reviews/R115KMXFW3SW50"
+REPLI_BUTEE = "https://www.castorama.fr/butee-30-x-hauteur-38-mm-caoutchouc-blanc/3454974770761_CAFR.prd"
 IKEA_POIGNEE = "https://www.ikea.com/fr/fr/p/billsbro-poignee-blanc-50334303/"
 
 COTES = Cotes()   # COTES(nom, valeur, origine : mesurée, fiche, supposée ou choisie, détail) note la cote et rend sa valeur
@@ -75,11 +79,13 @@ COTES("Arrivée d'eau, hauteur", P.TUYAUX["arrivee_z"], "supposée", "position r
 COTES("Robinet d'arrêt, hauteur", P.ROBINET["z"], "supposée", "position de la V5.7, à recaler sur le plateau", critique=True)
 COTES("Robinet et tuyaux, depuis le mur nord", P.ROBINET["y"], "mesurée", "41 du mur sud ; elle place l'encoche du plateau", critique=True)
 COTES("Dessous du meuble haut", Z_HAUT, "choisie",
-      "lu dans le modèle du meuble haut ; il dépend du plafond, donc recouper la colonne une fois les deux meubles posés")
+      "lu dans meubles/meuble_haut.py ; il dépend du plafond, donc recouper la colonne une fois les deux meubles posés")
 
 # le meuble
 EP = COTES("Épaisseur des panneaux", 1.8, "fiche", "tablettes de chêne et de mélaminé de 18")
-PLATEAU_P = COTES("Profondeur du plateau", 60, "choisie", "contre le mur du fond (V5.10, client)")
+PROFONDEUR = COTES("Profondeur du plateau", 60, "choisie", "du mur du fond à son bord avant (V5.10, client)")
+JEU_ARRIERE = COTES("Jeu derrière le plateau", 0.5, "choisie", "le chêne bouge en largeur avec l'humidité ; joint souple par-dessus")
+PLATEAU_P = PROFONDEUR - JEU_ARRIERE      # la planche
 Z_DESSUS = COTES("Dessus du plateau", 92, "choisie", "plan de travail, demandé par le client (V8.7)")
 JEU_MUR = COTES("Jeu entre le meuble et les murs", 0.3, "choisie", "plateau à recouper à la mesure réelle")
 JEU_MACHINE = COTES("Jeu autour de la machine", 1, "choisie", "et sous le plateau : elle vibre sans rien toucher")
@@ -95,6 +101,12 @@ BAC = dict(l=COTES("Bac SLIBB, largeur", 40, "fiche", "fiche IKEA", url=IKEA_BAC
            nom="Panier à linge SLIBB blanc 38 L, 54 × 40 × 25 — IKEA")
 CHARNIERE = dict(angle=COTES("Charnières UTRUSTA, ouverture", 110, "fiche", "en degrés, fiche IKEA", url=IKEA_CHARNIERE), prix=10.00,
                  ref="805.248.82", nom="Charnières UTRUSTA 110° amorties, lot de 2 — IKEA")
+# clip Blum glissé dans chaque charnière : il arrête la porte avant le mur carrelé (V8.9)
+LIMITEUR = dict(n=2, angle=COTES("Limiteur d'ouverture Blum 70T3553, angle", 86, "fiche", "en degrés, blog Blum ; un acheteur a mesuré "
+                                 "environ 87", url=BLUM_LIMITEUR), prix=1.19, ref="BLU997",
+                nom="Limiteur d'ouverture 86° Blum 70T3553 pour charnière 110° — Au Comptoir de la Quincaillerie, en ligne")
+COTES("Limiteur Blum dans la charnière UTRUSTA", "compatible", "supposée", "d'après un acheteur et des vendeurs, ni IKEA ni Blum ne "
+      "l'écrivent : l'essayer sur une charnière avant de percer la porte", critique=True, url=AVIS_LIMITEUR)
 POIGNEE = dict(L=12, saillie=COTES("Poignée BILLSBRO, saillie", 3, "supposée", "non donnée par la fiche : à mesurer, elle limite l'ouverture",
                                   url=IKEA_POIGNEE), prix=6.00, ref="503.343.03", nom="Poignées BILLSBRO blanc 120 mm, lot de 2 — IKEA")
 PRISE = dict(prix=5.59, ref="3414971087187", plaque=COTES("Plaque de prise", 8, "supposée", "de côté, de mémoire : à mesurer"),
@@ -104,7 +116,7 @@ BOITE = dict(prix=2.39, ref="3414972954365", d=COTES("Boîte d'encastrement, dia
 
 Z_MACH = TAPIS["ep"] + P.MACHINE["h"]     # dessus de la machine, posée sur le tapis
 Z_DESSOUS = Z_DESSUS - EP                 # dessous du plateau
-PX0, PX1 = P.X1 - PLATEAU_P, P.X1         # plateau
+PX0, PX1 = P.X1 - PROFONDEUR, P.X1 - JEU_ARRIERE   # plateau
 PY0, PY1 = P.Y0 + JEU_MUR, P.Y1 - JEU_MUR # plateau
 MX1 = P.X1 - JEU_FOND
 MX0 = MX1 - P.MACHINE["p"]                     # façade de la machine
@@ -138,7 +150,8 @@ EX0 = JX0 + 1                             # bas et étagère en retrait de 1 sur
 ETAGERE_P = DX0 - EX0                     # 54,9
 BAC_MAX = 0.75 * NIV_H                    # 3/4 de l'étage : 31,7
 BX0, BX1 = EX0, EX0 + BAC["p"]            # bacs : au nu de l'étagère, 0,9 d'air devant le fond
-BY0, BY1 = (NY1 + CY0 - BAC["l"]) / 2, (NY1 + CY0 + BAC["l"]) / 2
+BAC_DECALE = COTES("Bacs, décalés vers la machine", 2, "choisie", "la porte, arrêtée à 86°, reste devant le bord nord de l'ouverture")
+BY0, BY1 = (NY1 + CY0 - BAC["l"]) / 2 + BAC_DECALE, (NY1 + CY0 + BAC["l"]) / 2 + BAC_DECALE
 
 # porte en applique sur les joues nord et milieu, comme un meuble IKEA ; poignée à droite vue de face (au sud), charnières au nord
 JEU_PORTE = COTES("Jeu autour de la porte du placard", 0.2, "supposée", "et devant les joues ; charnière à régler, de mémoire")
@@ -164,10 +177,10 @@ AXE_PORTE = COTES("Axe de la porte du placard", "coin avant", "supposée", "une 
                   f"{cm(PORTE_Y0 - P.Y0)}", critique=True, url=IKEA_CHARNIERE)
 POI_Y = PORTE_Y1 - MONTANT / 2            # axe de la poignée, dans le montant droit
 POI_Z0, POI_Z1 = 52, 52 + POIGNEE["L"]    # entre les deux découpes, à portée de main
-OUVERTURE = COTES("Porte du placard, ouverture dessinée", 85, "supposée", "la poignée arrive contre la porte d'entrée fermée : estimation")
+OUVERTURE = min(CHARNIERE["angle"], LIMITEUR["angle"])   # la porte du placard, arrêtée par ses limiteurs
 
 # colonne : un panneau en diagonale dans l'angle du fond et du mur nord, posé sur le plateau, sous le meuble haut. Chants biseautés à 45°.
-COL_H = Z_HAUT - Z_DESSUS - JEU_PORTE     # 2 mm de moins que l'écart, à recouper à la mesure réelle
+COL_H = max(0.5, Z_HAUT - Z_DESSUS - JEU_PORTE)   # 2 mm de moins que l'écart, à recouper à la mesure réelle
 COL_L = 18                                # largeur de la face avant, assez pour la boîte Ø 67 derrière
 COL_JAMBE = COL_L / math.sqrt(2)          # emprise le long de chaque mur : 12,7
 COL_XF, COL_YF = JX1, PY0                 # sommet de l'angle, à 0,3 des murs
@@ -191,7 +204,8 @@ def col_pt(t, n=0):
     return (COL_A[0] + t * COL_L * COL_U[0] + n * COL_N[0], COL_A[1] + t * COL_L * COL_U[1] + n * COL_N[1])
 
 
-COL_VIS = tuple(col_pt(t, EP / 2) for t in (0.25, 0.5, 0.75))    # vis du bas et du haut, dans le chant du panneau
+COL_VIS_T = (0.38, 0.53, 0.68)            # loin des côtés et des fonds des deux meubles : la place de l'embout de la visseuse
+COL_VIS = tuple(col_pt(t, EP / 2) for t in COL_VIS_T)    # vis du bas et du haut, dans le chant du panneau
 
 GONDS_X = P.X1 - P.GONDS
 BOUT_NORD = P.X1 - P.ALCOVE["nord"]
@@ -209,7 +223,8 @@ EQUERRES = [("Joue nord sous le plateau, côté placard", 2), ("Joue du milieu s
             ("Joue sud sous le plateau, côté machine", 2)]
 N_EQUERRES = sum(n for _, n in EQUERRES)
 EQUERRES_X = (JX0 + 6, JX1 - 6)
-VERINS_X = (JX0 + 6, JX1 - 6)
+VERINS_X = (JX0 + 3, JX1 - 6)             # devant, le plus près possible du bord : le meuble bascule autour d'eux
+VIS_BAS_X = (JX0 + 10, (JX0 + JX1) / 2, JX1 - 10)     # vis du bas à travers les joues : à l'écart des vérins
 VERNIS = dict(couches=3, rendement=12, pots=[   # Syntilor incolore satiné en phase aqueuse, 12 m²/L par couche (fiche Weldom, 26/10/2026)
     dict(l=0.25, prix=20.90, ref="5703473", nom="Vernis marin Syntilor incolore satiné 0,25 L"),
     dict(l=0.75, prix=37.50, ref="5603010", nom="Vernis marin Syntilor incolore satiné 0,75 L"),
@@ -285,7 +300,7 @@ def contour_porte():
 def blocs():
     """Le meuble, ses bacs et la machine : chaque pièce une seule fois, dans le repère de la pièce. L'iso les dessine telles
     quelles ; planches() en tire le débit, les achats, la 3D et les contrôles."""
-    enc = (PX1 - P.PASSE["p"], PX1, P.ROBINET["y"] - P.PASSE["l"] / 2, P.ROBINET["y"] + P.PASSE["l"] / 2)
+    enc = (P.X1 - P.PASSE["p"], PX1, P.ROBINET["y"] - P.PASSE["l"] / 2, P.ROBINET["y"] + P.PASSE["l"] / 2)
     o = [Bloc("melamine", f"joue_{k}", JX0, JX1, y0, y1, JZ0, Z_DESSOUS, groupe="meuble") for k, y0, y1 in JOUES]
     o += [Bloc("pied", f"verin_{k}{i}", x - VERIN["d"] / 2, x + VERIN["d"] / 2, (y0 + y1 - VERIN["d"]) / 2, (y0 + y1 + VERIN["d"]) / 2, 0, JZ0, groupe="meuble")
           for k, y0, y1 in JOUES for i, x in enumerate(VERINS_X)]
@@ -323,27 +338,7 @@ MOBILES = {"porte": "porte", "poignee": "porte", "bac_1": "bac du bas", "bac_2":
 COL_TRANCHES = 3        # les chants biseautés de la colonne, en marches : elles restent dans le bois
 
 
-def moteur(x0, x1, y0, y1, z0, z1):
-    """Une boîte du repère de la pièce dans celui du moteur : x depuis le mur du fond, y depuis le mur sud."""
-    return tuple((round(a, 4), round(b, 4)) for a, b in ((P.X1 - x1, P.X1 - x0), (P.Y1 - y1, P.Y1 - y0), (z0, z1)))
-
-
-def _evider(boite, trous):
-    """Ce qui reste d'une boîte moins des boîtes, en boîtes sans chevauchement."""
-    reste = [boite]
-    for t in trous:
-        suite = []
-        for b in reste:
-            if any(min(b1, t1) - max(b0, t0) <= 1e-6 for (b0, b1), (t0, t1) in zip(b, t)):
-                suite.append(b)
-                continue
-            b = list(b)
-            for i in range(3):                             # on détache ce qui dépasse du trou, axe par axe
-                (b0, b1), (t0, t1) = b[i], t[i]
-                suite += [tuple(b[:i] + [m] + b[i + 1:]) for m in ((b0, t0), (t1, b1)) if m[1] - m[0] > 1e-6]
-                b[i] = (max(b0, t0), min(b1, t1))
-        reste = suite
-    return tuple(reste)
+moteur = P.moteur        # du repère de la pièce à celui du moteur
 
 
 def _planche(b):
@@ -369,7 +364,7 @@ def _planche(b):
         trous.append(moteur(t["x"] - t["d"] / 2, t["x"] + t["d"] / 2, t["y"] - t["d"] / 2, t["y"] + t["d"] / 2, b.z0, b.z1))
     if b.nom == "porte":                                   # les angles arrondis des découpes sont comptés droits
         trous += [moteur(b.x0, b.x1, *f) for f in FENETRES]
-    return Planche(piece, nom, "", *boite, morceaux=_evider(boite, trous) if trous else (), **commun)
+    return Planche(piece, nom, "", *boite, morceaux=evider(boite, trous) if trous else (), **commun)
 
 
 def planches():
@@ -379,12 +374,13 @@ def planches():
 
 def mobiles():
     """Ce qui s'ouvre : la porte sur ses charnières au nord (AXE_PORTE), puis les deux bacs, sortis devant le plateau."""
-    return [Porte("porte", P.X1 - PORTE_X0, P.Y1 - PORTE_Y0, -1, CHARNIERE["angle"])] + [
+    return [Porte("porte", P.X1 - PORTE_X0, P.Y1 - PORTE_Y0, -1, OUVERTURE)] + [
         Tiroir(nom, round(BX1 - PX0, 1), derriere="porte") for nom in ("bac du bas", "bac du haut")]
 
 
 # ================================================================== ③ panneaux, quincaillerie, prix
-MAGASINS = {"weldom": dict(nom="Weldom", url=""), "casto": dict(nom="Castorama Saint-Loup", url=""), "ikea": dict(nom="IKEA", url="")}
+MAGASINS = {"weldom": dict(nom="Weldom", url=""), "casto": dict(nom="Castorama Saint-Loup", url=""), "ikea": dict(nom="IKEA", url=""),
+            "comptoir": dict(nom="Au Comptoir de la Quincaillerie", url="")}
 # prix en ligne (dates : pieces/sdb/achats_communs.py) ; le mélaminé est celui du meuble haut, stock lu au Weldom
 FORMATS = {
     "chene": dict(L=200, l=60, ep=1.8, prix=66.90, stock=None, ref="82025610", mag="weldom", statut="relevé", url=None, matiere="chene",
@@ -432,7 +428,7 @@ def pot_vernis():
 def quincaillerie():
     """Ce qui s'achète en plus des panneaux, dans l'ordre de la liste."""
     v, prises = pot_vernis(), len(PRISES_Z) + 1
-    lignes = [(CHANT, rouleaux_chant(), "weldom"), (CHARNIERE, 1, "ikea"), (POIGNEE, 1, "ikea"), (BAC, 2, "ikea"),
+    lignes = [(CHANT, rouleaux_chant(), "weldom"), (CHARNIERE, 1, "ikea"), (LIMITEUR, LIMITEUR["n"], "comptoir"), (POIGNEE, 1, "ikea"), (BAC, 2, "ikea"),
               (PRISE, prises, "casto"), (BOITE, prises, "casto"), (VERIN, VERIN["n"] * len(JOUES), "casto"), (COLLE, 1, "casto"),
               (v, 1, "weldom"), (TAPIS, 1, "weldom"),
               (dict(nom="Lot de 6 équerres galvanisées 50 × 50 × 35", ref="5605252", prix=5.95), math.ceil(N_EQUERRES / 6), "weldom"),
@@ -452,7 +448,7 @@ LINGE = 15              # kg sur l'étagère ou le bas : un bac plein, ordre de 
 
 def tenue():
     """Flèches du plateau (100 kg au milieu) et de l'étagère (bac plein), contrainte, masse, marge au basculement vers
-    l'avant (100 kg sur le bord du plateau, à vide)."""
+    l'avant (100 kg sur le bord du plateau, à vide) : le meuble pivote sur ses vérins avant."""
     b, h, L = PLATEAU_P / 100, EP / 100, (SY0 - CY1) / 100
     i = b * h ** 3 / 12
     p = 100 * 9.81
@@ -465,9 +461,10 @@ def tenue():
     m_po = m(PORTE_H, PORTE_L) - 2 * m(FEN_L, FEN_H)
     m_p = (PY1 - PY0) / 100 * b * h * RHO_CHENE
     masse = 3 * m_j + m_d + m_e + m_po + m_p
-    retenue = (3 * m_j * JOUE_P / 2 + m_d * (DX0 - JX0) + m_e * (EX0 + ETAGERE_P / 2 - JX0) + m_po * (PORTE_X0 + EP / 2 - JX0)
-               + m_p * ((PX0 + PX1) / 2 - JX0)) * 9.81 / 100
-    return dict(fleche=fleche, contrainte=contrainte, fleche_e=fleche_e, masse=masse, porte=m_po, marge=retenue / (p * (JX0 - PX0) / 100))
+    pied = VERINS_X[0]
+    retenue = (3 * m_j * ((JX0 + JX1) / 2 - pied) + m_d * (DX0 + EP / 2 - pied) + m_e * (EX0 + ETAGERE_P / 2 - pied)
+               + m_po * (PORTE_X0 + EP / 2 - pied) + m_p * ((PX0 + PX1) / 2 - pied)) * 9.81 / 100
+    return dict(fleche=fleche, contrainte=contrainte, fleche_e=fleche_e, masse=masse, porte=m_po, marge=retenue / (p * (pied - PX0) / 100))
 
 
 # le plateau est jugé dans propres() : ses deux travées sont inégales, ce que portee ne décrit pas
@@ -532,9 +529,25 @@ def propres():
         juge(VERIN["cmin"] <= VERIN["h"] <= VERIN["cmax"], "Vérins : hauteur dans leur réglage", "Vérins : hauteur hors de leur réglage",
              f"{cm(VERIN['h'])} dessinés, réglage de {cm(VERIN['cmin'])} à {cm(VERIN['cmax'])}."),
         juge(marge >= 1.5, "Le meuble ne bascule pas vers l'avant", "Le meuble bascule vers l'avant" if marge < 1 else "Basculement vers l'avant : marge faible",
-             f"Marge de × {cm(marge)} avec 100 kg posés sur le bord du plateau, meuble vide et sans fixation au mur.",
+             f"Marge de × {cm(marge)} avec 100 kg posés sur le bord du plateau, meuble vide et sans fixation au mur, compté depuis les vérins avant.",
              "bloquant" if marge < 1 else "verifier"),
     ]
+    ecart = min(abs(v - x) for v in VIS_BAS_X for x in VERINS_X)
+    sortie.append(juge(ecart >= 1.5, "Vis du bas : à l'écart des vérins", "Vis du bas : une vis tombe dans le trou d'un vérin",
+                       f"{cm(ecart)} au plus près, entre les axes ; le trou du vérin monte de 3 dans la joue."))
+    # l'embout de la visseuse : du bord de la vis aux côtés et aux fonds des deux meubles
+    libre = min(min(y - NY1, DX0 - x, y - (HAUT.CH["y0"] + HAUT.TH), HAUT.CH["x1"] - HAUT.TH - x) for x, y in COL_VIS)
+    sortie.append(juge(libre >= 1.5, "Colonne : ses vis s'atteignent à la visseuse", "Colonne : une vis est trop près d'un côté",
+                       f"{cm(libre)} au moins entre l'axe d'une vis et le panneau voisin."))
+    a = math.radians(OUVERTURE)                      # le bout de la porte ouverte, face intérieure
+    jeu = BY0 - (PORTE_Y0 + PORTE_L * math.cos(a) + EP * math.sin(a))
+    sortie.append(juge(jeu >= 0.5, f"Bacs : {cm(jeu)} de jeu contre la porte ouverte", "Bacs : ils frottent contre la porte ouverte",
+                       f"Porte arrêtée à {OUVERTURE}°, bacs à {cm(BY0 - NY1)} de la joue nord. La charnière réelle écarte un peu la porte.", "verifier"))
+    # la porte sans ses limiteurs, contre ce qui ne bouge pas : ils doivent l'arrêter avant, avec de la marge
+    seule = [replace(x, angle=CHARNIERE["angle"]) if isinstance(x, Porte) else x for x in mobiles()]
+    mur = angle_libre(replace(meuble(), mobiles=seule), "porte", [o for o in obstacles() if not o.quand])
+    sortie.append(juge(mur - OUVERTURE >= 3, f"Porte : ses limiteurs l'arrêtent à {OUVERTURE}°, avant le mur", "Porte : elle touche le mur, ou presque",
+                       f"Sans eux, elle le toucherait vers {mur}°. Un limiteur dans chaque charnière, jamais dans une seule.", "verifier"))
     portee, fl = SY0 - CY1, tenue()["fleche"] / 10
     sortie.append(juge(fl <= portee / 300, f"Plateau : fléchit de {cm(fl * 10)} mm sous 100 kg", f"Plateau : trop souple, {cm(fl * 10)} mm sous 100 kg",
                        f"100 kg au milieu de la portée de {cm(portee)}, au-dessus de la machine, soit l/{portee / fl:.0f}. Charge passagère : "
@@ -636,7 +649,7 @@ def vue_plan(label=ARIA["plan"]):
           DC.cote_v(PY0, PY1, P.X1 + 18, f"{cm(PY1 - PY0)} plateau", ext=P.X1 + ep),
           DC.cote_v(P.Y0, P.Y1, P.X1 + 26, f"{cm(P.Y1 - P.Y0)} fond", ext=P.X1 + ep),
           DC.cote_h(MX0, MX1, P.Y1 + 8, ext=MY1), DC.cote_h(MX1, P.X1, P.Y1 + 8, ext=MY1, place="droite"),
-          DC.cote_h(PX0, PX1, P.Y1 + 18, f"{PLATEAU_P} plateau"),
+          DC.cote_h(PX0, PX1, P.Y1 + 18, f"{cm(PLATEAU_P)} plateau"),
           DC.cote_h(BOUT_SUD, P.X1, P.Y1 + 28, f'{P.ALCOVE["sud"]} mur sud'),
           DC.cote_h(GONDS_X, MX0, 80, ext=None)]
     return DC.svg(x_g - 2, -20, P.X1 + 32, y_sud + ep + 2, o, label)
@@ -709,7 +722,7 @@ def vue_placard(label=ARIA["placard"]):
     xg = DX0 - GOUL / 2
     o += [fil([(ARRIVEE["x"], -ARRIVEE["z"]), (xg, -ARRIVEE["z"]), (xg, -Z_DESSUS)]),
           DC.etiquette(ARRIVEE["x"], -ARRIVEE["z"], ARRIVEE["x"] - 3, -ARRIVEE["z"], "Sortie du câble", "end")]
-    o += [DC.cote_h(JX0, DX0, 11, cm(PROF_LIBRE), ext=ep), DC.cote_h(PX0, PX1, 18, f"{PLATEAU_P} plateau", ext=ep),
+    o += [DC.cote_h(JX0, DX0, 11, cm(PROF_LIBRE), ext=ep), DC.cote_h(PX0, PX1, 18, f"{cm(PLATEAU_P)} plateau", ext=ep),
           DC.niveaux([(BZ1, f"{cm(BZ1)} bas", P.X1), (ETAGES[0] + BAC_MAX, f"{cm(ETAGES[0] + BAC_MAX)} 3/4", P.X1), (EZ0, f"{cm(EZ0)} étagère", P.X1), (EZ1, f"{cm(EZ1)}", P.X1),
                       (EZ1 + BAC_MAX, f"{cm(EZ1 + BAC_MAX)} 3/4", P.X1), (Z_DESSOUS, f"{cm(Z_DESSOUS)} plateau", P.X1)], P.X1 + ep + 3, droite=True)]
     return DC.svg(PX0 - 16, -Z_DESSUS - 8, P.X1 + ep + 28, 22, o, label)
@@ -763,7 +776,7 @@ def vue_joue(label=ARIA["joue"]):
          DC.text((JX0 + JX1) / 2, -Z_DESSOUS / 2, f"Joue {cm(JOUE_H)} × {cm(JOUE_P)}", "lt", "middle"),
          DC.etiquette(VERINS_X[0], -1, VERINS_X[0] + 7, -12, "Vérin"),
          DC.cote_h(PX0, JX0, 11, ext=ep, place="gauche"), DC.cote_h(JX0, JX1, 11, ext=ep),
-         DC.cote_h(PX0, PX1, 18, f"{PLATEAU_P} plateau", ext=ep),
+         DC.cote_h(PX0, PX1, 18, f"{cm(PLATEAU_P)} plateau", ext=ep),
          DC.cote_v(-Z_DESSOUS, -JZ0, JX0 - 3, cm(JOUE_H)),
          DC.niveaux([(Z_DESSOUS, f"{cm(Z_DESSOUS)} dessous", P.X1), (Z_DESSUS, f"{cm(Z_DESSUS)} dessus", P.X1)],
                     P.X1 + ep + 3, droite=True)]
@@ -931,18 +944,18 @@ def _decoupe() -> str:
 def etapes_montage() -> list[str]:
     """Les 13 étapes de montage de l'ancienne page (HTML de chaque <li>, son titre en gras en tête)."""
     return [
-        f"""<b>Mesurer l'alcôve</b> devant et au fond. Recouper le plateau à la plus petite mesure, moins {cm(2 * JEU_MUR)} : les murs ne sont jamais parfaitement droits. Faire l'encoche et le trou de la colonne, vernir.""",
+        f"""<b>Mesurer l'alcôve</b> devant et au fond, et relever le sol aux {VERIN["n"] * len(JOUES)} points des vérins. Dégonder la porte de la pièce. Recouper le plateau à la plus petite mesure, moins {cm(2 * JEU_MUR)} : les murs ne sont jamais parfaitement droits. Le recouper aussi à {cm(PLATEAU_P)} de profondeur, par l'arrière. Faire l'encoche et le trou de la colonne, vernir.""",
         """<b>Couper les panneaux</b> à la scie circulaire avec rail, la face visible dessous, puis plaquer les chants visibles.""",
-        """<b>Percer et découper la porte</b> : les 2 découpes, leur chant, les 2 cuvettes, les trous de la poignée. Visser la poignée et les charnières sur la porte.""",
-        f"""<b>Poser les vérins.</b> Faire un essai sur une chute. Percer Ø {cm(VERIN["perce"] * 10)} bien droit dans le chant du bas de chaque joue, garnir le trou de colle MS, enfoncer le vérin. Enduire de colle les chants du bas des joues, du fond et de la porte. Laisser prendre selon la cartouche.""",
+        f"""<b>Percer et découper la porte</b> : les 2 découpes, leur chant, les 2 cuvettes, les trous de la poignée. Visser la poignée et les charnières sur la porte. Charnières fermées, glisser un limiteur d'ouverture dans chacune des {LIMITEUR["n"]}, jamais dans une seule.""",
+        f"""<b>Poser les vérins.</b> Faire un essai sur une chute, chargée de 120 kg : un pied avant peut en prendre plus de 100. Percer Ø {cm(VERIN["perce"] * 10)} bien droit dans le chant du bas de chaque joue, garnir le trou de colle MS, enfoncer le vérin. Enduire de colle les chants du bas des joues, du fond et de la porte. Enduire aussi ce qui sera caché : le dessus et l'arrière des joues, les découpes de la colonne et le passage du câble. Laisser prendre selon la cartouche, puis régler chaque vérin à la hauteur relevée sur le sol.""",
         f"""<b>À plat, sur les joues</b> : visser les équerres sous le plateau, en 4 × 16, à {cm(EQUERRES_X[0] - JX0)} de chaque bord, ras du haut, et les plaques de charnière sur la joue nord, en face des cuvettes.""",
         f"""<b>Pour le câble de la colonne</b> : percer la joue nord en face de la sortie relevée sur le mur, et entailler l'étagère de {GOUL} × {GOUL} dans son angle arrière côté nord.""",
-        f"""<b>Assembler le U hors de l'alcôve</b> : le fond entre les joues nord et milieu, au nu du haut et de l'arrière, puis le bas au ras du bas des joues, puis l'étagère, posée sur deux cales de {cm(NIV_H)} sur le bas. {VIS_PANNEAU} vis 4 × 40 à chaque bout, à travers les joues, avant perçage, puis {VIS_PANNEAU} vis à travers le fond dans le bas et dans l'étagère. Le U tient debout seul.""",
-        """<b>Pousser le U dans l'alcôve</b>, puis dresser la joue sud à sa place et la tenir debout.""",
-        """<b>Glisser le plateau par l'avant</b> sur les joues et le fond, jusqu'au mur du fond : l'encoche vient autour du tuyau. Vérifier le niveau, régler les vérins.""",
-        """<b>Visser les équerres dans le plateau</b> par en dessous, en 4 × 16. La machine n'est pas encore là : tout est accessible. Les vis ne traversent pas le plateau.""",
-        """<b>Bloquer les pieds</b> : un point de colle MS autour de chaque embout de la joue sud, pour qu'elle ne glisse pas vers la machine. <b>Silicone</b> entre le plateau et les murs.""",
-        """<b>Clipser la porte</b> sur ses plaques, en la tenant par les côtés et pas par les cornes du haut, régler les charnières pour un jeu égal partout, et rentrer les bacs.""",
+        f"""<b>Assembler le U hors de l'alcôve</b> : le fond entre les joues nord et milieu, au nu du haut et de l'arrière, puis le bas au ras du bas des joues, puis l'étagère, posée sur deux cales de {cm(NIV_H)} sur le bas. {VIS_PANNEAU} vis 4 × 40 à chaque bout, à travers les joues, avant perçage ; celles du bas à {cm(VIS_BAS_X[0] - JX0)} des bords de la joue, jamais au-dessus d'un vérin. Puis {VIS_PANNEAU} vis à travers le fond dans le bas et dans l'étagère. Le U tient debout seul.""",
+        """<b>Vérifier le niveau du U devant l'alcôve</b> : une fois poussé, le vérin arrière de la joue nord ne s'atteint plus. <b>Pousser le U dans l'alcôve</b>, puis dresser la joue sud à sa place et la tenir debout.""",
+        f"""<b>Glisser le plateau par l'avant</b> sur les joues et le fond, jusqu'à {cm(JEU_ARRIERE * 10)} mm du mur du fond : l'encoche vient autour du tuyau. Vérifier le niveau ; seuls les vérins avant et ceux du côté de la machine se règlent encore.""",
+        """<b>Visser les équerres dans le plateau</b> par en dessous, en 4 × 16. Ovaliser d'abord les trous des équerres arrière dans le sens de la profondeur, et n'y serrer les vis qu'à moitié, au milieu du trou : le chêne peut bouger sans fendre. La machine n'est pas encore là : tout est accessible. Les vis ne traversent pas le plateau.""",
+        """<b>Bloquer les pieds</b> : un point de colle MS autour de chaque embout de la joue sud, pour qu'elle ne glisse pas vers la machine. <b>Silicone</b> souple entre le plateau et les murs, sur les 5 mm de l'arrière aussi.""",
+        f"""<b>Clipser la porte</b>, essayée avec ses limiteurs avant tout perçage, sur ses plaques, en la tenant par les côtés et pas par les cornes du haut, régler les charnières pour un jeu égal partout, et rentrer les bacs, serrés vers la machine. Ouvrir doucement en grand : la porte doit s'arrêter vers {OUVERTURE}°, avant le mur, et chaque bac sortir sans frotter.""",
         """<b>Poser le tapis</b> et rentrer la machine par l'avant, puis raccorder. Ouvrir sa porte à fond pour vérifier qu'elle ne bute pas sur la poignée.""",
     ]
 
@@ -952,7 +965,7 @@ def pose_colonne() -> list[str]:
     return [
         f"""<b>Avant de vernir le plateau</b> : percer son trou à {cm(P.X1 - COL_TROU["x"])} du mur du fond et {cm(COL_TROU["y"])} du mur nord. Avant le montage du placard : percer la joue nord en face de la sortie du câble, entailler l'étagère.""",
         f"""<b>À l'atelier</b> : recouper le panneau à la mesure réelle entre plateau et meuble haut, moins 2 mm, couper les biseaux, percer les 4 trous Ø {cm(BOITE["d"] * 10)}, le trou du fil et l'encoche du haut.""",
-        f"""<b>Une fois les deux meubles posés</b> : tirer le câble, glisser le panneau dans l'angle, visser {len(COL_VIS)} vis 4 × 40 à travers le plateau dans son chant depuis le placard, bacs sortis, et {len(COL_VIS)} vis à travers le dessous du meuble haut, depuis l'intérieur, étagère retirée. Avant perçage Ø 2,5 au milieu du chant.""",
+        f"""<b>Une fois les deux meubles posés</b> : tirer le câble, glisser le panneau dans l'angle, visser {len(COL_VIS)} vis 4 × 40 à travers le plateau dans son chant depuis le placard, bacs sortis, et {len(COL_VIS)} vis à travers le dessous du meuble haut, depuis l'intérieur, étagère retirée. Avant perçage Ø 2,5 au milieu du chant, à {" ; ".join(cm(COL_L * t) for t in COL_VIS_T)} du bord du panneau côté mur nord : plus près des bords, l'embout touche le placard ou le caisson.""",
         """<b>Électricien</b> : poser les boîtes et les prises, courant coupé.""",
         """<b>Fil des LED</b> : passer le fil, le fixer sous le meuble haut avec des clips adhésifs, brancher le transformateur.""",
     ]
@@ -1016,7 +1029,7 @@ def figure_colonne(n: int) -> str:
 
 def _montage() -> str:
     eq = "".join(f"<li>{escape(o)} : {n}</li>" for o, n in EQUERRES)
-    return (etapes([Etape("", f"<p>{t}</p>", figure_montage(i)) for i, t in enumerate(etapes_montage(), 1)], titre="Montage")
+    return (ordre_conseille() + etapes([Etape("", f"<p>{t}</p>", figure_montage(i)) for i, t in enumerate(etapes_montage(), 1)], titre="Montage")
             + f"<p>Les {N_EQUERRES} équerres :</p><ul>{eq}</ul>"
             + etapes([Etape("", f"<p>{t}</p>", figure_colonne(i)) for i, t in enumerate(pose_colonne(), 1)],
                       titre="Pose de la colonne"))
@@ -1026,7 +1039,7 @@ def _montage() -> str:
 def _achats() -> str:
     somme = total()
     return ("<h2>Meuble bas</h2>"
-            f"<p>Le meuble bas entier coûte <b>{prix(somme)}</b> : plateau, tablettes, chant, charnières, poignées, "
+            f"<p>Le meuble bas entier coûte <b>{prix(somme)}</b> : plateau, tablettes, chant, charnières et leurs limiteurs, poignées, "
             "2 bacs, 4 prises et leurs boîtes, vérins, colle, vernis, tapis, équerres, vis et silicone. Les vis 4 × 40 "
             "sont prises dans les achats du meuble haut, le kit LED aussi. Le câble, la goulotte et l'électricien ne "
             "sont pas comptés. Le détail est dans la liste d'achats.</p>"
@@ -1036,11 +1049,14 @@ def _achats() -> str:
                              "Total du meuble bas", arrondi=False)
             + note_source(f"Les vis 4 × 40 viennent de la liste du meuble haut, qui en a assez. Pour acheter le meuble "
                           f"bas seul, ajouter la boîte de vis ({prix(9.00)}), soit {prix(somme + 9.00)}. Chant : "
-                          f"{cm(chant_vu() / 100)} m à plaquer, 10 % de chutes compris. Vérins comptés à l'unité "
-                          "comme l'indique la fiche ; un avis client parle d'un paquet de 5, à vérifier en magasin. Le "
+                          f"{cm(chant_vu() / 100)} m à plaquer, 10 % de chutes compris. Vérins comptés à l'unité, "
+                          "comme l'indique la fiche Castorama. À vérifier en magasin : le même code-barres est vendu en blister de 4 "
+                          "chez Bricomarché, et un avis client parle d'un paquet de 5 ; deux paquets suffiraient alors. Le "
                           "lot de poignées en contient 2, une seule sert. Non comptés : le câble, la goulotte et "
                           "l'électricien, la scie sauteuse, le rail de coupe, le foret à cuvette Ø 35, la scie cloche "
                           "Ø 67 et les clips adhésifs du fil des LED.")
+            + note_source(f"Limiteurs : {prix(LIMITEUR['prix'])} pièce, prix lu en ligne le 22/12/2026, 929 en stock ce jour-là. Ils "
+                          "s'achètent en ligne, aucun magasin n'a été trouvé à Marseille ; les frais de port ne sont pas comptés.")
             + deux_meubles({"bas": "", "haut": "../meuble-haut/#achats"}))
 
 
@@ -1053,7 +1069,7 @@ def _structure() -> str:
 <li><b>Devant-derrière.</b> Une joue est un panneau plein : elle ne peut pas se déformer dans son plan. Le mur du fond arrête le recul.</li>
 <li><b>Nord-sud.</b> Le fond empêche le placard de se déformer : vissé aux joues nord et milieu, il fait un U qui tient debout seul. Le plateau y relie la joue sud, et il est pris entre les murs, à {cm(JEU_MUR)} de chaque côté.</li>
 <li><b>Devant la machine.</b> Les joues s'arrêtent au nu de sa façade : sa porte passe devant elles. Le plateau dépasse de {cm(JX0 - PX0)}.</li>
-<li><b>Derrière la machine.</b> Rien ne passe : les {JEU_FOND} restent libres pour les tuyaux, et une encoche de {P.PASSE["l"]} × {P.PASSE["p"]} à {cm(P.ROBINET["y"])} du mur nord laisse monter l'arrivée d'eau au robinet.</li>
+<li><b>Derrière la machine.</b> Rien ne passe : les {JEU_FOND} restent libres pour les tuyaux, et une encoche de {P.PASSE["l"]} × {cm(P.PASSE["p"] - JEU_ARRIERE)} à {cm(P.ROBINET["y"])} du mur nord laisse monter l'arrivée d'eau au robinet.</li>
 <li><b>Tapis anti-vibration.</b> {escape(TAPIS["nom"])} recoupée à {TAPIS["p"]} de profondeur. Elle monte la machine de {cm(TAPIS["ep"])}, et ses {TAPIS["l"]} de large entrent entre les joues.</li>
 </ul>"""
             + "\n<h3>Placard</h3>\n"
@@ -1061,7 +1077,7 @@ def _structure() -> str:
 <li><b>Étages.</b> L'étagère coupe la hauteur en deux étages égaux de {cm(NIV_H)} : du bas à l'étagère, puis de l'étagère au plateau.</li>
 <li><b>Bas.</b> {cm(BAIE)} × {cm(ETAGERE_P)}, à {cm(BZ0)} du sol comme les joues. Le bac du bas pose dessus, rien ne touche le sol sauf les vérins.</li>
 <li><b>Limite des bacs.</b> 3/4 de {cm(NIV_H)}, soit {cm(BAC_MAX)} de haut au maximum.</li>
-<li><b>Bacs.</b> Deux <a href="https://www.ikea.com/fr/fr/p/slibb-panier-a-linge-blanc-70612723/">paniers IKEA SLIBB</a> de {BAC["litres"]} L, {BAC["p"]} × {BAC["l"]} × {BAC["h"]}, en plastique souple avec 4 poignées. Ils laissent {cm(BY0 - NY1)} de chaque côté et {cm(DX0 - BX1)} devant le fond, et ils montent à {cm(BAC["h"] / NIV_H * 100)} % de l'étage.</li>
+<li><b>Bacs.</b> Deux <a href="https://www.ikea.com/fr/fr/p/slibb-panier-a-linge-blanc-70612723/">paniers IKEA SLIBB</a> de {BAC["litres"]} L, {BAC["p"]} × {BAC["l"]} × {BAC["h"]}, en plastique souple avec 4 poignées. Ils laissent {cm(BY0 - NY1)} côté charnières, {cm(CY0 - BY1)} côté machine et {cm(DX0 - BX1)} devant le fond, et ils montent à {cm(BAC["h"] / NIV_H * 100)} % de l'étage.</li>
 <li><b>Étagère.</b> Mêmes dimensions que le bas. Les deux sont en retrait de {cm(EX0 - JX0)} sur le plan des joues, pour que la porte ferme sans y toucher.</li>
 <li><b>Fond.</b> {cm(JOUE_H)} × {cm(BAIE)}, levé à {cm(JZ0)} du sol comme les joues, entre elles et au nu de leur arrière.</li>
 <li><b>Assemblage.</b> {VIS_PANNEAU} vis 4 × 40 à chaque bout du fond, du bas et de l'étagère, à travers les joues, avant perçage Ø 2,5 et tête fraisée : ces têtes restent cachées, contre le mur côté nord et contre la machine côté milieu. {VIS_PANNEAU} vis de plus à travers le fond dans l'arrière du bas et de l'étagère.</li>
@@ -1076,16 +1092,18 @@ def _structure() -> str:
 <li><b>Découpe.</b> Fond arrondi à {cm(FEN_R)}, angles hauts de la découpe fermée à {cm(FEN_RH)} : percer un trou dans chaque angle fermé, couper à la scie sauteuse, adhésif de masquage sur le tracé. Plaquer le chant sur tout le tour pour que rien n'accroche.</li>
 <li><b>Charnières.</b> 2 <a href="https://www.ikea.com/fr/fr/p/utrusta-charn-a-amort-integre-cuisine-80524882/">IKEA UTRUSTA {CHARNIERE["angle"]}°</a> amorties, côté mur nord, à {CHARN_Z[0]} et {CHARN_Z[1]} du sol. La haute reste sous la découpe. Cuvette Ø {cm(CUVETTE * 10)} mm à percer dans la porte, plaque vissée sur la joue nord. Cotes de perçage à reprendre sur la notice IKEA avant de percer : les caissons METOD sont percés d'usine, pas nos joues.</li>
 <li><b>Poignée.</b> <a href="https://www.ikea.com/fr/fr/p/billsbro-poignee-blanc-50334303/">IKEA BILLSBRO blanc</a> de {POIGNEE["L"]}, à droite, dans le montant côté machine, entre les deux découpes, de {POI_Z0} à {POI_Z1} du sol. Elle convient aux portes de 16 à 19 mm. Le lot en contient 2, une seule sert.</li>
-<li><b>Ouverture.</b> Porte d'entrée fermée, la porte du placard s'ouvre à environ {OUVERTURE}°, estimation à vérifier sur place : la poignée arrive contre la porte d'entrée. Les bacs sortent alors tout droit. <b>Porte d'entrée ouverte à 90°, elle ne s'ouvre que d'environ {ANGLE_VANTAIL:.0f}°</b> : le vantail n'est qu'à {cm(DEVANT_PORTE)} devant elle. Il faut donc fermer la porte d'entrée pour sortir un bac, pas pour jeter du linge.</li>
+<li><b>Limiteurs d'ouverture (choix fait le 22/12/2026).</b> Un <a href="{VENTE_LIMITEUR}">clip Blum 70T3553</a> dans chacune des {LIMITEUR["n"]} charnières : la porte s'arrête à {LIMITEUR["angle"]}° au lieu de toucher le mur carrelé vers 93°. Il ne se voit pas, ne se colle pas, et agit que la porte d'entrée soit ouverte ou fermée. L'arrêt est tout près de l'axe : pousser de 5 kg sur la poignée porte ouverte fait un effort d'environ {5 * 9.81 * (POI_Y - PORTE_Y0) / 100:.0f} N m, partagé entre les 2 charnières et leurs vis dans l'aggloméré. Ne pas s'appuyer sur la porte ouverte. Ni IKEA ni Blum n'écrivent que le clip va dans la charnière UTRUSTA : l'essayer sur une charnière avant de percer la porte.</li>
+<li><b>Repli, si l'essai échoue.</b> D'abord des charnières et des clips Blum, faits l'un pour l'autre. Sinon, une <a href="{REPLI_BUTEE}">butée en caoutchouc</a> de Ø 30 mm et 3,8 de haut (Castorama, 3,69 € le 22/12/2026, non comptée), collée sous la poignée. Plus haute qu'elle, elle s'appuie sur la porte d'entrée fermée, vers 86°. Elle ménage les charnières, mais elle se voit et n'agit que porte d'entrée fermée.</li>
+<li><b>Ouverture.</b> Porte d'entrée fermée, la porte du placard s'ouvre à {OUVERTURE}°, arrêtée par ses limiteurs, à vérifier sur place : la poignée passe alors tout près de la porte d'entrée. Les bacs sortent tout droit. <b>Porte d'entrée ouverte à 90°, elle ne s'ouvre que d'environ {ANGLE_VANTAIL:.0f}°</b> : le vantail n'est qu'à {cm(DEVANT_PORTE)} devant elle. Il faut donc fermer la porte d'entrée pour sortir un bac, pas pour jeter du linge.</li>
 <li><b>Porte de la machine.</b> Elle s'ouvre vers le placard, et la poignée dépasse maintenant de {cm(JX0 - PORTE_X0 + POIGNEE["saillie"])} devant les joues. Son angle maximal n'a pas été relevé : à vérifier avant de percer pour la poignée.</li>
 </ul>"""
             + "\n<h3>Pieds</h3>\n"
-            + f"""<p>Le mélaminé ne touche jamais le sol. Sous chaque joue, <b>{VERIN["n"]} vérins réglables</b> encastrés dans le chant du bas, à {cm(VERINS_X[0] - JX0)} de chaque bord. Le fond, le bas et la porte restent suspendus, sans pied.</p>
+            + f"""<p>Le mélaminé ne touche jamais le sol. Sous chaque joue, <b>{VERIN["n"]} vérins réglables</b> encastrés dans le chant du bas, à {cm(VERINS_X[0] - JX0)} du bord avant et {cm(JX1 - VERINS_X[1])} du bord arrière. Le fond, le bas et la porte restent suspendus, sans pied.</p>
 <ul>
 <li><b>Hauteur.</b> Le bas des joues est à {cm(JZ0)} du sol. Le vérin se règle de {cm(VERIN["cmin"])} à {cm(VERIN["cmax"])}, ce qui rattrape aussi un sol qui n'est pas droit.</li>
 <li><b>Étanchéité.</b> Le trou de chaque vérin est garni de colle MS. Le chant du bas des joues, du fond et de la porte en est enduit : le mélaminé n'est pas hydrofuge, et son aggloméré gonfle à l'eau.</li>
 <li><b>Écoulement.</b> Seuls les embouts plastique touchent le sol : l'eau et la serpillère passent dessous. On ne pose pas de joint au pied, il retiendrait l'eau.</li>
-<li><b>Point à tester.</b> Le trou de {cm(VERIN["perce"] * 10)} mm laisse {cm((EP - VERIN["perce"]) / 2 * 10)} mm d'aggloméré de chaque côté : faire un essai sur une chute de tablette avant de percer les joues.</li>
+<li><b>Point à tester.</b> Le trou de {cm(VERIN["perce"] * 10)} mm laisse {cm((EP - VERIN["perce"]) / 2 * 10)} mm d'aggloméré de chaque côté : faire un essai sur une chute de tablette, chargée de 120 kg, avant de percer les joues. La fiche ne donne pas de charge, et un pied avant peut prendre plus de 100 kg. Si la chute éclate : des pieds à platine vissée, prix à relever.</li>
 </ul>"""
             + "\n<h3>Tenue</h3>\n"
             + f"""<div class="defile"><table><thead><tr><th>Contrôle</th><th class="num">Valeur</th></tr></thead><tbody>
@@ -1094,7 +1112,7 @@ def _structure() -> str:
 <tr><td>Flèche de l'étagère, {LINGE} kg de linge répartis</td><td class="num">{cm(t["fleche_e"])} mm</td></tr>
 <tr><td>Marge au basculement, 100 kg sur le bord avant</td><td class="num">× {cm(t["marge"])}</td></tr>
 </tbody></table></div>"""
-            + note_source(f"""{N_EQUERRES} équerres suffisent parce qu'elles ne portent pas : le plateau pose à plat sur les joues. Ordres de grandeur : chêne à {E_CHENE / 1e9:.0f} GPa et {RHO_CHENE} kg/m³, aggloméré à {nombre(E_AGGLO / 1e9)} GPa et {RHO_AGGLO} kg/m³, valeurs courantes non mesurées. Les vis dans le chant de l'aggloméré ne sont pas calculées : à éprouver à la main avant de rentrer la machine. Masse du meuble ≈ {t["masse"]:.0f} kg, dont ≈ {cm(t["porte"])} kg pour la porte."""))
+            + note_source(f"""{N_EQUERRES} équerres suffisent parce qu'elles ne portent pas : le plateau pose à plat sur les joues. Celles de l'arrière ont leurs trous ovalisés : le chêne bouge de 3 à 6 mm sur leur écart, ordre de grandeur. Ordres de grandeur : chêne à {E_CHENE / 1e9:.0f} GPa et {RHO_CHENE} kg/m³, aggloméré à {nombre(E_AGGLO / 1e9)} GPa et {RHO_AGGLO} kg/m³, valeurs courantes non mesurées. Les vis dans le chant de l'aggloméré ne sont pas calculées : à éprouver à la main avant de rentrer la machine. Masse du meuble ≈ {t["masse"]:.0f} kg, dont ≈ {cm(t["porte"])} kg pour la porte."""))
 
 
 def _colonne() -> str:
@@ -1106,10 +1124,17 @@ def _colonne() -> str:
 <li><b>Panneau.</b> {cm(COL_L)} de large et {cm(COL_H)} de haut, chants longs biseautés à 45° à la scie circulaire. Il prend {cm(COL_JAMBE)} sur chaque mur, et les murs ferment le triangle. Il sort de la chute de la tablette du fond.</li>
 <li><b>Prises.</b> 3 prises libres sur la face en diagonale, à {z[0]}, {z[1]} et {z[2]} du sol. Elles regardent vers la pièce et restent à {cm(P.ROBINET["y"] - COL_B[1])} du robinet.</li>
 <li><b>LED.</b> Le kit se branche sur un transformateur. Il a son propre poste, à {PRISE_LED_Z} du sol, pour que les 3 autres restent libres. Son fil entre par un trou de Ø 1 juste au-dessus, monte derrière le panneau, sort par une encoche en haut côté mur nord, et file sous le meuble haut jusqu'au profil LED : ≈ {COL_C[0] - LED_X + Z_HAUT - PRISE_LED_Z:.0f} cm. Longueur du fil du kit et présence de l'interrupteur à vérifier sur la boîte : la fiche lue est celle d'une référence voisine.</li>
-<li><b>Alimentation.</b> Le courant arrive en bas du mur nord, derrière la joue nord. Le câble traverse la joue, longe sa face intérieure en goulotte jusqu'à l'angle arrière, passe par une entaille de {GOUL} × {GOUL} dans l'étagère et par un trou Ø {cm(COL_TROU["d"] * 10)} mm dans le plateau, caché par la colonne. Le circuit, protégé en 30 mA, et le raccordement sont pour l'électricien. La machine garde sa prise à part, sur son circuit de 20 A.</li>
+<li><b>Alimentation.</b> Le courant arrive en bas du mur nord, derrière la joue nord. Le câble traverse la joue, longe sa face intérieure en goulotte jusqu'à l'angle arrière, passe par une entaille de {GOUL} × {GOUL} dans l'étagère et par un trou Ø {cm(COL_TROU["d"] * 10)} mm dans le plateau, caché par la colonne. Le circuit, protégé en 30 mA, et le raccordement sont pour l'électricien. La machine garde sa prise à part, sur son circuit de 20 A : cette prise n'est placée nulle part ici, elle reste à placer avec l'électricien.</li>
 <li><b>À relever.</b> La hauteur de la sortie et sa distance au mur du fond. Dessin fait avec {ARRIVEE["z"]} du sol et {cm(P.X1 - ARRIVEE["x"])} du fond, à titre d'exemple. Le trajet reste valable si la sortie est au-dessus du bas du placard, à plus de {cm(BZ1)} du sol. Si une boîte dépasse du mur de plus de {cm(JEU_MUR)}, il faut aussi la dégager dans la joue.</li>
 <li><b>Point à tester.</b> Les griffes de la boîte Batibox sont prévues pour les cloisons : faire un essai sur une chute de 18 avant de percer le panneau à Ø {cm(BOITE["d"] * 10)} mm.</li>
 <li><b>Tenue.</b> Le panneau n'est tenu qu'à ses deux bouts, par {len(COL_VIS)} vis à chacun. Un cordon qu'on tire ne le sollicite pas beaucoup, mais à éprouver à la main avant de brancher.</li>
+</ul>"""
+            + "\n<h3>Électricité</h3>\n"
+            + """<p>Rien n'est déclaré conforme ici. L'emplacement de la douche est dessiné, pas relevé : c'est lui qui décide des volumes où une prise est permise.</p>
+<ul>
+<li><b>Pour l'électricien.</b> Les quatre postes de la colonne, le câble dans le meuble, leur protection différentielle 30 mA, la terre et la liaison équipotentielle.</li>
+<li><b>Lave-linge.</b> Un circuit pour lui seul, 20 A en 2,5 mm², avec un différentiel de type A. Sa prise reste à placer : elle n'est pas dans ce modèle.</li>
+<li><b>Pour vous.</b> Couper et percer le panneau, passer les gaines vides, ne rien raccorder.</li>
 </ul>""")
 
 
@@ -1131,7 +1156,7 @@ def _mesures() -> str:
         ("Machine, jeu derrière", cm(JEU_FOND), "Reprise de la V6.2, pour les coudes des tuyaux"),
         ("Machine, distance au mur sud", cm(JEU_SUD), f"Joue de {cm(EP)} + {JEU_MACHINE} de jeu + {cm(JEU_MUR)} au mur"),
         ("Tapis sous la machine, épaisseur", cm(TAPIS["ep"]), "Plaque Noma Rub, épaisseur de la fiche Weldom"),
-        ("Plateau, profondeur", f"{PLATEAU_P}", "Demande du client"),
+        ("Plateau, du mur à son bord avant", f"{PROFONDEUR}", "Demande du client"),
         ("Siphon d'évacuation, à " + cm(P.ROBINET["y"]) + " du mur nord", f'{P.TUYAUX["evacuation_z"]} de haut', "Position de la V6.0, à vérifier sur place"),
         ("Arrivée d'eau, même axe", f'{P.TUYAUX["arrivee_z"]} de haut', "Position de la V6.0, à vérifier sur place"),
         ("Robinet d'arrêt, même axe", f'{P.ROBINET["z"]} de haut', "Position de la V5.7, à recaler sur le nouveau plateau"),
@@ -1173,7 +1198,7 @@ def vue_explication() -> Vue:
              (prix(total()), "Meuble bas entier"),
              (str(sum(q for _, _, q, _, _ in pieces_debit())), "Panneaux à découper"),
              (str(len(etapes_montage())), "Étapes de montage")]
-    return vue_lecture("explication", tete(f"""Trois joues et un fond en mélaminé blanc de {cm(EP)}, levés sur des vérins, portent directement un plateau en chêne de {PLATEAU_P} de profondeur sur toute la longueur, sans aucune fixation au mur. À côté de la machine, un placard à deux étages reçoit deux bacs à linge, derrière une porte découpée en U pour jeter le linge sans l'ouvrir. Une colonne de prises en diagonale monte dans l'angle jusqu'au meuble haut. <a href="../../archives/sdb-meuble-v4-bas.html">L'ancien meuble bas</a> reste dans les archives.""") + chiffres(stats) + _structure() + _colonne() + _mesures()
+    return vue_lecture("explication", tete(f"""Trois joues et un fond en mélaminé blanc de {cm(EP)}, levés sur des vérins, portent directement un plateau en chêne de {cm(PLATEAU_P)} de profondeur sur toute la longueur, sans aucune fixation au mur. À côté de la machine, un placard à deux étages reçoit deux bacs à linge, derrière une porte découpée en U pour jeter le linge sans l'ouvrir. Une colonne de prises en diagonale monte dans l'angle jusqu'au meuble haut. <a href="../../archives/sdb-meuble-v4-bas.html">L'ancien meuble bas</a> reste dans les archives.""") + chiffres(stats) + _structure() + _colonne() + _mesures()
                        + _a_verifier()
                        + note_source("Repère : origine à l'angle nord-ouest intérieur, x vers l'est, y vers le sud, z "
                                      "depuis le sol, cotes en cm. Cotes et données : pieces/sdb/piece.py pour la pièce, "
@@ -1182,6 +1207,10 @@ def vue_explication() -> Vue:
 
 # ================================================================== ⑨ les changements et le document
 CHANGEMENTS = [
+    ("V8.12", "22/12/2026", "Achats : sur téléphone, les prix des deux meubles se voient sans faire glisser le tableau. Meuble, cotes et prix inchangés."),
+    ("V8.11", "22/12/2026", "Corrections de la relecture de faisabilité, aspect inchangé. Vérins avant à 3 du bord au lieu de 6 : le basculement se compte depuis eux. Vis du bas à l'écart des vérins, réglage avant de pousser le U. Plateau à 5 mm du mur du fond et équerres arrière ovalisées, pour laisser bouger le chêne. Bacs décalés de 2 vers la machine, vis de la colonne éloignées des côtés. Ordre des travaux et part de l'électricien écrits. Quantité de vérins à vérifier en magasin."),
+    ("V8.10", "22/12/2026", "Arrêt de la porte du placard : les clips Blum cachés sont choisis par le client. La butée en caoutchouc reste le repli. Rien d'autre ne change."),
+    ("V8.9", "22/12/2026", "Ouverture de la porte du placard limitée à 86°, à la demande du client, pour qu'elle ne touche plus le mur carrelé : un clip Blum dans chacune des 2 charnières. Rien à percer ni à coller, rien de visible, les bacs sortent toujours en entier. Débit inchangé : le meuble bas passe à 299,20 €, frais de port des clips en plus."),
     ("V8.8", "22/12/2026", "Deux onglets de plus : 3D (tourner le meuble, l'ouvrir, choisir une pièce) et Contrôles (ce qui est vérifié, ce qui reste à mesurer sur place). Dessin, cotes, débit, achats et prix inchangés."),
     ("V8.7", "17/11/2026", "Plan de travail remonté à 92 (dessus du plateau), à la demande du client : 4,2 d'air au-dessus de la machine au lieu de 1. Joues, fond et porte rallongés de 3,2 (joues de 88,2, porte de 88), étages de 42,3, découpes de la porte recalées sur les 3/4 de chaque étage, colonne raccourcie à 65,8. Tout tient encore dans les mêmes tablettes : prix inchangé."),
     ("V8.6", "17/11/2026", "Plans séparés en deux onglets : Plans (dessins cotés, avec Mesurer) et Iso (vues axonométriques : iso, sans la porte, éclatée)."),

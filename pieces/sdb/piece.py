@@ -50,4 +50,11 @@ PASSE = dict(l=6, p=4)                  # encoche du passe-tuyau : 6 de large, 4
 # ------------------------------------------------------------------ machine
 MACHINE = dict(l=59.5, p=53, h=85, nom="lave-linge 59,5 × 53 × 85 (relevé client)")
 
+
+
+def moteur(x0, x1, y0, y1, z0, z1):
+    """Une boîte de ce repère dans celui des fiches de meuble (commun/meuble.py) : x depuis le mur du fond, y depuis le mur sud."""
+    return tuple((round(a, 4), round(b, 4)) for a, b in ((X1 - x1, X1 - x0), (Y1 - y1, Y1 - y0), (z0, z1)))
+
+
 CAMERAS = ()    # pas de rendu de la salle de bain

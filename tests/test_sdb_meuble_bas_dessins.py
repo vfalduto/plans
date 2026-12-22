@@ -14,8 +14,9 @@ ORDRE = ["elevation", "iso", "iso-ouvert", "eclate", "plan", "coupe", "placard",
 V = vues.vues("")
 
 
-# V8.7 : le plan de travail passe de 88,8 à 92 ; seuls le plan et la colonne vue de dessus n'en dépendent pas
-SANS_HAUTEUR = ("plan", "colonne-dessus")
+# V8.7 : le plan de travail passe de 88,8 à 92 ; V8.11 : plateau à 5 mm du mur, bacs décalés. Seule la colonne vue de dessus
+# n'en dépend pas
+INCHANGES = ("colonne-dessus",)
 
 
 def _sans_nombres(svg):
@@ -24,10 +25,11 @@ def _sans_nombres(svg):
 
 
 @pytest.mark.parametrize("k", ORDRE)
-def test_dessin_comme_l_ancienne_page(k):
+def test_dessin_comme_l_ancienne_page(k, monkeypatch):
     """Identique à l'ancienne page ; pour les dessins qui dépendent de la hauteur du plan, mêmes éléments, cotes à part."""
+    monkeypatch.setattr(B, "OUVERTURE", 85)                  # V8.9 : 86° ; seul l'angle de la porte change sur le plan
     neuf, vieux = D.DESSINS[k](), dessin(page_bas(), D.ARIA[k])
-    if k in SANS_HAUTEUR:
+    if k in INCHANGES:
         assert neuf == vieux
     else:
         assert neuf != vieux and _sans_nombres(neuf) == _sans_nombres(vieux)
@@ -58,7 +60,7 @@ def test_plans():
     for e in p.elements + i.elements:
         assert e.scene.startswith('<svg data-mesure="non"') == (e.k in ("iso", "iso-ouvert", "eclate"))
         assert sans_aria(e.scene).replace(' data-mesure="non"', "") == sans_aria(D.DESSINS[e.k]())
-    assert "114,4 × 60, dessus à 92" in p.fiche and 'href="#decoupe"' in p.fiche and 'href="#montage"' in p.fiche
+    assert "114,4 × 59,5, dessus à 92" in p.fiche and 'href="#decoupe"' in p.fiche and 'href="#montage"' in p.fiche
 
 
 def _caps():

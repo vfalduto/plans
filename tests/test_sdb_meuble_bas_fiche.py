@@ -43,7 +43,7 @@ def test_les_planches_sont_a_la_place_des_blocs():
         else:
             assert p.bornes == attendu
     pris = [B.moteur(b.x0, b.x1, b.y0, b.y1, b.z0, b.z1) for b in blocs.values()]
-    assert min(b[0][0] for b in pris) == 0 and max(b[2][1] for b in pris) == round(B.Z_DESSUS + B.COL_H, 4)
+    assert min(b[0][0] for b in pris) == B.JEU_MUR and max(b[2][1] for b in pris) == round(B.Z_DESSUS + B.COL_H, 4)
 
 
 def test_la_porte_garde_ses_deux_decoupes():
@@ -67,6 +67,21 @@ def test_controles_du_meuble_actuel():
     assert not any("bac" in a.titre + a.detail for a in B.alertes() if "fermée" in a.titre)
 
 
+def test_les_limiteurs_arretent_la_porte_avant_le_mur():
+    (a,) = [a for a in B.alertes() if a.titre.startswith("Porte :")]
+    assert a.niveau == "ok" and "86°" in a.titre and "vers 93°" in a.detail
+    (porte,) = [x for x in B.mobiles() if x.nom == "porte"]
+    assert porte.angle == B.LIMITEUR["angle"] == B.OUVERTURE
+    assert next(q for nom, ref, q, pu, st in B.articles() if ref == B.LIMITEUR["ref"]) == len(B.CHARN_Z)   # un par charnière
+    # moins ouverte, la porte bloque les bacs ; sans limiteur, elle touche le mur
+    m = fiche_avec('70T3553, angle", 86,', '70T3553, angle", 82,')
+    assert any(t.startswith("bac du bas : s'arrête") for t in bloquants(m))
+    m = fiche_avec('"Bacs, décalés vers la machine", 2,', '"Bacs, décalés vers la machine", 0,')      # 0,2 mm de jeu jusqu'à la V8.10
+    assert any(a.niveau == "verifier" and a.titre.startswith("Bacs : ils frottent") for a in m.alertes())
+    m = fiche_avec('70T3553, angle", 86,', '70T3553, angle", 110,')
+    assert any(x.niveau == "verifier" and x.titre.startswith("Porte : elle touche le mur") for x in m.alertes())
+
+
 def test_une_cote_changee_se_propage():
     """Plateau à 95 : joues, porte, colonne, dessins, débit, 3D et étapes suivent, sans autre retouche."""
     m = fiche_avec('"Dessus du plateau", 92,', '"Dessus du plateau", 95,')
@@ -87,6 +102,10 @@ def test_une_cote_changee_se_propage():
     ('"Hauteur des vérins", 2,', '"Hauteur des vérins", 4,', "Vérins : hauteur hors"),
     ('"Dessus du plateau", 92,', '"Dessus du plateau", 118,', "Plan de découpe à refaire"),
     ('"Profondeur du plateau", 60,', '"Profondeur du plateau", 65,', "Plateau, chêne (A) : ne tient pas"),
+    # les défauts de la relecture de faisabilité (V8.11), remis un par un
+    ("VERINS_X = (JX0 + 3,", "VERINS_X = (JX0 + 20,", "Le meuble bascule"),
+    ("VIS_BAS_X = (JX0 + 10,", "VIS_BAS_X = (JX0 + 3.5,", "Vis du bas : une vis tombe"),
+    ("(0.38, 0.53, 0.68)", "(0.25, 0.5, 0.75)", "Colonne : une vis est trop près"),
     ('"Jeu entre le meuble et les murs", 0.3,', '"Jeu entre le meuble et les murs", -0.5,', "Le meuble fermé occupe la place de : mur sud"),
 ])
 def test_une_cote_impossible_declenche_une_alerte(avant, apres, attendu):

@@ -1,5 +1,5 @@
 /* @site reel : le meuble haut de la salle de bain sur le vrai site/, construit par python3 site.py (lancer.sh le sert).
-   - Vues : les six vues, les deux repères de Plans (pose de face, en coupe) et les deux d'Iso (iso, éclatée), à 1440,
+   - Vues : les huit vues, les deux repères de Plans (pose de face, en coupe) et les deux d'Iso (iso, éclatée), à 1440,
      1100 et 390 px : sans erreur de console ni réponse en erreur, rien ne déborde (tableaux, fiches de perçage,
      calepinages).
    - Entrée sans fragment : Plans, pose de face ; ni Comparer, ni variante, ni Personnaliser.
@@ -10,12 +10,12 @@
    - Montage : trois étapes numérotées de 1 à 3 et aucun <li> imbriqué (il prendrait une pastille numérotée).
    - Dessins : aucun aplat noir, aucun texte hors du viewBox (Plans et Iso), aucun aplat noir dans Découpe et Montage.
    - Achats : totaux, lien « Meuble bas » vers les achats du meuble bas.
-   - Anciennes adresses (sdb-meuble-haut.html, dont #iso → #iso?k=iso, sdb-meuble-achats.html), historique (trois
-     entrées, V6.5 en tête, huit versions figées) et la page sans JavaScript. */
+   - Anciennes adresses (sdb-meuble-haut.html, dont #iso → #iso?k=iso, sdb-meuble-achats.html), historique (huit
+     entrées, V6.10 en tête, huit versions figées) et la page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/sdb/meuble-haut/`;
-  const VUES = ["plans", "iso", "decoupe", "montage", "achats", "explication"];
+  const VUES = ["plans", "iso", "3d", "decoupe", "montage", "achats", "controles", "explication"];
   const REPERES = {plans: ["elevation", "coupe"], iso: ["iso", "eclate"]};   // repères par vue
   const TOUS = Object.entries(REPERES).flatMap(([v, ks]) => ks.map(k => [v, k]));   // [vue, repère]
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
@@ -193,7 +193,7 @@ async page => {
               figures: ol.querySelectorAll("figure.etape-figure svg").length};
     });
     verifier(e.n === 3 && e.li === 3 && e.debut === null, `montage : étapes ${JSON.stringify(e)}`);
-    verifier(e.ops === 10 && e.perc === 2 && e.figures === 3, `montage : opérations, perçages ou schémas ${JSON.stringify(e)}`);
+    verifier(e.ops === 11 && e.perc === 2 && e.figures === 3, `montage : opérations, perçages ou schémas ${JSON.stringify(e)}`);
   });
 
   // ------------------------------------------------------------------ 6. dessins : pas de noir, texte dans le viewBox
@@ -278,16 +278,43 @@ async page => {
 
   // ------------------------------------------------------------------ 7. Achats : totaux, lien vers le meuble bas
   await partie("achats", async () => {
+    // sur un téléphone, les prix des deux meubles se voient sans glisser
+    await page.setViewportSize({width: 390, height: 844});
+    await ouvrir(page, DOC + "#achats");
+    await vueAffichee(page, "achats", "achats");
+    const prix = await page.evaluate(() => {
+      const h = [...document.querySelectorAll('section[data-vue="achats"] h2')].find(h => h.textContent === "Les deux meubles"), d = h.nextElementSibling;
+      return {n: d.querySelectorAll("td.num").length, trop: d.scrollWidth - d.clientWidth,
+              dehors: [...d.querySelectorAll("td.num")].filter(c => c.getBoundingClientRect().right > innerWidth).length};
+    });
+    verifier(prix.n === 3 && prix.trop <= 0 && prix.dehors === 0, `achats, 390 px : prix des deux meubles hors de l'écran ${JSON.stringify(prix)}`);
     await page.setViewportSize({width: 1440, height: 900});
     await ouvrir(page, DOC + "#achats");
     await vueAffichee(page, "achats", "achats");
     const total = await page.evaluate(() => document.querySelector('section[data-vue="achats"]').textContent.replace(/\s+/g, " "));
-    for (const m of ["179,82 €", "296,82 €", "476,64 €", "Total du meuble haut"]) verifier(total.includes(m), `achats : « ${m} » absent`);
+    for (const m of ["198,27 €", "299,20 €", "497,47 €", "Total du meuble haut"]) verifier(total.includes(m), `achats : « ${m} » absent`);
     const lien = page.locator('section[data-vue="achats"] a:has-text("Meuble bas")').first();
     const [reponse] = await Promise.all([page.waitForNavigation(), lien.click()]);
     const ici = await page.evaluate(() => location.pathname + location.hash);
     verifier(ici === "/sdb/meuble-bas/#achats" && reponse && reponse.status() === 200,
              `achats : « Meuble bas » mène à ${ici} (${reponse && reponse.status()})`);
+  });
+
+  // ------------------------------------------------------------------ 7 bis. 3D et Contrôles
+  await partie("3D et Contrôles", async () => {
+    for (const [largeur, hauteur] of [[1440, 900], [390, 844]]) {
+      await page.setViewportSize({width: largeur, height: hauteur});
+      await ouvrir(page, DOC + "#3d");
+      await attendre(page, () => { const b = document.querySelector('[data-3d="ouvrir"]'); return b && b.checkVisibility(); }, null,
+                     `3D, ${largeur} px : la scène ne se charge pas`);
+      await page.click('[data-3d="ouvrir"]');
+      await attendre(page, () => document.querySelector('[data-3d="ouvrir"]').getAttribute("aria-pressed") === "true", null, "3D : Ouvrir ne répond pas");
+      const n = await page.evaluate(() => document.querySelectorAll('[data-3d="piece"] option').length);
+      verifier(n === 19, `3D : ${n} choix au lieu de 19 (toutes, puis 18 pièces)`);
+    }
+    await ouvrir(page, DOC + "#controles");
+    const c = await page.evaluate(() => document.querySelector('section[data-vue="controles"]').textContent.replace(/\s+/g, " "));
+    for (const m of ["0 point bloquant", "AVANT de découper le meuble haut", "Chevalet de pose : 66"]) verifier(c.includes(m), `contrôles : « ${m} » absent`);
   });
 
   // ------------------------------------------------------------------ 8. anciennes adresses
@@ -333,8 +360,8 @@ async page => {
       return {n: li.length, premiere: li.length ? li[0].textContent : "",
               figees: [...document.querySelectorAll('a[href*="archives/"]')].map(a => a.href)};
     });
-    verifier(h.n === 3, `historique : ${h.n} entrées au lieu de 3`);
-    verifier(h.premiere.includes("V6.5"), `historique : la première entrée n'est pas en V6.5 : « ${h.premiere.slice(0, 60)} »`);
+    verifier(h.n === 8, `historique : ${h.n} entrées au lieu de 8`);
+    verifier(h.premiere.includes("V6.10"), `historique : la première entrée n'est pas en V6.10 : « ${h.premiere.slice(0, 60)} »`);
     verifier(h.figees.length === 8, `historique : ${h.figees.length} versions figées au lieu de 8`);
     for (const u of h.figees) {
       const statut = await page.evaluate(async u => (await fetch(u)).status, u);
@@ -360,7 +387,7 @@ async page => {
                   titres: ["Pièces", "Comment percer", "Les deux meubles", "Matériaux possibles"].filter(x => texte.includes(x))};
         });
         const suite = s.vues.every((v, i) => i === 0 || v[1] >= s.vues[i - 1][2] - 1);
-        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES) && suite && s.titres.length === 4,
+        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES.filter(v => v !== "3d")) && suite && s.titres.length === 4,
                  `sans JavaScript, ${largeur} px : ${JSON.stringify(s)}`);
         const d = await debordements(p);
         verifier(!d.some(x => x.startsWith("page")), `sans JavaScript, ${largeur} px : déborde (${d.join(" ; ")})`);
