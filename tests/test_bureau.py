@@ -2,6 +2,7 @@
 
 Les essais changent une cote dans un fichier sans l'écrire, puis reconstruisent les textes : la cote doit suivre partout, et une cote
 impossible doit se dire."""
+import html
 import math
 import re
 import subprocess
@@ -60,7 +61,8 @@ def test_degagements_aujourd_hui():
     assert niveaux == {"Devant l'armoire : 50 quand la porte de la pièce passe": "verifier",
                        "Entre la chaise reculée et la porte ouverte : 52,4": "verifier", "Le long du lit : 80, porte ouverte": "ok",
                        "La chaise recule de 75 sans toucher ni la porte ni le lit": "ok",
-                       "Porte de la pièce : 73 ici, 77 dans la page de l'entrée": "verifier"}
+                       "Porte de la pièce : 73 ici, 77 dans la page de l'entrée": "verifier",
+                       "Avec les portes de l'armoire et un cadre de lit : 44 au plus juste": "verifier"}
 
 
 def test_tableau_des_rangements():
@@ -83,7 +85,7 @@ def test_elevations():
 
 
 def test_version():
-    assert document.VERSION == document.CHANGEMENTS[0][0] == "V3.1"
+    assert document.VERSION == document.CHANGEMENTS[0][0] == "V3.2"
 
 
 # ------------------------------------------------------------------ une cote change
@@ -150,4 +152,4 @@ def test_porte_a_77():
 ])
 def test_une_cote_impossible_se_dit(module, avant, apres, attendu):
     page = essai(module, avant, apres)
-    assert attendu in page["bloquant"] and "Bloquant" in page["explication"]
+    assert attendu in page["bloquant"] and "Bloquant" in page["controles"] and attendu in html.unescape(page["controles"])

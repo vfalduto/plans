@@ -1,14 +1,11 @@
 """Vues de l'aménagement de la chambre-bureau (une seule variante, d'id vide) : la proposition P1 de la page Rangements.
 
 Plan et élévations dessinent les meubles posés par p1.py ; chaque chiffre des textes vient d'eux, du relevé (piece.py) ou des
-dégagements calculés (degagements.py). La 3D vient de vue3d.py. Pas de rendus : onglets
-grisés.
+dégagements calculés (degagements.py). La 3D vient de vue3d.py, les règles
+tenues ou non de controles.py. Pas de rendus : onglets grisés.
 """
-from html import escape
-
 from commun.blocs import (Carte, Coupe, Lieu, Zone, a_verifier, chiffres, cotes_meuble, principes, tete, vue_coupes, vue_lecture, vue_plan,
                           zones_svg)
-from commun.meuble_controles import NIVEAUX
 from commun.modele import Vue
 from meubles import armoire_bureau as armoire
 from meubles import lit_bureau as lit
@@ -16,7 +13,7 @@ from meubles import table_bureau as table
 from meubles import tete_lit_bureau as tablette
 from pieces.bureau import piece as M
 from pieces.bureau.amenagement import degagements as D
-from pieces.bureau.amenagement import dessin, elevations, p1, rangements, vue3d
+from pieces.bureau.amenagement import controles, dessin, elevations, p1, rangements, vue3d
 from pieces.bureau.amenagement.degagements import n
 
 LIEU = Lieu(M.SOL, M.PORTES, "Position dans la chambre-bureau")
@@ -36,7 +33,8 @@ def _dims(m):
 CHAPO = (f"Un bureau tous les jours, une chambre d'amis quelques nuits par an. Le bureau de {_dims(p1.BUREAU)} est au mur nord, la fenêtre à "
          f"gauche ; une armoire de {_dims(p1.ARMOIRE)} occupe l'angle près de l'entrée ; le lit coffre de {n(lit.L)} × {n(lit.P)} longe le mur sud, "
          f"avancé de {n(tablette.P)} pour une tête de lit-tablette ; la valise se pose dans le décroché. C'est la proposition P1, sans travaux, "
-         "choisie dans l'esprit le 22/12/2026 : les détails restent à valider. "
+         "retenue le 22/12/2026 : les détails restent à valider. "
+         "Ce qui est trop juste est dans l'onglet Contrôles. "
          "L'historique est sur sa propre page (<a href=\"historique.html\">Changements</a>).")
 
 BUREAU = (f"Bureau {_dims(p1.BUREAU)}",
@@ -92,18 +90,6 @@ POINTS = [
 ]
 
 
-def _degagements():
-    """Les règles de dégagement, tenues ou non, avec leurs solutions."""
-    alertes, corps = D.alertes(), ["<h2>Dégagements</h2>"]
-    for k, nom in NIVEAUX.items():
-        lignes = "".join(f"<li><b>{escape(a.titre)}</b><br>{escape(a.detail)}"
-                         + "".join(f'<small>Source : <a href="{escape(u)}">{escape(t)}</a></small>' for t, u in a.sources) + "</li>"
-                         for a in alertes if a.niveau == k)
-        if lignes:
-            corps.append(f'<h3>{"Règle tenue" if k == "ok" else nom}</h3><ul class="liste alertes {k}">{lignes}</ul>')
-    return "".join(corps)
-
-
 def _manques():
     return [f"<b>{nom}</b> ({module.ETAT}) : {' ; '.join(module.MANQUE)}."
             for nom, module in (("Bureau", table), ("Armoire", armoire), ("Lit", lit), ("Tête de lit-tablette", tablette))]
@@ -126,7 +112,8 @@ def vues(variante: str) -> dict[str, Vue]:
         "iso": Vue("iso", [], vide="Pas encore rendu"),
         "3d": vue3d.vue(),
         "camera": Vue("camera", [], vide="Pas encore rendu"),
-        "explication": vue_lecture("explication", tete(CHAPO, liens=LIENS) + chiffres(stats) + principes(cartes) + _degagements()
+        "explication": vue_lecture("explication", tete(CHAPO, liens=LIENS) + chiffres(stats) + principes(cartes)
                                    + a_verifier(_manques(), titre="Ce qui manque aux meubles")
                                    + a_verifier(POINTS, titre="À relever sur place")),
+        "controles": controles.vue(),
     }

@@ -10,6 +10,7 @@ from commun.blocs import nombre
 from commun.meuble_controles import Alerte
 from meubles import armoire_bureau as armoire
 from meubles import lit_bureau as lit
+from meubles import penderie_pax as pax
 from pieces.bureau import piece as M
 from pieces.bureau.amenagement import p1
 from pieces.entree import piece as entree
@@ -139,20 +140,19 @@ def alertes():
     m, w, w2 = MESURES, largeur_porte(), largeur_porte_entree()
     ecart = w2 - w
     tete, mur = p1.TETE["y0"], M.PORTE["b"] + w                       # bout de la porte rabattue contre le mur est
-    demi_tour = (f"ouvrir la porte au-delà de 90°, contre le mur est (il reste {n(tete - mur)} avant la tablette ; charnières et poignée à "
-                 "regarder)" if tete - mur > 0 else "")
+    a_fond = (f"l'ouvrir à fond contre le mur est, il reste {n(tete - mur)} avant la tablette, si charnières et poignée le permettent" if tete - mur > 0
+              else "l'ouvrir à fond contre le mur est ne marche pas, la tablette est devant")
+    porte = f"{a_fond} ; la faire coulisser, avec des travaux (proposition P2)."
     cadre = [m["porte_fond"] - c for c in lit.CADRE]
     return impossibles() + [
         _juge(m["armoire_porte"] >= PASSAGE, f"Devant l'armoire : {n(m['armoire_porte'])} quand la porte de la pièce passe",
               f"{PASSAGE} à 70 conseillés pour ouvrir une armoire, {HABILLER} pour s'habiller. Une fois la porte ouverte, il reste "
               f"{n(m['armoire_vantail'])} ; fermée, {n(m['armoire_fond'])}. Seul risque : quelqu'un entre pendant qu'on est devant l'armoire.",
-              f"Solutions : fermer la porte pour s'en servir ; {demi_tour + ' ; ' if demi_tour else ''}passer à la porte coulissante de P2. Avec une armoire de "
-              f"{n(armoire.P_PAX)} portes comprises, il resterait {n(m['armoire_porte'] + armoire.P - armoire.P_PAX)}.", LEBONTRI),
+              f"Solutions : fermer la porte pour se servir de l'armoire ; {porte}", LEBONTRI),
         _juge(m["chaise_porte"] >= PASSAGE, f"Entre la chaise reculée et la porte ouverte : {n(m['chaise_porte'])}",
               f"{PASSAGE} conseillés pour passer, la chaise comptée pour {n(p1.LARGEUR_CHAISE)} de large. C'est le chemin de la porte au lit quand quelqu'un est au bureau. Porte fermée, il reste "
               f"{n(m['chaise_fond'])} derrière la chaise.",
-              f"Solutions : l'accepter, le lit ne sert que quelques nuits ; avancer la chaise ; {demi_tour + ' ; ' if demi_tour else ''}passer à la porte "
-              "coulissante de P2.", COOHOM_PASSAGE),
+              f"Solutions : fermer la porte quand quelqu'un travaille ; {porte} Ou l'accepter, le lit ne sert que quelques nuits par an.", COOHOM_PASSAGE),
         _juge(min(cadre) >= PASSAGE, f"Le long du lit : {n(m['porte_fond'])}, porte ouverte",
               f"{PASSAGE} au moins, 70 si possible. Avec un vrai cadre de lit, {n(min(cadre))} à {n(max(cadre))}.",
               "Solutions : choisir un lit sans débord ; réduire la largeur du lit.", SAINT_GOBAIN),
@@ -163,4 +163,27 @@ def alertes():
               "Même valeur dans les deux pages." if ecart == 0 else
               f"Valeur supposée. À {n(w2)}, avec les charnières à la même place, il resterait {n(m['armoire_porte'] - ecart)} devant l'armoire et "
               f"{n(m['chaise_porte'] - ecart)} à côté de la chaise.", "À mesurer : le passage libre, sans compter le cadre."),
+        _supposes(m, w, w2),
     ]
+
+
+def supposes(m, porte, armoire_p, cadre):
+    """Ce qui reste avec une porte, une profondeur d'armoire et un cadre de lit supposés, paumelles à la même place."""
+    dp, da = porte - largeur_porte(), armoire_p - armoire.P
+    return dict(armoire_porte=m["armoire_porte"] - dp - da, chaise_porte=m["chaise_porte"] - dp, porte_fond=m["porte_fond"] - cadre,
+                chaise_fond=m["chaise_fond"] - cadre)
+
+
+def _supposes(m, w, w2):
+    """Les mêmes passages avec les portes de l'armoire et un cadre de lit, pour les deux largeurs de porte."""
+    cadre, textes, cas = max(lit.CADRE), [], []
+    for porte in dict.fromkeys((w, w2)):
+        s = supposes(m, porte, armoire.P_PAX, cadre)
+        cas.append(s)
+        textes.append(f"porte de {n(porte)} : {n(s['armoire_porte'])} devant l'armoire, {n(s['chaise_porte'])} à côté de la chaise")
+    s = cas[0]
+    return Alerte("ok" if min(v for c in cas for v in c.values()) >= PASSAGE else "verifier",
+                  f"Avec les portes de l'armoire et un cadre de lit : {n(min(c['armoire_porte'] for c in cas))} au plus juste",
+                  f"Supposé : armoire de {n(armoire.P_PAX)} (une PAX de {n(pax.CAISSON)} et ses portes), cadre de {n(cadre)} en plus du matelas. "
+                  f"{' ; '.join(textes).capitalize()}. Dans les deux cas, {n(s['porte_fond'])} le long du lit et {n(s['chaise_fond'])} derrière la chaise.",
+                  (("IKEA, caisson PAX", pax.PAX),))

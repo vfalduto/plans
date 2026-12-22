@@ -1,5 +1,6 @@
 /* @site reel : la chambre-bureau sur le vrai site/, construit par python3 site.py (tests/navigateur/lancer.sh le sert).
-   - Plan, quatre élévations, Explication, à 1440 et 390 px : sans erreur de console, rien ne déborde, dessins lisibles.
+   - Plan, quatre élévations, Explication, Contrôles, à 1440 et 390 px : sans erreur de console, rien ne déborde, dessins lisibles.
+   - 3D : chaque ouverture s'ouvre et se referme, toucher un élément donne ses mesures.
    - Plan : toucher chaque meuble ouvre sa fiche, qui dit ce qui manque.
    - Pages Rangements, Premières propositions, Relevé des mesures : sans erreur, sans débordement. */
 async page => {
@@ -88,7 +89,7 @@ async page => {
   await partie("vues", async () => {
     for (const [largeur, hauteur] of LARGEURS) {
       await page.setViewportSize({width: largeur, height: hauteur});
-      for (const [vue, k] of [["plan", ""], ...ELEVATIONS.map(k => ["coupes", k]), ["explication", ""]]) {
+      for (const [vue, k] of [["plan", ""], ...ELEVATIONS.map(k => ["coupes", k]), ["explication", ""], ["controles", ""]]) {
         const t = `${largeur} px, ${vue} ${k}`;
         await ouvrir(page, `${DOC}#${vue}${k ? "?k=" + k : ""}`);
         await attendre(page, ([v, k]) => {
@@ -98,7 +99,7 @@ async page => {
         }, [vue, k], `${t} : ne s'affiche pas`);
         const d = await debordements(page);
         verifier(d.length === 0, `${t} : déborde (${d.join(" ; ")})`);
-        if (vue !== "explication") {
+        if (!["explication", "controles"].includes(vue)) {
           const i = await illisibles(page, vue);
           verifier(i.n > 0 && i.res.length === 0, `${t} : dessin illisible (${i.res.slice(0, 8).join(" ; ")})`);
         }

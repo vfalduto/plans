@@ -6,9 +6,12 @@
 from commun.modele import Annexe, Changement, Document, Variante
 from pieces.bureau.amenagement import dessin, mesures, rangements, variantes
 
-VERSION = "V3.1"
+VERSION = "V3.2"
 
 CHANGEMENTS = [
+    ("V3.2", "22/12/2026", "Onglet Contrôles : ouvertures et chevauchements essayés, passages, porte de 73 ou de 77, armoire avec ses portes "
+     "et lit avec un cadre, porte à fond contre le mur, coffre du lit, fixation de l'armoire, fenêtre, lumière et prises du bureau, cotes "
+     "supposées. Les dégagements y passent, avec toutes les solutions ; ils quittent l'onglet Explication."),
     ("V3.1", "22/12/2026", "Onglet 3D : la pièce, les meubles de P1 et tout ce qui s'ouvre (porte du couloir, portes de l'armoire, "
      "sommier du lit coffre, fenêtre). Les murs devant s'effacent ; toucher un élément donne ses mesures. Deux cases montrent la place "
      "de la chaise reculée et la porte rabattue contre le mur est. Fenêtre à deux battants et sommier levé de 45° : supposés."),
