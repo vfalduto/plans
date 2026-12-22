@@ -16,7 +16,7 @@ from meubles import lit_chambre as lit
 from meubles import plan_chambre as plan
 from meubles import tete_lit_chambre as tete_lit
 from pieces.chambre import piece
-from pieces.chambre.amenagement import dessin, document, vue3d
+from pieces.chambre.amenagement import controles, dessin, document, vue3d
 
 RENDUS_SITE = Path(__file__).resolve().parents[3] / "site" / "chambre" / "amenagement" / "rendus"
 LIEU = Lieu(piece.SOL, piece.PORTES, "Position dans la chambre")
@@ -187,4 +187,5 @@ def vues(variante: str) -> dict[str, Vue]:
         "3d": vue3d.vue(),
         "camera": vue_camera(RENDUS_SITE, variante, LIEU, piece.CAMERAS),
         "explication": _vue_explication(M),
+        "controles": controles.vue(),
     }

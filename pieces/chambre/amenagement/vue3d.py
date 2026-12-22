@@ -94,7 +94,7 @@ def _planches():
     # ce qui s'ouvre dans les murs, puis les meubles
     ms = E.mobiles()
     rang = {m.nom: i for i, m in enumerate(ms)}
-    murs = {"Porte du couloir": E.OUEST, "Fenêtre, vantail coulissant": E.EST}
+    murs = {"Fenêtre, vantail coulissant": E.EST}    # la porte du couloir reste : effacée avec son mur, on ne la verrait pas s'ouvrir
     for m in ms:
         if m.boites[0][0] != "façade":
             for quoi, boite in m.boites:

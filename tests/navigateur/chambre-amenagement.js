@@ -1,17 +1,17 @@
 /* @site reel : la chambre sur le vrai site/, construit par python3 site.py (tests/navigateur/lancer.sh le sert).
-   - Vues : les six vues et les trois élévations, à 1440, 1100 et 390 px : sans erreur de console ni réponse en
-     erreur, rien ne déborde ; Plan, Coupes, 3D, Explication actives ; Iso et Caméra grisées, « Pas encore rendu ».
+   - Vues : les sept vues et les trois élévations, à 1440, 1100 et 390 px : sans erreur de console ni réponse en
+     erreur, rien ne déborde ; Plan, Coupes, 3D, Explication, Contrôles actives ; Iso et Caméra grisées, « Pas encore rendu ».
    - Pas de comparaison : une seule variante, ni choix de variante ni « Comparer » dans la barre.
    - Plan : toucher le lit ouvre sa fiche (« Coupe sud »), la touche Entrée aussi ; un calque masqué (Cotes,
      Passages libres) masque tous ses éléments.
    - 3D : chaque ouverture s'ouvre et se referme, un seul vantail du placard à la fois, une mesure au toucher, à 1440 et 390 px.
    - Position : sur chaque élévation, seul son trait de coupe est marqué sur le mini-plan.
    - Dessins lisibles : aucune forme noire par défaut de style, aucune étiquette hors de son dessin.
-   - Anciennes adresses, historique (une version figée, un journal de 7 lignes), accueil, page sans JavaScript. */
+   - Anciennes adresses, historique (une version figée, un journal de 8 lignes), accueil, page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/chambre/amenagement/`;
-  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication"];
+  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication", "controles"];
   const GRISEES = ["iso", "camera"];
   const ELEVATIONS = ["est", "sud", "ouest"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
@@ -93,7 +93,7 @@ async page => {
   await ouvrir(page, DOC);
   await page.evaluate(() => localStorage.clear());
 
-  // ------------------------------------------------------------------ les six vues, les trois élévations, trois largeurs
+  // ------------------------------------------------------------------ les sept vues, les trois élévations, trois largeurs
   await partie("vues", async () => {
     for (const [largeur, hauteur] of LARGEURS) {
       await page.setViewportSize({width: largeur, height: hauteur});
@@ -268,7 +268,7 @@ async page => {
       journaux: [...document.querySelectorAll("ol.fil")].map(o => o.children.length),
     }));
     verifier(egal(h.figees, ["V1.2 4 octobre 2026"]), `historique : versions figées ${JSON.stringify(h.figees)}`);
-    verifier(egal(h.journaux, [7]), `historique : journaux ${JSON.stringify(h.journaux)}`);
+    verifier(egal(h.journaux, [8]), `historique : journaux ${JSON.stringify(h.journaux)}`);
     const statuts = await page.evaluate(liens => Promise.all(liens.map(l => fetch(l).then(x => x.status))), h.liens);
     verifier(egal(statuts, [200]), `historique : version figée introuvable ${JSON.stringify(statuts)}`);
   });

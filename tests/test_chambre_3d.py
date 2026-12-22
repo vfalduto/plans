@@ -49,6 +49,10 @@ def test_porte_du_couloir_comme_sur_le_plan():
     assert (x0, x1, y0) == (0, M.PORTE["b"] - M.PORTE["a"], M.PORTE["a"])
 
 
+def test_la_porte_reste_visible_quand_son_mur_s_efface():
+    assert not [p for p in MODELE["planches"] if p["n"] == "Porte du couloir" and "v" in p]
+
+
 def test_placard_et_fenetre():
     a, b = M.PLACARD["porte"]
     nord, sud = _ouvert("Placard, vantail nord"), _ouvert("Placard, vantail sud")

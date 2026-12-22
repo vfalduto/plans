@@ -15,7 +15,7 @@ NATURE, ETAT = "fabriqué", "dessiné, pas encore de plan de fabrication"
 
 COTES = Cotes()
 PLACE = COTES("Du décroché au mur sud", piece.P - piece.DECROCHE["y1"], "supposée",
-              "lue dans la pièce, d'après le relevé : à mesurer devant, au fond et à la hauteur du plan", critique=True)
+              "Lue dans la pièce, d'après le relevé : à mesurer devant, au fond et à la hauteur du plan.", critique=True)
 L = COTES("Plan, longueur", PLACE, "choisie", "toute la place, sans jeu : le jeu de pose reste à décider")
 P = COTES("Plan, profondeur", 42, "choisie", "2 de plus que les commodes")
 EP = COTES("Plan, épaisseur", 3, "choisie", "bois massif ou lamellé-collé")

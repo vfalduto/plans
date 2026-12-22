@@ -247,7 +247,7 @@ def test_document():
     (var,) = d.variantes
     assert (var.id, var.version, len(var.changements), var.figees) == ("", document.VERSION, len(document.CHANGEMENTS), document.FIGEES_ANCIENNES)
     modele.verifier(d, d.generer(""))
-    assert list(V()) == ["plan", "coupes", "iso", "3d", "camera", "explication"]
+    assert list(V()) == ["plan", "coupes", "iso", "3d", "camera", "explication", "controles"]
     assert modele.vues_du_document("amenagement", V()) == tuple(V())
 
 def test_zones_confrontees_a_leur_meuble():
@@ -312,7 +312,8 @@ def test_liens_internes():
     for cle, v in V().items():
         for e in v.elements:
             for a in balises(e.scene + e.fiche + v.fiche, "a"):
-                assert a["href"].startswith("#") or a["href"] == "historique.html", (cle, a["href"])
+                sources = cle == "controles" and a["href"].startswith("https://")
+                assert a["href"].startswith("#") or a["href"] == "historique.html" or sources, (cle, a["href"])
 
 def test_aucun_interdit():
     tout = "".join(v.fiche + e.scene + e.fiche for cle, v in V().items() if cle != "3d" for e in v.elements)   # la 3D a ses commandes
