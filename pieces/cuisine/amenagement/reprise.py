@@ -25,7 +25,7 @@ def texte() -> str:
 def texte_porte() -> str:
     """L'explication courte pour la porte du cellier, en texte simple."""
     p = M.PORTE
-    return (f"À essayer avant de construire : aucune notice lue ne couvre deux portes de {virg(p['l'])} de large et {virg(p['h'])} de "
+    return (f"Proposition à décider, et à essayer avant de construire : aucune notice lue ne couvre deux portes de {virg(p['l'])} de large et {virg(p['h'])} de "
             "haut, l'une entraînant l'autre. L'essai et ses limites sont dans l'Explication. Ni le petit mur ni C1 ne sont construits.")
 
 

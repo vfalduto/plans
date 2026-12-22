@@ -983,7 +983,7 @@ PT_CANDIDATS = [
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
     ("V13.39", "22/12/2026",
-     "Entrée du cellier : deux portes coulissantes, la première entraîne la seconde, derrière un petit mur de 42 qui finit au "
+     "Proposition à décider pour l'entrée du cellier : deux portes coulissantes, la première entraîne la seconde, derrière un petit mur de 42 qui finit au "
      "ras du plan de B6 et des étagères. Passage de 69 au lieu de 61. Le mur, la poche et la joue font 10,1 d'épaisseur en "
      "tout. C1 passe à 64 pour le lave-vaisselle ; C2 ne bouge pas. Le seau va sous les étagères, l'interrupteur S2 sur le "
      "mur du fond. Plan de B6 : 42 ; étagères du cellier : 42 de profondeur, 1,1 de moins en longueur. Découpe, montage, achats "

@@ -1,4 +1,4 @@
-"""La porte coulissante du cellier, dans l'Explication : pourquoi cette épaisseur, le mur vu de près, les trois positions, la
+"""La porte coulissante proposée pour le cellier, dans l'Explication : pourquoi cette épaisseur, le mur vu de près, les trois positions, la
 découpe, le montage, les achats, l'essai.
 
 Toutes les cotes viennent de modele.py (PORTE, ENCOCHES, blocs de l'enveloppe) ; la découpe et les achats en sont tirés. Prix relevés
@@ -287,7 +287,7 @@ def section():
     barres_ = " ; ".join(" + ".join(virg(v) for v in b) for b in barres())
     return f"""<h2>Porte du cellier</h2>
 <p><b>{escape(reprise.texte_porte())}</b></p>
-<p>Deux portes coulissent sur un rail double, derrière un petit mur de {f(M.CLOISON_Y1)}. On tire la première : elle roule seule sur
+<p>La proposition : deux portes coulissent sur un rail double, derrière un petit mur de {f(M.CLOISON_Y1)}. On tire la première : elle roule seule sur
 {virg(p["course"])}, puis elle entraîne la seconde. Ouvertes, elles disparaissent dans la poche et laissent
 <b>{f(M.PASSAGE_CELLIER)}</b>. Le mur, le plan de B6 et les étagères du cellier finissent sur la même ligne : pas de rebord.</p>
 {dessin_positions()}
