@@ -54,9 +54,9 @@ def _polygone_croise(coins, x, y, jeu):
 
 
 def _placees(m, planches):
-    """(planche, bornes dans la pièce)."""
+    """(planche, bornes dans la pièce), une fois par morceau d'une planche entaillée."""
     dx, dy = m.position
-    return [(p, ((p.x[0] + dx, p.x[1] + dx), (p.y[0] + dy, p.y[1] + dy), p.z)) for p in planches]
+    return [(p, ((x[0] + dx, x[1] + dx), (y[0] + dy, y[1] + dy), z)) for p in planches for x, y, z in p.boites]
 
 
 def _liste(noms, n=4):
@@ -80,7 +80,8 @@ def panneaux(m, ch):
 def chevauchements(m):
     """Paires de planches dont l'intersection a un volume, le meuble fermé."""
     ps = m.planches
-    return [(a.nom, b.nom) for i, a in enumerate(ps) for b in ps[i + 1:] if _croise(a.bornes, b.bornes)]
+    return [(a.nom, b.nom) for i, a in enumerate(ps) for b in ps[i + 1:]
+            if _croise(a.bornes, b.bornes) and any(_croise(x, y) for x in a.boites for y in b.boites)]
 
 
 def volumes(m, obstacles):
@@ -190,7 +191,7 @@ def _butee_posee(m, mob, siennes, obstacles):
 
 def conflits(m):
     """Paires (a, b) : a ne s'ouvre pas en entier quand b est déjà ouvert, ou l'inverse."""
-    par = {x.nom: [p.bornes for p in m.planches if p.mobile == x.nom] for x in m.mobiles}
+    par = {x.nom: [b for p in m.planches if p.mobile == x.nom for b in p.boites] for x in m.mobiles}
     sortie = []
     for i, a in enumerate(m.mobiles):
         for b in m.mobiles[i + 1:]:
@@ -259,15 +260,50 @@ def fleche(m, p, kg):
     return inst, inst * (1 + mat["kdef"])
 
 
+def fleche_appuis(raideur, q, lg, portee):
+    """[(flèche en mm, longueur de référence en mm, où)] d'une planche de `lg` mm sur des appuis tous les `portee` mm,
+    centrés sur elle : au milieu des travées, puis au bout qui dépasse. `raideur` : E I (N mm²) ; `q` : N/mm. Chaque
+    travée et chaque bout est chargé seul (équation des trois moments), et seules les charges qui font descendre le point
+    s'ajoutent : le pire chargement partiel. Un bout se juge sur deux fois sa longueur (porte-à-faux, Eurocode 5, 7.2)."""
+    n = max(1, int(lg / portee + 1e-6))
+    a = max(0.0, (lg - n * portee) / 2)
+    milieu, bout = [0.0] * n, 0.0
+    for charge in range(-1, n + 1):                          # -1 et n : les deux bouts ; sinon une travée
+        mo = [0.0] * (n + 1)                                 # moments sur appuis, positifs vers le bas
+        if charge in (-1, n):
+            mo[max(charge, 0)] = -q * a * a / 2
+        second = [-q * portee ** 2 / 4 * (charge in (i - 1, i)) for i in range(n + 1)]
+        for _ in range(60):                                  # converge vite : la diagonale vaut quatre fois ses voisines
+            for i in range(1, n):
+                mo[i] = (second[i] - mo[i - 1] - mo[i + 1]) / 4
+        for i in range(n):
+            propre = 5 * q * portee ** 4 / 384 if charge == i else 0
+            milieu[i] += max(0, propre + (mo[i] + mo[i + 1]) * portee ** 2 / 16) / raideur
+        pente = (q * portee ** 3 / 24 if charge == 0 else 0) + mo[0] * portee / 3 + mo[1] * portee / 6
+        bout += max(0, (q * a ** 4 / 8 if charge == -1 else 0) - pente * a) / raideur
+    return [(max(milieu), portee, "entre deux appuis")] + ([(bout, 2 * a, "au bout qui dépasse")] if a else [])
+
+
+def _fleche_charge(m, p, charge):
+    """(immédiate, finale, longueur de référence, où), en cm : le point qui fléchit le plus pour sa longueur."""
+    lg = p.dims[0]
+    if not charge.portee or lg <= charge.portee:
+        return *fleche(m, p, charge.kg), lg, ""
+    mat = PHYSIQUE[m.panneaux[m.cle_panneau(p)]["matiere"]]
+    raideur = mat["E"] * (10 * p.dims[1]) * (10 * p.dims[2]) ** 3 / 12
+    inst, ref, ou = max(fleche_appuis(raideur, charge.kg * 9.81 / (10 * charge.portee), 10 * lg, 10 * charge.portee),
+                        key=lambda t: t[0] / t[1])
+    return inst / 10, inst / 10 * (1 + mat["kdef"]), ref / 10, ou
+
+
 def fleches(m):
     sortie = []
     for charge in m.charges:
         lot = [p for p in m.planches if p.piece == charge.piece and p.panneau]
         if not lot:
             continue
-        p = max(lot, key=lambda p: fleche(m, p, charge.kg)[1])
-        inst, fin = fleche(m, p, charge.kg)
-        lg = p.dims[0]
+        p = max(lot, key=lambda p: (lambda t: t[1] / t[2])(_fleche_charge(m, p, charge)))
+        inst, fin, lg, ou = _fleche_charge(m, p, charge)
         mat = PHYSIQUE[m.panneaux[m.cle_panneau(p)]["matiere"]]
         if fin > lg / 150:
             niveau = "bloquant"
@@ -278,8 +314,10 @@ def fleches(m):
         suite = {"bloquant": "Trop souple : raccourcir, épaissir ou ajouter un appui.",
                  "verifier": "Limite : à éprouver avec la vraie charge.",
                  "conseil": "Solide, mais le creux se verra.", "ok": "Invisible à l'œil."}[niveau]
-        sortie.append(Alerte(niveau, f"{charge.piece} : fléchit de {cote(fin * 10)} mm sous {cote(charge.kg)} kg",
-                             f"Portée de {cote(lg)}, soit l/{lg / fin:.0f} après des années ({cote(inst * 10)} mm le premier jour). "
+        appuis = f", appuis tous les {cote(charge.portee)}, au pire {ou}" if ou else ""
+        sortie.append(Alerte(niveau, f"{charge.piece} : fléchit de {cote(fin * 10, 2 if ou and fin < 0.05 else None)} mm sous {cote(charge.kg)} kg"
+                             + (" par travée" if ou else ""),
+                             f"Portée de {cote(lg)}{appuis}, soit l/{lg / fin:.0f} après des années ({cote(inst * 10)} mm le premier jour). "
                              f"{suite} Charge supposée : {charge.source}.",
                              (mat["source"], _EC5, _SAG) + (((charge.source, charge.url),) if charge.url else ())))
     return sortie

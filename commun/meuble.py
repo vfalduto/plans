@@ -129,7 +129,10 @@ class Planche:
     `fil` : l'axe de sa longueur. `panneau` : clé du panneau où elle se coupe ; un tuple : le premier assez large ;
     vide : pièce qu'on ne coupe pas (pied, meuble entier). `matiere` : celle du panneau si elle est vide. `mobile` : la
     porte ou le tiroir dont elle fait partie. `butee` : la porte qu'elle arrête ; elle est alors posée au mur, hors du
-    meuble : comptée au débit et dans les volumes, pas dans ses cotes hors tout."""
+    meuble : comptée au débit et dans les volumes, pas dans ses cotes hors tout.
+    `morceaux` : une pièce entaillée ou rainurée, en boîtes (x, y, z) sans chevauchement ; x, y, z restent la pièce à
+    couper (débit, panneau, cotes hors tout, poids), les morceaux font l'iso, la 3D, Blender et les chevauchements.
+    `forme` : « cyl_y » pour un rond d'axe y. `repere` : son repère au débit, s'il est choisi par la fiche."""
     piece: str
     nom: str
     ou: str
@@ -143,10 +146,18 @@ class Planche:
     note: str = ""
     mobile: str = ""
     butee: str = ""
+    morceaux: tuple = ()
+    forme: str = ""
+    repere: str = ""
 
     @property
     def bornes(self):
         return self.x, self.y, self.z
+
+    @property
+    def boites(self):
+        """Le bois tel qu'il est : ses morceaux, ou sa boîte entière."""
+        return self.morceaux or (self.bornes,)
 
     @property
     def dims(self):
@@ -221,11 +232,14 @@ class Cotes(list):
 
 @dataclass(frozen=True)
 class Charge:
-    """Charge supposée sur les planches dont le nom au débit est `piece`, répartie sur la portée."""
+    """Charge supposée sur les planches dont le nom au débit est `piece`, répartie sur la portée. `portee` : l'écart
+    entre deux appuis d'une planche posée sur plusieurs, centrés sur elle ; les bouts dépassent. Sans portée, la planche
+    ne repose que sur ses deux bouts."""
     piece: str
     kg: float
     source: str
     url: str = ""
+    portee: float = 0
 
 
 @dataclass
@@ -257,6 +271,10 @@ class Meuble:
         inconnus = {n for p in self.planches for n in (p.mobile, p.butee) if n} - {m.nom for m in self.mobiles}
         if inconnus:
             raise ValueError(f"{self.nom} : porte ou tiroir non déclaré : {', '.join(sorted(inconnus))}")
+        dehors = [p.nom for p in self.planches for b in p.morceaux
+                  if any(a0 < p0 - 1e-6 or a1 > p1 + 1e-6 or a1 <= a0 for (a0, a1), (p0, p1) in zip(b, p.bornes))]
+        if dehors:
+            raise ValueError(f"{self.nom} : morceau vide ou hors de sa pièce : {', '.join(dict.fromkeys(dehors))}")
 
     def cle_panneau(self, p):
         """Le panneau d'une planche ; parmi plusieurs, le premier assez large (le dernier si aucun ne l'est)."""
@@ -276,23 +294,27 @@ def hors_tout(planches):
 
 
 def volumes(m, ouverts=()):
-    """Les boîtes du meuble dans le repère de la pièce ; `ouverts` : noms des portes et tiroirs à dessiner ouverts."""
+    """Les boîtes du meuble dans le repère de la pièce ; `ouverts` : noms des portes et tiroirs à dessiner ouverts. Les
+    morceaux d'une pièce entaillée partagent son nom comme `groupe` : sans joint entre eux."""
     mobiles = {x.nom: x for x in m.mobiles}
     dx, dy = m.position
     sortie = []
     for p in m.planches:
-        nom, bornes = p.nom, p.bornes
+        nom, boites = p.nom, p.boites
         if p.mobile in ouverts:
             mob = mobiles[p.mobile]
-            nom, bornes = nom.replace(mob.nom, f"{mob.nom} ({mob.mot})", 1), mob.deplacer(bornes)
-        (x0, x1), (y0, y1), (z0, z1) = bornes
-        sortie.append(Piece(nom, *(round(v, 3) for v in (dx + x0, dx + x1, dy + y0, dy + y1, z0, z1)), m.matiere(p)))
+            nom, boites = nom.replace(mob.nom, f"{mob.nom} ({mob.mot})", 1), [mob.deplacer(b) for b in boites]
+        for i, ((x0, x1), (y0, y1), (z0, z1)) in enumerate(boites):
+            sortie.append(Piece(nom if len(boites) == 1 else f"{nom}, morceau {i + 1}",
+                                *(round(v, 3) for v in (dx + x0, dx + x1, dy + y0, dy + y1, z0, z1)), m.matiere(p),
+                                nom if len(boites) > 1 and not p.forme else "", p.forme))
     return sortie
 
 
 # ------------------------------------------------------------------ débit et plan de découpe
 def pieces(m):
-    """Une ligne par pièce à couper, repérée : mêmes nom, cotes et épaisseur, même repère."""
+    """Une ligne par pièce à couper, repérée : mêmes nom, cotes et épaisseur, même repère (celui de la planche, si elle
+    en a un)."""
     lignes, vus, rangs = [], {}, Counter()
     for p in m.planches:
         if not p.panneau:
@@ -301,7 +323,10 @@ def pieces(m):
         cle = (p.groupe, p.piece, lg, lr, ep)
         if cle not in vus:
             rangs[p.groupe] += 1
-            vus[cle] = f"{m.groupes[p.groupe][0]}{rangs[p.groupe]}"
+            rep = p.repere or f"{m.groupes[p.groupe][0]}{rangs[p.groupe]}"
+            if rep in vus.values():
+                raise ValueError(f"{m.nom} : deux pièces différentes ont le repère {rep}")
+            vus[cle] = rep
         lignes.append(dict(grp=p.groupe, nom=p.piece, L=lg, l=lr, ep=ep, ou=p.ou, note=p.note, rep=vus[cle],
                            panneau=m.cle_panneau(p), planche=p.nom))
     return lignes
@@ -315,7 +340,12 @@ def debit(m, ps):
         d["n"] += 1
         if p["ou"] not in d["ous"]:
             d["ous"].append(p["ou"])
-    return sorted(par.values(), key=lambda d: (list(m.groupes).index(d["grp"]), int(d["rep"][1:])))
+    return sorted(par.values(), key=lambda d: list(m.groupes).index(d["grp"]))   # dans un groupe, l'ordre des planches
+
+
+def _rang(rep):
+    """A2 avant A10 ; un repère choisi par la fiche se range par son texte."""
+    return (rep[0], int(rep[1:])) if rep[0].isalpha() and rep[1:].isdigit() else (rep, 0)
 
 
 def trop_grande(p, F):
@@ -388,7 +418,7 @@ def chiffrage(m):
         else:
             cal[cle] = calepiner([(p["rep"], p["L"], p["l"]) for p in lst], F, m.trait)
             q, unite = len(cal[cle]), "u"
-            note = "repères " + ", ".join(sorted({p["rep"] for p in lst}, key=lambda r: (r[0], int(r[1:]))))
+            note = "repères " + ", ".join(sorted({p["rep"] for p in lst}, key=_rang))
         lignes.append(dict(poste=F["nom"], ref=F["ref"], mag=F["mag"], q=q, unite=unite, pu=F["prix"],
                            statut=F["statut"], url=F["url"], note=note, panneau=True))
     if m.chant:

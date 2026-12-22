@@ -42,6 +42,12 @@ Une porte : `Porte("porte", x, y, sens, angle)` dans `mobiles`, et `mobile="port
 `butee="porte"` ; elle compte dans le débit et les volumes, pas dans les cotes hors tout. Un nom en double, une nature inconnue ou une porte non déclarée arrêtent la construction.
 Les cotes et flèches posées à la main dans un dessin lisent les planches, jamais un nombre recopié.
 
+Une pièce entaillée ou rainurée : la planche garde sa boîte entière (débit, panneau, achats) et reçoit `morceaux=((x, y, z), …)`,
+les boîtes du bois qui reste ; l'iso, Blender et les chevauchements les suivent. `trois_vues` et `projeter` dessinent la boîte
+entière. Un rond : `forme="cyl_y"`. `repere="M"` impose le repère du débit.
+Une planche posée sur plusieurs appuis : `Charge("Tablette", 14, "livres", portee=55)`, 14 kg par travée de 55 ; les bouts qui
+dépassent sont calculés aussi. Sans `portee`, la planche ne tient que par ses deux bouts : plus prudent.
+
 Plusieurs compositions d'un même meuble : une `Variante` du document par composition, et `vues(variante)` qui rend toutes les
 vues de celle-ci. Le choix est dans la barre, le même pour tous les onglets.
 
