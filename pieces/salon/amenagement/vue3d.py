@@ -9,6 +9,7 @@ import math
 from functools import cache
 
 from commun.blocs import cotes_meuble
+from commun.formes import barre
 from commun.meuble import MATIERES as MATIERES_MEUBLE
 from commun.meuble import cote
 from commun.meuble_pages import onglet_3d
@@ -29,6 +30,8 @@ MATIERES = {   # une couleur, [couleur, opacité], ou une couleur par valeur d'u
     "dos": MATIERES_MEUBLE["fibre"][0][0], "acier": MATIERES_MEUBLE["acier"][0][0], "noir": MATIERES_MEUBLE["noir"][0][0],
     "canape": "#A3A29E", "table": "#6E4A34", "siege": "#D9772B", "lampe": "#F3E3BF", "tapis": "#B9A88E", "pot": "#C9B8A0",
     "plante": "#6E8B5A", "livre": "#7F8FA0", "rideau": "#DDD3BF", "image": "#FBFBF8", "faisceau": ["#F2C94C", 0.22], "support": "#D8CDB8",
+    "bois_clair": "#D9B98A", "tige": "#7A7F4A", "lin": "#E4DAC6", "nuit": "#2A2A2D", "verre_sombre": "#1B2C3E",
+    "livre_a": "#8C3B2E", "livre_b": "#2F4F5A", "livre_c": "#C9B27C", "livre_d": "#4F7FA0",
 }
 _DES_FICHES = {"chene": "bois", "chene_v": "bois", "fibre": "dos", "pin_noir": "noir", "acier": "acier", "noir": "noir"}
 DEPART = {"az": 0.78, "el": 0.62}                 # depuis le sud-est, comme la vue iso : enfilade à gauche, canapé au fond
@@ -153,15 +156,40 @@ def _planches():
 @cache
 def _formes():
     """(formes, dessins) : ce qui remplace à l'écran les volumes simples de même nom et de même état."""
-    tissu, pieds = formes.canape()
-    dessins = {"canape": tissu, "canape_pieds": pieds, "chaise": formes.chaise()}
-    liste = [dict(n="Canapé", m="canape", o="canape"), dict(n="Canapé", m="acier", o="canape_pieds")]
+    liste, dessins, groupes = [], {"chaise": formes.chaise()}, {}
+
+    def ajouter(nom, si, matiere, quoi, cle, **d):
+        """quoi : une liste de formes, ou (modèle allégé, sa place)."""
+        if isinstance(quoi, tuple):
+            cle, place = quoi[0], quoi[1]
+            dessins[cle] = {"u": f"modeles/{cle}.json"}
+            d |= dict(p=[_r(v) for v in place["p"]], e=round(place["e"], 4))
+        else:
+            dessins.setdefault(cle, quoi)
+        liste.append(dict(n=nom, o=cle) | ({"m": matiere} if matiere else {}) | ({"si": si} if si else {}) | d)
+
+    for b in [b for b in M.ENVELOPPE if b.role != "baie"] + M.MEUBLES:
+        if not E.des_fiches(b):
+            groupes.setdefault((E.element(b)[0], _jetons(b)), {})[b.nom] = bornes(b)
+    groupes["Baie", ""] = dict(enumerate(E.baie()))
+    for (nom, si), blocs in groupes.items():
+        for i, (matiere, quoi) in enumerate(formes.de(nom, blocs)):
+            ajouter(nom, si, matiere, quoi, f"{nom} {si} {i}")
     for config, jeton in options.JETON_TABLE.items():
-        dessins |= {f"table_{config}": formes.table(config), f"table_basse_{config}": formes.table_basse(config)}
-        liste.append(dict(n="Table fermée" if config == "f" else "Table ouverte", m="table", o=f"table_{config}", si=jeton))
-        liste.append(dict(n="Table basse" if config == "f" else "Table basse, rangée debout", m="table", o=f"table_basse_{config}", si=jeton))
-        liste += [dict(n=f"Chaise {i + 1}", m="table", o="chaise", si=jeton, p=[_r(x), _r(y), 0], a=_r(a)) for i, (x, y, a) in enumerate(M.CHAISES[config])]
-    return liste, {k: [_ronds(f) for f in v] for k, v in dessins.items()}
+        for i, (x, y, a) in enumerate(M.CHAISES[config]):
+            ajouter(f"Chaise {i + 1}", jeton, "table", dessins["chaise"], "chaise", p=[_r(x), _r(y), 0], a=_r(a))
+    for k, *_ in projection.POSITIONS:
+        nom, si = nom_projecteur(k), f"projecteur:{k}"
+        boitier, *tige = [p for p in _planches() if p["n"] == nom]
+        x0, x1, y0, y1, z0, z1 = boitier["b"]
+        for matiere, quoi in formes.projecteur(x1 - x0, y1 - y0, z1 - z0):
+            ajouter(nom, si, matiere, quoi, f"projecteur {'plan' if tige else 'choisi'} {matiere}", p=[_r((x0 + x1) / 2), _r((y0 + y1) / 2), _r((z0 + z1) / 2)],
+                    **({"a": boitier["a"]} if "a" in boitier else {}))
+        for t in tige:
+            a0, a1, b0, b1, c0, c1 = t["b"]
+            x, y = (a0 + a1) / 2, (b0 + b1) / 2
+            ajouter(nom, si, "noir", [barre((x, y, c0), (x, y, c1), (a1 - a0) / 2)], f"{nom} tige")
+    return liste, {k: _ronds(v) for k, v in dessins.items()}
 
 
 def _ronds(v):
@@ -224,10 +252,10 @@ def _fiches():
     fiches["Étagères, montants"][0] = (f"{M.MONTANTS['n']} montants de {cote(M.MONTANTS['l'])} × {cote(M.MONTANTS['p'])}, "
                                        f"de {cote(M.MONTANTS['z0'])} à {cote(M.MONTANTS['z1'])} du sol")
     fiches["Enfilade, pieds"][0] = f"{sum(p.piece == 'Pied' for p in E.meubles()[0][1].planches)} pieds, h {cote(enfilade.ENFILADE['pieds'])}"
-    fiches["Canapé"] = [f"{cote(cn['l'])} × {cote(cn['p'])}, h {cote(cn['dos'])}, assise à {cote(cn['assise'])}", cn["nom"] + ".", "Forme redessinée d'après les cotes. " + formes.HORS_VOLUME["Canapé"]]
+    fiches["Canapé"] = [f"{cote(cn['l'])} × {cote(cn['p'])}, h {cote(cn['dos'])}, assise à {cote(cn['assise'])}", cn["nom"] + ".", "Forme redessinée d'après les cotes."]
     fiches["Desserte"] = [cotes_meuble(dict(x0=d["x0"], x1=d["x1"], y0=d["y0"], y1=d["y1"], z1=d["z1"])) + " cm", "Sur roulettes."]
     fiches["Vinyles"] = [f"Environ {round(M.VINYLES, -1):.0f} disques, sur deux niveaux"]
-    fiches["Meuble bas"] = [f"{cote(k['l'])} × {cote(k['p'])}, h {cote(k['z1'])} cm", "Volume simple : ses façades restent fermées ici."]
+    fiches["Meuble bas"] = [f"{cote(k['l'])} × {cote(k['p'])}, h {cote(k['z1'])} cm", "Ses façades restent fermées ici. Poignées indicatives."]
     fiches["Écran du plan"] = [f"Image de {cote(M.ECRAN['l'])} × {cote(M.ECRAN['h'])}, bas à {cote(M.ECRAN['bas'])}", "Le mur sert d'écran."]
     fiches["Table fermée"] = [f"Ronde, Ø {cote(t['d'])}, h {cote(t['z1'])}", "Table à volets et allonges, à trouver. Pieds indicatifs."]
     fiches["Table ouverte"] = [f"{cote(t['ouvert'])} × {cote(t['d'])}, h {cote(t['z1'])}",
@@ -238,8 +266,8 @@ def _fiches():
     dire("Suspension", f"À {cote(M.SUSPENSION['z0'] - t['z1'])} au-dessus de la table. Elle ne suit pas la table ouverte.")
     fiches["Table basse"] = [f"{cote(tb['l'])} × {cote(tb['p'])}, h {cote(tb['z1'])} cm", tb["nom"] + ".", f"À {cote(tb['ecart'])} du canapé."]
     fiches["Table basse, rangée debout"] = [f"{cote(tb['l'])} × {cote(tb['z1'])}, h {cote(tb['p'])} cm", "Rangée devant l'enfilade quand la table est ouverte."]
-    fiches["Siège DYVLINGE"] = [f"{cote(dy['l'])} × {cote(dy['p'])}, h {cote(dy['h'])}, assise à {cote(dy['assise'])}", "IKEA, pivotant. Volume simple."]
-    fiches["Chilienne"] = [f"{cote(ch['long'])} × {cote(ch['l'])}, dépliée", "Volume simple."]
+    fiches["Siège DYVLINGE"] = [f"{cote(dy['l'])} × {cote(dy['p'])}, h {cote(dy['h'])}, assise à {cote(dy['assise'])}", "IKEA, pivotant. Forme redessinée d'après les cotes."]
+    fiches["Chilienne"] = [f"{cote(ch['long'])} × {cote(ch['l'])}, dépliée", "Forme indicative."]
     dire("Chilienne pliée", "Contre le mur sud quand la table est ouverte.")
     fiches["Rideau"] = [f"Replié sur {cote(M.RIDEAU['y1'] - M.RIDEAU['y0'])}, rail à {cote(M.RIDEAU['rail'])}", M.RIDEAU["nom"][0].upper() + M.RIDEAU["nom"][1:] + "."]
     for nom in ("Livres des étagères", "Objets des étagères", "Objets de la table basse", "Cadres du canapé"):
@@ -253,6 +281,8 @@ def _fiches():
             fiches[nom] = [f"Dessus à {cote(_union(boites[nom])[5])} du sol", "Indicatif : ce support n'est pas dessiné sur le plan."]
     fiches["Faisceau"] = ["De l'objectif aux quatre coins de l'image", "Calculé par l'onglet Projection."]
     fiches["Image projetée"] = ["La plus grande image possible depuis cette place", f"Le plan garde une image de {cote(M.ECRAN['l'])} de large. Chiffres : onglet Projection."]
+    for nom, (_, phrase) in formes.HORS_VOLUME.items():
+        dire(nom, phrase)
     empeches = _empeches()
     for m in E.mobiles():
         for phrase in empeches.get(m.nom, {}).values():
@@ -295,7 +325,7 @@ def donnees() -> dict:
     mobiles, genes, planches = E.mobiles(), E.genes(), _planches()
     ts = [p["b"] for p in planches if p["n"].startswith("Étagères")]
     x0, x1, y0, y1, _, z1 = _union(ts)
-    return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
+    return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches} | {f["m"] for f in _formes()[0] if "m" in f})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
                 couches=[dict(id="plafond", voile=False), dict(id="faisceau", voile=False)],
                 modele=dict(formes=_formes()[0], dessins=_formes()[1], planches=planches, mobiles=[_mobile(m) for m in mobiles], genes=genes, fiches=_fiches(),
                             marques=[dict(n="Étagères, montants", t="accroche à revoir", p=[_r(x1), _r((y0 + y1) / 2), _r(z1 + 22)])]))

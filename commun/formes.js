@@ -1,9 +1,13 @@
-/* Formes arrondies pour la visionneuse (commun/visionneuse.js), depuis leur description (commun/formes.py) : cotes en cm, repère du
+/* Formes arrondies pour la visionneuse (commun/visionneuse.js), depuis leur description (commun/formes.py) ou un modèle allégé : cotes en cm, repère du
    modèle (x, y, z vers le haut). Chaque forme rend des points et des triangles ; three.js reçoit (x, z, y).
    coussin : b boîte, r arrondi des arêtes, g creux des bords par rapport au milieu (épaisseur la plus petite), i inclinaison
    tour    : p [[rayon, z], …] profil tourné autour de la verticale de c [x, y] ; un point écrit deux fois fait une arête vive
    barre   : d et a, les deux bouts [x, y, z] ; r [rayon en d, rayon en a]
    contour : p [[x, y], …] contour convexe, z [bas, haut], r arrondi des arêtes
+   boite   : b boîte aux arêtes vives (livres, cadres)
+   bande   : p [[u, v], …] une ligne, e son épaisseur, étirée sur s [début, fin] selon axe « y » (u, v = x, z), « z » (x, y)
+             ou « x » (y, z) : toile, rideau
+   feuille : de d à a [x, y, z], l largeur, h hauteur de l'arc
    inclinaison i : [axe, degrés, x, y, z] autour d'un axe passant par ce point. */
 import * as T from "./three/three.module.min.js";
 
@@ -81,7 +85,50 @@ function contour({p, z, r}) {
   return anneaux([...quart.map(([e, h]) => anneau(e, z[0] + h)), ...quart.reverse().map(([e, h]) => anneau(e, z[1] - h))]);
 }
 
-const FORMES = {coussin, tour, barre, contour}, AXES = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]};
+function boite({b}) {
+  const m = maillage();
+  for (let i = 0; i < 3; i++) for (const cote of [0, 1]) {
+    const [u, v] = [(i + 1) % 3, (i + 2) % 3];
+    const coins = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) => { const p = []; p[i] = b[2 * i + cote]; p[u] = b[2 * u + x]; p[v] = b[2 * v + y]; return m.point(p, i + "" + cote); });
+    m.carre(...(cote ? coins : coins.reverse()));
+  }
+  return m;
+}
+
+function bande({p, e, s, axe}) {
+  const m = maillage(), poser = (u, v, w, cle) => m.point(axe === "y" ? [u, w, v] : axe === "z" ? [u, v, w] : [w, u, v], cle);
+  const bords = p.map((q, i) => {
+    const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const n = [(b[1] - a[1]) / l * e / 2, (a[0] - b[0]) / l * e / 2];
+    return [[q[0] - n[0], q[1] - n[1]], [q[0] + n[0], q[1] + n[1]]];
+  });
+  for (let i = 0; i < p.length - 1; i++) {
+    for (const c of [0, 1]) {                                  // les deux faces, puis les deux chants
+      const f = [poser(...bords[i][c], s[0], "f" + c), poser(...bords[i + 1][c], s[0], "f" + c), poser(...bords[i + 1][c], s[1], "f" + c), poser(...bords[i][c], s[1], "f" + c)];
+      m.carre(...(c ? f : f.reverse()));
+      const g = [poser(...bords[i][0], s[c], "c" + c), poser(...bords[i + 1][0], s[c], "c" + c), poser(...bords[i + 1][1], s[c], "c" + c), poser(...bords[i][1], s[c], "c" + c)];
+      m.carre(...(c ? g.reverse() : g));
+    }
+  }
+  for (const [i, sens] of [[0, 1], [p.length - 1, 0]]) {
+    const f = [poser(...bords[i][0], s[0], "b" + i), poser(...bords[i][1], s[0], "b" + i), poser(...bords[i][1], s[1], "b" + i), poser(...bords[i][0], s[1], "b" + i)];
+    m.carre(...(sens ? f.reverse() : f));
+  }
+  return m;
+}
+
+/* une feuille : mince, vue des deux côtés */
+function feuille({d, a, l, h}) {
+  const m = maillage(), n = 7, plat = Math.hypot(a[0] - d[0], a[1] - d[1]) || 1, cote = [(a[1] - d[1]) / plat, (d[0] - a[0]) / plat];
+  const rangs = Array.from({length: n + 1}, (_, i) => {
+    const t = i / n, w = l / 2 * Math.sin(Math.PI * t ** 0.8), c = [0, 1, 2].map(k => d[k] + (a[k] - d[k]) * t + (k === 2 ? 4 * h * t * (1 - t) : 0));
+    return [-1, 0, 1].map(s => m.point([c[0] + s * w * cote[0], c[1] + s * w * cote[1], c[2]]));
+  });
+  for (let i = 0; i < n; i++) for (const s of [0, 1]) m.carre(rangs[i][s], rangs[i + 1][s], rangs[i + 1][s + 1], rangs[i][s + 1]);
+  return m;
+}
+
+const FORMES = {coussin, tour, barre, contour, boite, bande, feuille}, AXES = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]};
 
 /* une géométrie three.js pour une liste de formes ; une forme inconnue ou vide lève une erreur (la visionneuse garde le volume simple) */
 export function dessiner(liste) {
@@ -103,6 +150,25 @@ export function dessiner(liste) {
   const forme = new T.BufferGeometry();
   forme.setAttribute("position", new T.Float32BufferAttribute(points, 3));
   forme.setIndex(triangles);
+  forme.computeVertexNormals();
+  return forme;
+}
+
+/* un maillage allégé (outils/modele_3d.py), à son adresse : points au dixième de millimètre, une couleur par sommet */
+export async function charger(adresse) {
+  const r = await fetch(new URL(adresse, import.meta.url));
+  if (!r.ok) throw new Error(adresse + " : " + r.status);
+  const {p, t, c} = await r.json(), points = [], couleurs = [], teinte = new T.Color();
+  for (let i = 0; i < p.length; i += 3) {
+    points.push(p[i] / 100, p[i + 2] / 100, p[i + 1] / 100);
+    teinte.setRGB(c[i] / 255, c[i + 1] / 255, c[i + 2] / 255, T.SRGBColorSpace);
+    couleurs.push(teinte.r, teinte.g, teinte.b);
+  }
+  if (!t.length || points.some(v => !Number.isFinite(v)) || Math.max(...t) * 3 >= points.length) throw new Error(adresse + " : modèle illisible");
+  const forme = new T.BufferGeometry();
+  forme.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  forme.setAttribute("color", new T.Float32BufferAttribute(couleurs, 3));
+  forme.setIndex(t);
   forme.computeVertexNormals();
   return forme;
 }

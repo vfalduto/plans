@@ -17,11 +17,13 @@
      « nom:valeur » de chaque <select data-etat="nom"> de l'onglet (data-suit="vue" : il suit l'élément affiché dans cette vue).
      planches : si, les jetons qu'il lui faut pour être là ; f, un volume qui ne se touche pas (faisceau), à choisir dans la liste.
      mobiles : sauf, les jetons des états où il ne s'ouvre pas. Une matière peut être {jeton: couleur}.
-   Facultatif, de vraies formes à la place des volumes : modele.formes [{n, m, si, o, p, a}] ; o, le nom d'un dessin de
-     modele.dessins {nom: [formes de commun/formes.js]} ; p [x, y, z] sa place et a son angle en degrés (chaises). Elles remplacent
-     à l'écran les volumes de même nom et de même « si », qui restent la mesure et le cadrage ; une forme qui échoue les laisse voir. */
+   Facultatif, de vraies formes à la place des volumes : modele.formes [{n, m, si, o, p, a, e}] ; o, le nom d'un dessin de
+     modele.dessins {nom: [formes de commun/formes.js] ou {u: adresse d'un modèle allégé, vue depuis commun/}} ; p [x, y, z] sa place,
+     a son angle en degrés, e son échelle ; sans m, les couleurs du modèle. Elles remplacent à l'écran les volumes de même nom et de
+     même « si », qui restent la mesure et le cadrage. Si une seule échoue, les volumes de cet élément restent (.v3d[data-volumes]).
+     donnees.avis : une phrase affichée sur la 3D (aperçu local). */
 import * as T from "./three/three.module.min.js";
-import {dessiner as dessinerFormes} from "./formes.js";
+import {charger as chargerModele, dessiner as dessinerFormes} from "./formes.js";
 
 const $ = (s, r) => r.querySelector(s);
 const cote = v => String(Math.round(v * 100) / 100).replace(".", ",");
@@ -93,7 +95,7 @@ export function ouvrir(element, section) {
       (m ? m.groupe : racine).add(maille);
       return {...p, maille};
     });
-    formes = habiller();
+    habiller();
     marques = (modele.marques || []).map(({n, t, p}) => {
       const image = etiquette(t), s = new T.Sprite(new T.SpriteMaterial({map: new T.CanvasTexture(image), depthTest: false}));
       s.material.map.colorSpace = T.SRGBColorSpace;
@@ -109,23 +111,40 @@ export function ouvrir(element, section) {
     choisir(-1);
   }
 
-  /* les formes dessinées, chacune liée au premier volume qu'elle remplace */
+  /* les vraies formes, élément par élément : toutes celles d'un élément, ou ses volumes simples */
   function habiller() {
-    const dessins = {}, rate = new Set(), cle = x => x.n + "/" + (x.si || "");
-    const liste = (modele.formes || []).filter(f => {
-      try { dessins[f.o] ||= dessinerFormes(modele.dessins[f.o]); return true; }
-      catch (e) { console.warn("forme " + f.o + " : " + e.message); rate.add(cle(f)); return false; }
-    }).filter(f => !rate.has(cle(f)));
-    return liste.map(f => {
-      const siennes = planches.filter(p => cle(p) === cle(f)), [x, y, z] = f.p || [0, 0, 0];
-      const maille = new T.Mesh(dessins[f.o], new T.MeshLambertMaterial({color: teinte(donnees.matieres[f.m])}));
-      maille.position.set(x, z, y);
-      maille.rotation.y = -(f.a || 0) * Math.PI / 180;
-      maille.userData = {i: siennes[0].maille.userData.i, opacite: 1};
-      for (const p of siennes) p.habille = true;
-      racine.add(maille);
-      return {...f, planche: siennes[0], maille};
-    });
+    const dessins = {}, groupes = new Map(), rates = [], cle = x => x.n + "/" + (x.si || "");
+    const dessin = o => dessins[o] ||= modele.dessins[o].u ? chargerModele(modele.dessins[o].u) : dessinerFormes(modele.dessins[o]);
+    for (const f of modele.formes || []) groupes.set(cle(f), [...(groupes.get(cle(f)) || []), f]);
+    const rate = (f, e) => {
+      console.warn("3D, " + f.n + " en volume simple : " + e.message);
+      rates.push(f.n);
+      hote.dataset.volumes = rates.join(", ");
+    };
+    for (const [k, groupe] of groupes) {
+      const siennes = planches.filter(p => cle(p) === k);
+      if (!siennes.length) continue;
+      const poserFormes = geometries => {
+        for (const p of siennes) p.habille = true;
+        groupe.forEach((f, i) => formes.push(forme(f, geometries[i], siennes[0])));
+      };
+      try {
+        const geometries = groupe.map(f => dessin(f.o));
+        for (const g of geometries) if (g instanceof Promise) g.catch(() => {});      // dit une seule fois, ci-dessous
+        if (geometries.some(g => g instanceof Promise)) Promise.all(geometries).then(g => { poserFormes(g); peindre(); demander(); }).catch(e => rate(groupe[0], e));
+        else poserFormes(geometries);
+      } catch (e) { rate(groupe[0], e); }
+    }
+  }
+  function forme(f, geometrie, planche) {
+    const [x, y, z] = f.p || [0, 0, 0], matiere = f.m && donnees.matieres[f.m];
+    const maille = new T.Mesh(geometrie, new T.MeshLambertMaterial({side: T.DoubleSide, vertexColors: !matiere}));
+    maille.position.set(x, z, y);
+    maille.rotation.y = -(f.a || 0) * Math.PI / 180;
+    maille.scale.setScalar(f.e || 1);
+    maille.userData = {i: planche.maille.userData.i, opacite: (matiere && [matiere].flat()[1]) ?? 1};
+    racine.add(maille);
+    return {...f, planche, maille};
   }
 
   /* la liste des éléments de l'état actuel, chacun une fois */
@@ -218,7 +237,7 @@ export function ouvrir(element, section) {
       u.aretes.material.opacity = 0.55 * Math.max(opacite, 0.35);
     }
     for (const {maille, planche} of formes) {
-      const opacite = planche.maille.material.opacity;
+      const opacite = maille.userData.opacite * planche.maille.material.opacity / planche.maille.userData.opacite;
       maille.visible = planche.vue;
       if (maille.material.opacity === opacite) continue;
       Object.assign(maille.material, {opacity: opacite, transparent: opacite < 1, depthWrite: opacite === 1, needsUpdate: true});
@@ -313,7 +332,11 @@ export function ouvrir(element, section) {
 
   /* ---------------------------------------------------------------- choisir une planche */
   function peindre() {
-    for (const x of [...planches, ...formes]) x.maille.material.color.set(x.n === choisie ? COULEUR("--repere") : teinte(donnees.matieres[x.m]));
+    for (const x of [...planches, ...formes]) {
+      const {material: matiere} = x.maille, choisi = x.n === choisie, propres = !x.m && !choisi;     // les couleurs du modèle
+      matiere.color.set(choisi ? COULEUR("--repere") : propres ? "#ffffff" : teinte(donnees.matieres[x.m]));
+      if (matiere.vertexColors !== propres) Object.assign(matiere, {vertexColors: propres, needsUpdate: true});
+    }
   }
   if (Object.values(donnees.matieres).some(m => String([m].flat()[0]).startsWith("--")))
     new MutationObserver(() => { peindre(); demander(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["style"]});
@@ -421,6 +444,12 @@ export function ouvrir(element, section) {
   if (ui.remontrer) ui.remontrer.addEventListener("click", () => { caches.clear(); choisir(choisie === null ? -1 : premier(choisie)); });
   function cadrerTout() { cadre = null; cadrer(); }
 
+  if (donnees.avis) {
+    const avis = document.createElement("p");
+    avis.className = "v3d-avis";
+    avis.textContent = donnees.avis;
+    hote.append(avis);
+  }
   const viseur = new T.Raycaster(), point = new T.Vector2();
   charger();
   $(".v3d-barre", hote).hidden = false;

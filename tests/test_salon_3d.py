@@ -80,7 +80,7 @@ def test_jetons_connus():
     connus = {f"{o.id}:{v.code}" for o in options.OPTIONS for v in o.valeurs} | {f"projecteur:{p[0]}" for p in projection.POSITIONS}
     assert {j for p in PLANCHES for j in p.get("si", "").split()} <= connus
     assert set(vue3d.MATIERES["bois"]) == {f"bois:{v.code}" for v in options.BOIS.valeurs}
-    assert {p["m"] for p in PLANCHES} == set(DONNEES["matieres"])
+    assert {p["m"] for p in PLANCHES} | {f["m"] for f in DONNEES["modele"]["formes"] if "m" in f} == set(DONNEES["matieres"])
 
 
 @pytest.mark.parametrize("k", [p[0] for p in projection.POSITIONS])

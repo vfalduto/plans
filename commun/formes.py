@@ -1,7 +1,13 @@
-"""Formes arrondies de l'onglet 3D : coussin, pièce tournée, barre, plateau. Une description en cm, dans le repère du modèle, que
-commun/formes.js dessine. Le volume simple reste la mesure de référence : `emprise` dit la place que prend une forme.
+"""Vraies formes de l'onglet 3D : coussin, pièce tournée, barre, plateau, toile, feuille, ou modèle allégé. Une description en cm,
+dans le repère du modèle, que commun/formes.js dessine. Le volume simple reste la mesure de référence : `emprise` dit la place que
+prend une forme.
 """
+import json
 import math
+from functools import cache
+from pathlib import Path
+
+MODELES = Path(__file__).resolve().parent / "modeles"
 
 
 def coussin(x0, x1, y0, y1, z0, z1, r, creux=0, incline=None):
@@ -24,6 +30,34 @@ def contour(points, z0, z1, r):
     return dict(f="contour", p=[[round(x, 2), round(y, 2)] for x, y in points], z=[z0, z1], r=r)
 
 
+def boite(x0, x1, y0, y1, z0, z1):
+    """Une boîte aux arêtes vives : livres, cadres."""
+    return dict(f="boite", b=[x0, x1, y0, y1, z0, z1])
+
+
+def bande(ligne, debut, fin, epaisseur, axe):
+    """Une bande souple : une ligne [(x, z), …] étirée selon « y » (toile), [(x, y), …] étirée selon « z » (rideau)
+    ou [(y, z), …] étirée selon « x »."""
+    return dict(f="bande", p=[list(q) for q in ligne], s=[debut, fin], e=epaisseur, axe=axe)
+
+
+def feuille(depart, bout, largeur, arc=0):
+    return dict(f="feuille", d=list(depart), a=list(bout), l=largeur, h=arc)
+
+
+@cache
+def boite_modele(nom):
+    """(x0, x1, y0, y1, z0, z1) d'un modèle allégé de commun/modeles/, en cm, à l'échelle 1."""
+    return tuple(json.loads((MODELES / f"{nom}.json").read_text(encoding="utf-8"))["b"])
+
+
+def poser(nom, volume):
+    """La place et l'échelle d'un modèle allégé : le plus grand possible dans `volume`, centré, posé sur son dessous."""
+    b, (x0, x1, y0, y1, z0, z1) = boite_modele(nom), volume
+    e = min((volume[i + 1] - volume[i]) / (b[i + 1] - b[i]) for i in (0, 2, 4))
+    return dict(p=[(x0 + x1) / 2 - e * (b[0] + b[1]) / 2, (y0 + y1) / 2 - e * (b[2] + b[3]) / 2, z0 - e * b[4]], e=e)
+
+
 def _tourner(p, incline):
     axe, degres, *o = incline
     i, j = {"x": (1, 2), "y": (2, 0), "z": (0, 1)}[axe]
@@ -43,6 +77,21 @@ def _points(f):
         return [[f["c"][0] + a * r, f["c"][1] + b * r, z] for a in (-1, 1) for b in (-1, 1) for _, z in f["p"]], [0] * 3
     if f["f"] == "contour":
         return [[x, y, z] for x, y in f["p"] for z in f["z"]], [0] * 3
+    if f["f"] == "boite":
+        return [[f["b"][i], f["b"][2 + i], f["b"][4 + i]] for i in (0, 1)], [0] * 3
+    if f["f"] == "bande":
+        e = f["e"] / 2
+        place = {"x": lambda u, v, w: [w, u, v], "y": lambda u, v, w: [u, w, v], "z": lambda u, v, w: [u, v, w]}[f["axe"]]
+        return [place(u + a, v + b, w) for u, v in f["p"] for w in f["s"] for a in (-e, e) for b in (-e, e)], [0] * 3
+    if f["f"] == "feuille":
+        (x0, y0, z0), (x1, y1, z1), plat = f["d"], f["a"], math.hypot(f["a"][0] - f["d"][0], f["a"][1] - f["d"][1]) or 1
+        res = []
+        for k in range(8):
+            t = k / 7
+            w = f["l"] / 2 * math.sin(math.pi * t ** 0.8)
+            res += [[x0 + (x1 - x0) * t + s * w * (y1 - y0) / plat, y0 + (y1 - y0) * t - s * w * (x1 - x0) / plat,
+                     z0 + (z1 - z0) * t + 4 * f["h"] * t * (1 - t)] for s in (-1, 1)]
+        return res, [0] * 3
     l = math.dist(f["d"], f["a"])
     bords = [math.sqrt(max(0, 1 - ((a - d) / l) ** 2)) for d, a in zip(f["d"], f["a"])]
     return [[v + s * r * k for v, k in zip(q, bords)] for q, r in zip((f["d"], f["a"]), f["r"]) for s in (-1, 1)], [0] * 3

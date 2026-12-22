@@ -122,6 +122,19 @@ cuisine-amenagement-video-apercu:
 cuisine-amenagement-video echantillons="64":
     "{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/video.py -- {{echantillons}}
 
+# 3D des pages : allège les modèles libres (CC0) de 3d/modeles → commun/modeles/ (dans git, avec SOURCES.md)
+modeles-3d:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for m in "potted_plant_04 2600" "ceramic_vase_04 900" "wooden_bowl_01 1400"; do
+      set -- $m
+      "{{blender}}" -b --python-exit-code 1 --python outils/modele_3d.py -- "3d/modeles/$1/$1.gltf" "commun/modeles/$1.json" "$2"
+    done
+
+# 3D des pages : convertit les modèles IKEA pour l'aperçu local → cache/modeles_locaux/ (jamais dans git ni en ligne) ; just apercu le fait aussi
+modeles-locaux:
+    BLENDER="{{blender}}" python3 outils/modeles_locaux.py
+
 # Recherches Leboncoin : serveur local des pages achats/ (boutons ★ / ✕), voir .claude/skills/lbc/SKILL.md
 achats port="8765":
     uv run .claude/skills/lbc/achats.py servir --port {{port}}
