@@ -12,20 +12,33 @@
      derrière une porte) : l'ouvrir ouvre aussi cette porte, la refermer le rentre.
    Facultatif, pour une pièce : modele.fiches {nom: [lignes]}, modele.marques [{n, t, p}], donnees.couches [{id, voile}],
      donnees.depart {az, el}. Une matière est une couleur, ou [couleur, opacité] ; une couleur « --nom » est une variable CSS de
-     la page : elle suit le choix fait dans « Personnaliser ». */
+     la page : elle suit le choix fait dans « Personnaliser ».
+   Facultatif, pour une page à options « choix » : l'état est l'ensemble des jetons « option:valeur » de html[data-options], plus
+     « nom:valeur » de chaque <select data-etat="nom"> de l'onglet (data-suit="vue" : il suit l'élément affiché dans cette vue).
+     planches : si, les jetons qu'il lui faut pour être là ; f, un volume qui ne se touche pas (faisceau), à choisir dans la liste.
+     mobiles : sauf, les jetons des états où il ne s'ouvre pas. Une matière peut être {jeton: couleur}. */
 import * as T from "./three/three.module.min.js";
 
 const $ = (s, r) => r.querySelector(s);
 const cote = v => String(Math.round(v * 100) / 100).replace(".", ",");
 const AXES = {x: [1, 0, 0], y: [0, 0, 1], z: [0, 1, 0]};   // axe du modèle -> celui de three.js
 const COULEUR = nom => getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
-const teinte = couleur => couleur.startsWith("--") ? COULEUR(couleur) || "#cccccc" : couleur;
 
 export function ouvrir(element, section) {
   const hote = $(".v3d", element), donnees = JSON.parse($("script", hote).textContent);
   const ui = Object.fromEntries([...section.querySelectorAll("[data-3d]")].map(x => [x.getAttribute("data-3d"), x]));
   const DEPART = donnees.depart || {az: 0.62, el: 0.42};     // trois quarts depuis la pièce, comme la vue iso
   const cases = [...section.querySelectorAll("[data-couche]")], couches = donnees.couches || [];
+  const reglages = [...section.querySelectorAll("select[data-etat]")];
+  const etat = () => new Set([...(document.documentElement.dataset.options || "").split(" "), ...reglages.map(s => s.dataset.etat + ":" + s.value)]);
+  let jetons = etat();
+  const presente = p => !p.si || p.si.split(" ").every(j => jetons.has(j));
+  const empeche = m => (m.sauf || []).some(j => jetons.has(j));
+  const teinte = m => {
+    let couleur = [m].flat()[0];
+    if (typeof couleur === "object") couleur = couleur[Object.keys(couleur).find(j => jetons.has(j))] || Object.values(couleur)[0];
+    return couleur.startsWith("--") ? COULEUR(couleur) || "#cccccc" : couleur;
+  };
   const mes = $(".bandeau .mes", section), doux = !matchMedia("(prefers-reduced-motion:reduce)").matches;
 
   const rendu = new T.WebGLRenderer({antialias: true, alpha: true});
@@ -45,6 +58,7 @@ export function ouvrir(element, section) {
   /* ---------------------------------------------------------------- le meuble */
   function charger() {
     modele = donnees.modele;
+    jetons = etat();
     racine = new T.Group();
     scene.add(racine);
     const min = [Infinity, Infinity, Infinity], max = min.map(() => -Infinity);
@@ -65,8 +79,8 @@ export function ouvrir(element, section) {
     }
     planches = modele.planches.map((p, i) => {
       const [x0, x1, y0, y1, z0, z1] = p.b, milieu = new T.Vector3((x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2);
-      const forme = volume(p, milieu), [couleur, opacite] = [donnees.matieres[p.m]].flat();
-      const maille = new T.Mesh(forme, new T.MeshLambertMaterial({color: teinte(couleur)}));
+      const forme = volume(p, milieu), opacite = [donnees.matieres[p.m]].flat()[1];
+      const maille = new T.Mesh(forme, new T.MeshLambertMaterial({color: teinte(donnees.matieres[p.m])}));
       const aretes = new T.LineSegments(new T.EdgesGeometry(forme, 30), new T.LineBasicMaterial({color: 0x2a2520, transparent: true, opacity: 0.55}));
       maille.add(aretes);
       const m = mobiles[p.k], demi = [(x1 - x0) / 2, (z1 - z0) / 2, (y1 - y0) / 2];
@@ -85,11 +99,17 @@ export function ouvrir(element, section) {
       racine.add(s);
       return s;
     });
-    const premiers = planches.map((p, i) => [p, i]).filter(([p, i]) => planches.findIndex(x => x.n === p.n) === i);
-    ui.piece.replaceChildren(new Option(modele.fiches ? "aucun" : "toutes", ""),
-                             ...premiers.map(([p, i]) => new Option(p.n + (p.r ? " (" + p.r + ")" : ""), i)));
+    lister();
     if (ui.prix) ui.prix.textContent = modele.prix;
     choisir(-1);
+  }
+
+  /* la liste des éléments de l'état actuel, chacun une fois */
+  const premier = nom => planches.findIndex(x => x.n === nom && presente(x));
+  function lister() {
+    const premiers = planches.map((p, i) => [p, i]).filter(([p, i]) => premier(p.n) === i);
+    ui.piece.replaceChildren(new Option(modele.fiches ? "aucun" : "toutes", ""),
+                             ...premiers.map(([p, i]) => new Option(p.n + (p.r ? " (" + p.r + ")" : ""), i)));
   }
 
   /* la forme d'un volume, autour de son milieu */
@@ -157,7 +177,7 @@ export function ouvrir(element, section) {
      « voile » cochée rend le reste translucide */
   const active = id => !id || cases.some(c => c.dataset.couche === id && c.checked);
   const voile = () => couches.some(c => c.voile && active(c.id));
-  const montree = p => active(p.l) && !caches.has(p.n);
+  const montree = p => presente(p) && active(p.l) && !caches.has(p.n);
   function voir() {
     const murs = ui.murs ? ui.murs.value : "tous", trouble = voile();
     for (const p of planches) {
@@ -262,15 +282,39 @@ export function ouvrir(element, section) {
 
   /* ---------------------------------------------------------------- choisir une planche */
   function peindre() {
-    for (const x of planches) x.maille.material.color.set(x.n === choisie ? COULEUR("--repere") : teinte([donnees.matieres[x.m]].flat()[0]));
+    for (const x of planches) x.maille.material.color.set(x.n === choisie ? COULEUR("--repere") : teinte(donnees.matieres[x.m]));
   }
-  if (Object.values(donnees.matieres).some(m => [m].flat()[0].startsWith("--")))
+  if (Object.values(donnees.matieres).some(m => String([m].flat()[0]).startsWith("--")))
     new MutationObserver(() => { peindre(); demander(); }).observe(document.documentElement, {attributes: true, attributeFilter: ["style"]});
+  /* l'état de la page a changé : ce qui n'y est plus n'est plus choisi, ce qui n'y ouvre plus se referme */
+  function changerEtat() {
+    jetons = etat();
+    mobiles.forEach((m, i) => { if (m.vise && empeche(m)) fermer(i); });
+    if (cadre && premier(cadre) < 0) cadre = null;
+    lister();
+    choisir(choisie === null ? -1 : premier(choisie));
+    cadrer();
+  }
+  if (donnees.modele.planches.some(p => p.si) || Object.values(donnees.matieres).some(m => typeof [m].flat()[0] === "object"))
+    new MutationObserver(changerEtat).observe(document.documentElement, {attributes: true, attributeFilter: ["data-options"]});
+  for (const s of reglages) {
+    s.addEventListener("change", changerEtat);
+    const scene = s.dataset.suit && $(`section.vue[data-vue="${s.dataset.suit}"] .scene`, document);
+    if (!scene) continue;
+    const suivre = () => {
+      const e = $(":scope > .element:not([hidden])", scene);
+      if (!e || e.dataset.k === s.value || ![...s.options].some(o => o.value === e.dataset.k)) return;
+      s.value = e.dataset.k;
+      if (modele) changerEtat();
+    };
+    suivre();
+    new MutationObserver(suivre).observe(scene, {subtree: true, attributes: true, attributeFilter: ["hidden"]});
+  }
   function choisir(i) {
     const p = planches[i];
     choisie = p ? p.n : null;
     peindre();
-    ui.piece.value = p ? planches.findIndex(x => x.n === p.n) : "";
+    ui.piece.value = p ? premier(p.n) : "";
     ui.info.replaceChildren();
     const ligne = texte => { const e = document.createElement("p"); e.textContent = texte; ui.info.append(e); };
     const fiche = p && modele.fiches && modele.fiches[p.n];
@@ -304,6 +348,7 @@ export function ouvrir(element, section) {
   const derriere = (i, j) => { for (let k = mobiles[i].apres; k !== undefined; k = mobiles[k].apres) if (k === j) return true; return false; };
   function basculer(i, ouvert) {
     i = mobiles[i].dans ?? i;                         // le second vantail suit le premier
+    if (ouvert && empeche(mobiles[i])) return;
     if (!ouvert) fermer(i);
     else {
       if (mobiles[i].apres !== undefined) basculer(mobiles[i].apres, true);
@@ -324,6 +369,7 @@ export function ouvrir(element, section) {
     ui.ouvrir.setAttribute("aria-pressed", String(un));
     ui.ouvrir.textContent = un ? "Fermer" : "Ouvrir";
     const p = planches.find(x => x.n === choisie), m = p && mobileDe(p);
+    if (m) ui.mobile.disabled = empeche(m);
     if (m) ui.mobile.textContent = (m.vise ? "Fermer " : "Ouvrir ") + m.n;
   }
 
@@ -341,7 +387,7 @@ export function ouvrir(element, section) {
   for (const c of cases) c.addEventListener("change", cadrerTout);
   if (ui.viser) ui.viser.addEventListener("click", () => { cadre = choisie; vue.zoom = 1; cadrer(); });
   if (ui.masquer) ui.masquer.addEventListener("click", () => { caches.add(choisie); if (cadre === choisie) cadre = null; choisir(-1); });
-  if (ui.remontrer) ui.remontrer.addEventListener("click", () => { caches.clear(); choisir(planches.findIndex(p => p.n === choisie)); });
+  if (ui.remontrer) ui.remontrer.addEventListener("click", () => { caches.clear(); choisir(choisie === null ? -1 : premier(choisie)); });
   function cadrerTout() { cadre = null; cadrer(); }
 
   const viseur = new T.Raycaster(), point = new T.Vector2();
@@ -361,7 +407,7 @@ export function ouvrir(element, section) {
       point.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);
       viseur.setFromCamera(point, camera);
       // une marque d'abord, puis un réseau si le reste est translucide, puis ce qui se voit
-      const visibles = planches.filter(p => p.maille.visible), trouble = voile();
+      const visibles = planches.filter(p => p.maille.visible && !p.f), trouble = voile();
       const touche = [marques, trouble ? visibles.filter(p => p.l).map(p => p.maille) : [], visibles.map(p => p.maille)]
         .map(liste => viseur.intersectObjects(liste, false)[0]).find(Boolean), i = touche ? touche.object.userData.i : -1;
       choisir(i >= 0 && planches[i].n === choisie ? -1 : i);

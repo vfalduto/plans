@@ -17,7 +17,7 @@ from meubles.etageres import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVRES, DISPOSITIO
 from pieces.salon.piece import (BAIE, CLIM, COFFRE, DECROCHE, ENVELOPPE, EP, PASSAGE, POUTRE, Bloc, Cyl, H,  # noqa: F401
                                 L, P)
 
-VERSION = "V4.35"
+VERSION = "V4.36"
 
 # versions figées de l'aménagement, déjà dans archives/ (une copie chacune) : (version affichée par la page, chemin
 # sous site/). La V3.1 est celle que la V4.0 a archivée.
@@ -404,6 +404,10 @@ RENDUS = [("Vue isométrique depuis le sud-est (murs sud et est coupés) : table
 COUPE_C = TABLE["cy"]  # y, regard vers le nord : à travers la table (plan.py)
 
 CHANGEMENTS = [
+    ("V4.36", "22/12/2026",
+     "Nouvel onglet 3D : le salon à tourner, avec l'enfilade et les étagères de leurs fiches (portes et tiroirs s'ouvrent), les autres "
+     "meubles en volumes simples, les murs effacés et les mesures au toucher. La table, le siège, la décoration et le bois suivent "
+     "« Personnaliser » ; le projecteur se place comme dans l'onglet Projection, avec son faisceau. Aucun meuble ni cote ne change."),
     ("V4.35", "22/12/2026",
      "Vues iso : le dos des meubles posés contre un mur coupé (enfilade, étagères, canapé, desserte, meuble bas) n'est plus noir, "
      "une lumière d'appoint l'éclaire ; la tache noire au sol, sous la baie, a disparu (ombre du rideau coupé). "

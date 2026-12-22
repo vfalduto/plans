@@ -13,9 +13,9 @@
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/salon/amenagement/`;
-  const VUES = ["plan", "coupes", "iso", "camera", "explication", "projection"];
+  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication", "projection"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
-  const REPERES = {plan: [""], coupes: ["A", "B", "C", "D"], iso: ["no", "se"], camera: [], explication: [""],
+  const REPERES = {plan: [""], coupes: ["A", "B", "C", "D"], iso: ["no", "se"], "3d": [""], camera: [], explication: [""],
                    projection: ["plafond", "sur-canape", "appoint", "sur-enfilade", "t122", "t157", "t192"]};
   const ZONES = ["enfilade", "etageres", "canape", "desserte", "chaises", "table", "table-basse", "siege", "meuble-bas",
                  "ecran", "projecteur", "clim"];
