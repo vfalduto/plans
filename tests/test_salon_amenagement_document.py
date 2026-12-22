@@ -263,19 +263,19 @@ def test_images_rendues():
 def test_document():
     assert (DOC.piece, DOC.id, DOC.nom, DOC.type) == ("salon", "amenagement", "Aménagement", "amenagement")
     (v,) = DOC.variantes
-    assert (v.id, v.nom, v.version) == ("", "Principale", "V4.34")
+    assert (v.id, v.nom, v.version) == ("", "Principale", "V4.35")
     assert DOC.css == dessins.CSS_DESSINS + projection.CSS
     assert document.DOCUMENT is DOC
 
 
 def test_changements_et_journal():
     (v,) = DOC.variantes
-    assert len(v.changements) == 36 and v.changements[0].version == "V4.34" and v.changements[-1].version == "V4.0"
+    assert len(v.changements) == 37 and v.changements[0].version == "V4.35" and v.changements[-1].version == "V4.0"
     for c, (version, date, texte) in zip(v.changements, document.CHANGEMENTS, strict=True):
         assert (c.version, c.date, c.texte) == (version, date, texte.replace(" · ", ", "))
     site = Site((Piece("salon", "Salon", (DOC,)),))
     lignes = [e for e in entrees(site) if (e.piece, e.document) == ("Salon", "Aménagement")]
-    assert len(lignes) == 36 and all(e.variante is None for e in lignes)
+    assert len(lignes) == 37 and all(e.variante is None for e in lignes)
 
 
 def test_figees():
@@ -342,6 +342,16 @@ def test_rendu_vues_sont_les_cameras_de_la_piece():
                "iso_no": (8.2, (-368, -421, 600), (272, 179, 70), COUPES_NO)}
     for k, c in cams.items():
         assert (c.ortho, tuple(c.loc), tuple(c.cible), c.reglages["coupes"]) == attendu[k], k
+
+
+def test_rendu_coupes_sans_dos_noirs_ni_tache():
+    """Le rideau et sa tringle, coupés, quittent la scène (leur ombre tachait le sol) ; les murs coupés y restent, pour la
+    lumière du soir, et une lumière d'appoint qu'ils n'arrêtent pas éclaire le dos des meubles."""
+    t = RENDU.read_text(encoding="utf-8")
+    motif = re.search(r'^COUPES_RETIREES = r"(.+?)"', t, re.M).group(1)
+    assert re.match(motif, "rideau__rideau_baie_3") and re.match(motif, "tringle__rail_rideau")
+    assert re.match(COUPES_SE, "rideau__rideau_baie_3") and not re.match(motif, "mur__mur_sud")
+    assert "light_linking.blocker_collection" in t and "light_linking.receiver_collection" in t
 
 
 def test_cache_declare():

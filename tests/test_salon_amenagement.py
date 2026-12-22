@@ -13,7 +13,7 @@ def test_emprises_une_seule_source():
 
 
 def test_changements():
-    assert len(amenagement.CHANGEMENTS) == 36   # 28 à la bascule, puis V4.27 à V4.34
+    assert len(amenagement.CHANGEMENTS) == 37   # 28 à la bascule, puis V4.27 à V4.35
     assert amenagement.CHANGEMENTS[0][0] == amenagement.VERSION
 
 
