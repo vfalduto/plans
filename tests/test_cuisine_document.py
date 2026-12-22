@@ -56,7 +56,7 @@ def _vue_texte(vue):
 
 
 def test_vues_et_elements():
-    assert list(VUES) == ["plan", "coupes", "iso", "camera", "explication"]
+    assert list(VUES) == ["plan", "coupes", "iso", "3d", "camera", "explication"]
     assert [e.k for e in VUES["plan"].elements] == ["", "elec"]
     assert [(e.nom, e.titre) for e in VUES["plan"].elements][1] == ("Électricité", "Plan électrique")
     assert [e.k for e in VUES["coupes"].elements] == ["A", "B", "C", "elec"]
@@ -184,7 +184,8 @@ def construit(tmp_path_factory):
 def test_page_construite(construit):
     page, historique = construit
     assert "Touchez un meuble pour afficher sa fiche." in page
-    assert 'type="checkbox"' not in page and "·" not in page
+    assert page.count('type="checkbox"') == page.count("data-couche=") == 3   # les réseaux et le plafond de la 3D
+    assert "·" not in page
     assert 'id="c-comp"' not in page
     assert "archives/cuisine-v11.49.html" in historique and "archives/cuisine-v12.7.html" in historique
     assert "·" not in historique
