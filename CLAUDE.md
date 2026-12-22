@@ -9,7 +9,7 @@ français simple, accents compris. Toutes les cotes sont en centimètres.
 - `pieces/<piece>/piece.py` : murs, ouvertures, caméras. `pieces/<piece>/<document>/` : un document (modèle, dessins, vues,
   `document.py` avec sa version et ses changements). `site.py` : la liste des documents.
 - `meubles/<meuble>.py` : un meuble décrit une seule fois (cotes, planches, prix) ; plans, 3D, débit, achats et contrôles en
-  découlent. Guide : `docs/meubles.md`. Pour l'instant : l'enfilade.
+  découlent. Guide : `docs/meubles.md`. Faits : enfilade, étagères, meuble bas de la salle de bain ; les autres suivent, un par un.
 - `commun/` : le socle de toutes les pages. Un changement ici touche toutes les pièces : le signaler au coordinateur.
 - `site/` : seuls les archives, rendus, images et pages figées sont dans git. Les pages construites n'y sont pas ;
   GitHub Actions les construit à la publication. Ne jamais les ajouter de force.
@@ -29,7 +29,7 @@ français simple, accents compris. Toutes les cotes sont en centimètres.
 - **Une seule source par cote** : lire la valeur dans le modèle, ne pas la recopier dans un texte ou un autre meuble.
 - **Rendus Blender** : seulement quand on les demande ; sinon, dire que les images datent d'une version plus ancienne.
   Toujours passer par les recettes `just` : elles font la queue (un seul Blender à la fois).
-- **Maquette 3D et vidéo de la cuisine** : ne jamais les refaire sans demande expresse.
+- **Vidéo de la cuisine** : ne jamais la refaire sans demande expresse.
 - **Variantes** : un choix de variante change toutes les vues, coupes et élévations comprises.
 - **« Dessine le plan » d'une pièce** : les murs, les ouvertures et les cotes. Pas de meubles, pas de questions d'usage.
 - **Proposer un aménagement** : partir des usages et des déplacements, dessiner les trajets et l'ouverture des portes, vérifier

@@ -319,10 +319,10 @@ RENDU = RACINE / "pieces/salon/amenagement/rendu.py"
 def test_rendu_compile_et_ne_lit_que_les_nouveaux_modules():
     py_compile.compile(str(RENDU), doraise=True, cfile=str(RACINE / "cache" / "rendu-salon.pyc"))
     t = RENDU.read_text(encoding="utf-8")
-    for interdit in ("import modele", "import commun", "import etageres", "import rendu as R", "/Applications/Blender.app",
+    for interdit in ("import modele", "import commun", "\nimport etageres", "import rendu as R", "/Applications/Blender.app",
                      "dirname(dirname(HERE))", "HERE"):
         assert interdit not in t, interdit
-    for attendu in ("pieces.salon import piece", "pieces.salon.amenagement import document", "pieces.salon.etageres",
+    for attendu in ("pieces.salon import piece", "pieces.salon.amenagement import document", "meubles import etageres",
                     "pieces.salon.meubles", "SALON_ESSENCE", "SALON_APERCU", "SALON_SORTIE"):
         assert attendu in t, attendu
 
@@ -346,9 +346,9 @@ def test_rendu_vues_sont_les_cameras_de_la_piece():
 
 def test_cache_declare():
     c = document.CACHE_RENDU
-    assert c.variantes == {"": ("pieces.salon.piece", "pieces.salon.etageres.document",
+    assert c.variantes == {"": ("pieces.salon.piece", "meubles.etageres",
                                 "pieces.salon.amenagement.document")}
-    assert c.code == ("pieces/salon/amenagement/rendu.py", "pieces/salon/etageres/volumes.py", "pieces/salon/meubles.py",
+    assert c.code == ("pieces/salon/amenagement/rendu.py", "pieces/salon/meubles.py",
                       "3d/rendu.py")
     assert (c.script, c.png) == ("pieces/salon/amenagement/rendu.py", "salon-{camera}.png")
     for chemin in document.CACHE_RENDU.code:
@@ -357,7 +357,7 @@ def test_cache_declare():
 
 def test_empreinte_des_rendus():
     from tests.outils import verifier_empreinte
-    verifier_empreinte("pieces.salon.piece", "pieces.salon.etageres.document", "pieces.salon.amenagement.document")
+    verifier_empreinte("pieces.salon.piece", "meubles.etageres", "pieces.salon.amenagement.document")
 
 
 def test_recettes_du_justfile():
@@ -433,6 +433,6 @@ def test_chaque_h2_de_l_ancienne_page_est_traduit(ancienne_page):
 
 def test_liens_vers_les_deux_meubles_et_retour():
     """Les deux meubles renvoient au salon par sa nouvelle adresse."""
-    for chemin in ("pieces/salon/etageres/explication.py", "meubles/enfilade.py"):
+    for chemin in ("meubles/etageres.py", "meubles/enfilade.py"):
         t = (RACINE / chemin).read_text(encoding="utf-8")
         assert "salon-v4.html" not in t and "../amenagement/" in t, chemin

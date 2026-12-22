@@ -102,6 +102,13 @@ def version_depuis_page(html: str) -> str | None:
     return None
 
 
+def meme_dessin(a, b, ecart=0.1):
+    """Même dessin, à `ecart` près sur chaque nombre (un arrondi du dernier chiffre)."""
+    motif = r"-?\d+(?:\.\d+)?"
+    return re.sub(motif, "#", a) == re.sub(motif, "#", b) and all(
+        abs(float(x) - float(y)) <= ecart + 1e-9 for x, y in zip(re.findall(motif, a), re.findall(motif, b)))
+
+
 def sans_version(texte):
     """`texte` sans les empreintes `?v=<empreinte>` que la page ajoute aux adresses des rendus (cache du navigateur)."""
     return re.sub(r"\?v=[0-9a-f]+", "", texte)

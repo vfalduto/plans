@@ -15,13 +15,12 @@ from pathlib import Path
 from commun.construction import commande
 from commun.modele import Piece, Site
 from commun.redirections import Redirection
-from meubles import enfilade, meuble_bas, meuble_haut
+from meubles import enfilade, etageres, meuble_bas, meuble_haut
 from pieces.bureau.amenagement import document as bureau_amenagement
 from pieces.chambre.amenagement import document as chambre_amenagement
 from pieces.cuisine.amenagement import document as cuisine_amenagement
 from pieces.entree.amenagement import document as entree_amenagement
 from pieces.salon.amenagement import document as salon_amenagement
-from pieces.salon.etageres import document as salon_etageres
 
 RACINE = Path(__file__).resolve().parent
 
@@ -38,7 +37,7 @@ SITE = Site((
     )),
     Piece("salon", "Salon", (
         salon_amenagement.DOCUMENT,
-        salon_etageres.DOCUMENT,
+        etageres.DOCUMENT,
         enfilade.DOCUMENT,
     )),
     Piece("chambre", "Chambre", (

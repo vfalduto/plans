@@ -1,6 +1,6 @@
 # Rendu Blender (Cycles) du salon/aménagement, construit directement depuis les volumes de pieces/salon/ (pas de FreeCAD).
 # Repris de l'ancien 3d/salon/rendu.py (supprimé, l'historique git le garde) : les données viennent de
-# pieces/salon/piece.py (caméras), pieces/salon/amenagement/document.py (meubles) et pieces/salon/etageres/volumes.py
+# pieces/salon/piece.py (caméras), pieces/salon/amenagement/document.py (meubles) et meubles/etageres.py
 # (étagères), les matériaux de pieces/salon/meubles.py. pieces/salon/rendu_meubles.py le charge pour ses matériaux et ses boîtes.
 #
 #   [SALON_ESSENCE=chene|noyer] blender -b --python-exit-code 1 --python pieces/salon/amenagement/rendu.py -- [échantillons] [caméra ...]
@@ -36,7 +36,7 @@ _spec.loader.exec_module(R)
 
 from pieces.salon import piece  # noqa: E402
 from pieces.salon.amenagement import document as M  # noqa: E402
-from pieces.salon.etageres import volumes as etageres_volumes  # noqa: E402
+from meubles import etageres as fiche_etageres  # noqa: E402
 from pieces.salon.meubles import MATIERES  # noqa: E402
 
 OUT = os.environ.get("SALON_SORTIE", R.OUT)
@@ -347,8 +347,8 @@ def rond_y(nom, p, key):
 
 
 def etageres():
-    """Étagères de la page dédiée (etageres/volumes.py, pieces_3d) : tablettes d'une seule pièce entaillées, chevilles rondes."""
-    ps = etageres_volumes.pieces_3d()
+    """Étagères de la page dédiée (meubles/etageres.py, pieces_3d) : tablettes d'une seule pièce entaillées, chevilles rondes."""
+    ps = fiche_etageres.pieces_3d()
     for p in ps:
         if p.forme == "cyl_y":
             rond_y(f"etagere__{p.nom}", p, _matieres()[p.matiere][1])
