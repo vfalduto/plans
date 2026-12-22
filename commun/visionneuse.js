@@ -24,27 +24,22 @@ export function ouvrir(element, section) {
   scene.add(soleil, soleil.target);
 
   let modele, racine, planches = [], mobiles = [], choisie = null, eclat = 0, vise = 0;
-  let centre = new T.Vector3(), rayon = 100, vue = {...DEPART, zoom: 1};
+  let centre = new T.Vector3(), vue = {...DEPART, zoom: 1};
+  let regard = new T.Vector3(), distance = 0, but = null;     // ce que la caméra vise, et où elle va (cadrer)
 
   /* ---------------------------------------------------------------- le meuble */
-  function charger(cle) {
-    const ouverts = mobiles.filter(m => m.vise).map(m => m.n), garde = choisie;
-    if (racine) {
-      scene.remove(racine);
-      racine.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
-    }
-    modele = donnees.modeles[cle];
+  function charger() {
+    modele = donnees.modele;
     racine = new T.Group();
     scene.add(racine);
     const min = [Infinity, Infinity, Infinity], max = min.map(() => -Infinity);
     for (const {b} of modele.planches) for (let i = 0; i < 3; i++) { min[i] = Math.min(min[i], b[2 * i]); max[i] = Math.max(max[i], b[2 * i + 1]); }
     centre = new T.Vector3((min[0] + max[0]) / 2, (min[2] + max[2]) / 2, (min[1] + max[1]) / 2);
-    rayon = Math.hypot(...max.map((v, i) => v - min[i])) / 2;
     mobiles = modele.mobiles.map(m => {
       const groupe = new T.Group();
       if (m.axe) groupe.position.set(m.axe[0], 0, m.axe[1]);
       racine.add(groupe);
-      return {...m, groupe, base: groupe.position.clone(), etat: 0, vise: ouverts.includes(m.n) ? 1 : 0};
+      return {...m, groupe, base: groupe.position.clone(), etat: 0, vise: 0};
     });
     planches = modele.planches.map((p, i) => {
       const [x0, x1, y0, y1, z0, z1] = p.b, forme = new T.BoxGeometry(x1 - x0, z1 - z0, y1 - y0);
@@ -57,8 +52,7 @@ export function ouvrir(element, section) {
     });
     ui.piece.replaceChildren(new Option("toutes", ""), ...planches.map((p, i) => new Option(p.n + (p.r ? " (" + p.r + ")" : ""), i)));
     ui.prix.textContent = modele.prix;
-    choisir(planches.findIndex(p => p.n === garde));
-    majOuvrir();
+    choisir(-1);
   }
 
   /* place de chaque planche : fermée, plus l'ouverture, plus l'éclatement (elle s'écarte du centre du meuble) */
@@ -73,6 +67,38 @@ export function ouvrir(element, section) {
     }
   }
 
+  /* Cadre le meuble tel qu'il sera une fois ouvert ou éclaté, sous l'angle actuel : le plus près où tout tient entre les
+     boutons du haut et ceux du bas. `tourne` : pendant une rotation, la caméra recule s'il le faut, sans se rapprocher. */
+  function cadrer(tourne) {
+    const garde = [mobiles.map(m => m.etat), eclat];
+    for (const m of mobiles) m.etat = m.vise;
+    eclat = vise;
+    poser();
+    racine.updateMatrixWorld(true);
+    const points = planches.flatMap(({maille}) => {
+      const {width: x, height: y, depth: z} = maille.geometry.parameters;
+      return [-1, 1].flatMap(a => [-1, 1].flatMap(b => [-1, 1].map(c =>
+        new T.Vector3(a * x / 2, b * y / 2, c * z / 2).applyMatrix4(maille.matrixWorld))));
+    });
+    mobiles.forEach((m, i) => { m.etat = garde[0][i]; });
+    eclat = garde[1];
+    const h = Math.cos(vue.el), arriere = new T.Vector3(h * Math.cos(vue.az), Math.sin(vue.el), h * Math.sin(vue.az));
+    const droite = new T.Vector3(0, 1, 0).cross(arriere).normalize(), haut = arriere.clone().cross(droite);
+    const ty = Math.tan(camera.fov * Math.PI / 360), tx = ty * camera.aspect * 0.92, tv = ty * 0.76;
+    const cible = tourne && but ? but.regard.clone() : new T.Box3().setFromPoints(points).getCenter(new T.Vector3());
+    let d = 0;
+    for (let tour = 0; tour < (tourne ? 1 : 5); tour++) {
+      const vus = points.map(p => { const q = p.clone().sub(cible); return [q.dot(droite), q.dot(haut), q.dot(arriere)]; });
+      d = Math.max(...vus.map(([x, y, z]) => Math.max(Math.abs(x) / tx, Math.abs(y) / tv) + z));
+      if (tourne) break;
+      const milieu = i => { const v = vus.map(q => q[i] / (d - q[2])); return (Math.max(...v) + Math.min(...v)) / 2 * d; };
+      cible.addScaledVector(droite, milieu(0)).addScaledVector(haut, milieu(1));
+    }
+    but = {regard: cible, distance: tourne && but ? Math.max(but.distance, d) : d};
+    if (!distance || tourne) { regard.copy(but.regard); distance = but.distance; }
+    demander();
+  }
+
   /* ---------------------------------------------------------------- dessin, à la demande seulement */
   let attente = 0, avant = 0;
   const demander = () => { if (!attente) attente = requestAnimationFrame(dessiner); };
@@ -85,13 +111,19 @@ export function ouvrir(element, section) {
     for (const m of mobiles) m.etat = vers(m.etat, m.vise);
     eclat = vers(eclat, vise);
     poser();
-    const angle = Math.min(camera.fov, camera.fov * camera.aspect) * Math.PI / 360;
-    const d = rayon * (1 + eclat * 0.9) * vue.zoom / Math.sin(angle) * (camera.aspect < 1 ? 1.02 : 0.86), h = Math.cos(vue.el) * d;
-    camera.position.set(centre.x + h * Math.cos(vue.az), centre.y + Math.sin(vue.el) * d, centre.z + h * Math.sin(vue.az));
+    if (but) {
+      const part = doux ? Math.min(1, pas * 2) : 1;
+      regard.lerp(but.regard, part);
+      distance += (but.distance - distance) * part;
+      if (Math.abs(but.distance - distance) > 0.5 || regard.distanceTo(but.regard) > 0.5) bouge = true;
+      else { regard.copy(but.regard); distance = but.distance; }
+    }
+    const d = distance * vue.zoom, h = Math.cos(vue.el) * d;
+    camera.position.set(regard.x + h * Math.cos(vue.az), regard.y + Math.sin(vue.el) * d, regard.z + h * Math.sin(vue.az));
     camera.near = d / 50;
     camera.far = d * 5;
     camera.updateProjectionMatrix();
-    camera.lookAt(centre);
+    camera.lookAt(regard);
     soleil.target.position.copy(centre);
     soleil.position.set(centre.x + 300, centre.y + 420, centre.z + 180);
     rendu.render(scene, camera);
@@ -102,7 +134,8 @@ export function ouvrir(element, section) {
     if (!r.width || !r.height) return;
     camera.aspect = r.width / r.height;
     rendu.setSize(r.width, r.height, false);
-    demander();
+    distance = 0;
+    cadrer();
   }).observe(hote);
 
   /* ---------------------------------------------------------------- choisir une planche */
@@ -135,7 +168,7 @@ export function ouvrir(element, section) {
       if (b === i) mobiles[a].vise = 0;
     }
     majOuvrir();
-    demander();
+    cadrer();
   }
   function majOuvrir() {
     const un = mobiles.some(m => m.vise);
@@ -150,15 +183,14 @@ export function ouvrir(element, section) {
     if (mobiles.some(m => m.vise)) mobiles.forEach(m => { m.vise = 0; });
     else mobiles.forEach((m, i) => { if (donnees.ouverts.includes(m.n)) basculer(i, true); });
     majOuvrir();
-    demander();
+    cadrer();
   });
   ui.mobile.addEventListener("click", () => { const p = planches.find(x => x.n === choisie); if (p) basculer(p.k, !mobiles[p.k].vise); });
-  ui.eclater.addEventListener("input", () => { vise = ui.eclater.value / 100; demander(); });
+  ui.eclater.addEventListener("input", () => { vise = ui.eclater.value / 100; cadrer(); });
   ui.piece.addEventListener("change", () => choisir(ui.piece.value === "" ? -1 : +ui.piece.value));
-  if (ui.modele) ui.modele.addEventListener("change", () => charger(ui.modele.value));
 
   const viseur = new T.Raycaster(), point = new T.Vector2();
-  charger(ui.modele ? ui.modele.value : Object.keys(donnees.modeles)[0]);
+  charger();
   $(".v3d-barre", hote).hidden = false;
 
   return {
@@ -166,9 +198,9 @@ export function ouvrir(element, section) {
     glisser(dx, dy) {
       vue.az += dx * 0.008;
       vue.el = Math.min(1.5, Math.max(-0.35, vue.el + dy * 0.008));
-      demander();
+      cadrer(true);
     },
-    recadrer() { vue = {...DEPART, zoom: 1}; demander(); },
+    recadrer() { vue = {...DEPART, zoom: 1}; cadrer(); },
     clic(e) {
       const r = rendu.domElement.getBoundingClientRect();
       point.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2);

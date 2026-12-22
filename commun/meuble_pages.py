@@ -40,22 +40,18 @@ def _modele(m, prix):
     return dict(prix=prix, planches=planches, mobiles=mobiles, genes=[[rang[a], rang[b]] for a, b in conflits(m)])
 
 
-def vue_3d(modeles, titre, ouverts=()):
-    """`modeles` : [(clé, nom, meuble, prix affiché)], le premier montré à l'ouverture ; `ouverts` : ce que « Ouvrir »
-    ouvre. commun/visionneuse.js et three.js ne se chargent qu'à l'ouverture de l'onglet."""
+def vue_3d(m, titre, prix="", ouverts=()):
+    """`prix` : le texte affiché dans la fiche ; `ouverts` : ce que « Ouvrir » ouvre. commun/visionneuse.js et
+    three.js ne se chargent qu'à l'ouverture de l'onglet."""
     donnees = dict(matieres={k: v[0][0] for k, v in MATIERES.items()}, ouverts=list(ouverts),
-                   modeles={cle: _modele(m, p) for cle, _, m, p in modeles})
+                   modele=_modele(m, prix))
     # « </script> » dans un nom fermerait la balise : le chevron passe en échappement JSON
     texte = json.dumps(donnees, ensure_ascii=False, separators=(",", ":")).replace("<", chr(92) + "u003c")
     scene = (f'<div class="v3d"><script type="application/json">{texte}</script>'
              '<p class="v3d-etat" role="status">Chargement de la 3D…</p>'
              '<div class="v3d-barre" hidden><button type="button" class="btn" data-3d="ouvrir" aria-pressed="false">Ouvrir</button>'
              '<label>Éclater <input type="range" min="0" max="100" value="0" data-3d="eclater"></label></div></div>')
-    choix = ""
-    if len(modeles) > 1:
-        options = "".join(f'<option value="{escape(cle, quote=True)}">{escape(nom)}</option>' for cle, nom, _, _ in modeles)
-        choix = f'<label class="v3d-choix">Composition<select data-3d="modele">{options}</select></label>'
-    fiche = (choix + '<p class="cotes" data-3d="prix"></p>'
+    fiche = ('<p class="cotes" data-3d="prix"></p>'
              '<label class="v3d-choix">Pièce<select data-3d="piece"></select></label>'
              '<div data-3d="info" role="status"><p>Touchez une planche pour voir son nom et ses mesures.</p></div>'
              '<button type="button" class="btn" data-3d="mobile" hidden></button>'

@@ -102,6 +102,28 @@ def test_ouverture_contre_un_mur():
     assert not titres(controles.ouvertures(m, [parfois]), "bloquant")
 
 
+def avec_butee(x, saillie=3.8, mur=-8):
+    """La porte s'ouvre vers y < 0 ; un mur à y = `mur`, et une butée posée dessus à `x`."""
+    p = petit().planches
+    m = petit(planches=p + [Planche("Butée", "butée", "mur", (x - 2, x + 2), (mur, mur + saillie), (5, 10), matiere="noir",
+                                    butee="porte")])
+    alertes = controles.ouvertures(m, [controles.Obstacle("mur", (0, 200), (mur - 5, mur), (0, 250))])
+    return m, next(a for a in alertes if a.titre.startswith("porte"))
+
+
+def test_butee_de_porte():
+    m, a = avec_butee(71)                                             # aux deux tiers d'une porte de 60
+    sans = controles.angle_libre(petit(), "porte", [controles.Obstacle("mur", (0, 200), (-13, -8), (0, 250))])
+    assert 90 <= controles.arret(m, "porte") < sans and a.niveau == "ok"
+    assert hors_tout(m.planches) == hors_tout(petit().planches)       # posée au mur : hors du meuble
+    assert "butée" in [p.nom for p in volumes(m)]                     # mais dessinée
+    assert avec_butee(71, saillie=0.2)[1].niveau == "verifier"        # trop courte : la porte passe trop près du mur
+    assert avec_butee(71, saillie=7.5)[1].niveau == "bloquant"        # trop longue : moins de 90°
+    assert avec_butee(45, saillie=6)[1].niveau == "verifier"          # trop près de l'axe : elle ferait levier
+    with pytest.raises(ValueError, match="non déclaré"):
+        petit(planches=petit().planches + [Planche("Butée", "b", "", (0, 1), (0, 1), (0, 1), butee="autre")])
+
+
 def test_fleche_selon_la_formule():
     m = petit()
     p = next(p for p in m.planches if p.nom == "étagère")
@@ -136,7 +158,7 @@ def test_meuble_possede_sans_rien_de_plus():
     assert not titres(controles.controler(m), "bloquant")
     vues = trois_vues(m)
     assert set(vues) == {"face", "profil", "dessus"} and ">80<" in vues["face"] and ">48<" in vues["profil"]
-    assert vue_3d([("", "Commode", m, "")], "Commode").elements and vue_controles(m, controles.controler(m)).elements
+    assert vue_3d(m, "Commode").elements and vue_controles(m, controles.controler(m)).elements
 
 
 def test_l_exemple_du_guide_fonctionne():
@@ -151,9 +173,9 @@ def test_l_exemple_du_guide_fonctionne():
 
 def test_modele_3d_porte_les_memes_boites():
     m = petit()
-    (e,) = vue_3d([("a", "A </script>", m, "10 €")], "Petit").elements
+    (e,) = vue_3d(m, "Petit", "10 € </script>").elements
     (texte,) = re.findall(r'<script type="application/json">(.*?)</script>', e.scene, re.S)
-    modele = json.loads(texte)["modeles"]["a"]
+    modele = json.loads(texte)["modele"]
     assert [(p["n"], p["b"]) for p in modele["planches"]] == [(p.nom, [v for axe in p.bornes for v in axe]) for p in m.planches]
     assert [x["n"] for x in modele["mobiles"]] == ["porte", "tiroir"]
-    assert "A </script>" not in e.fiche
+    assert "€ </script>" not in e.scene

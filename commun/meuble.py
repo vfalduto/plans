@@ -128,7 +128,8 @@ class Planche:
     """Une pièce du meuble. `piece` : son nom au débit (« Côté ») ; `nom` : unique dans le meuble (« M1 côté nord ») ;
     `fil` : l'axe de sa longueur. `panneau` : clé du panneau où elle se coupe ; un tuple : le premier assez large ;
     vide : pièce qu'on ne coupe pas (pied, meuble entier). `matiere` : celle du panneau si elle est vide. `mobile` : la
-    porte ou le tiroir dont elle fait partie."""
+    porte ou le tiroir dont elle fait partie. `butee` : la porte qu'elle arrête ; elle est alors posée au mur, hors du
+    meuble : comptée au débit et dans les volumes, pas dans ses cotes hors tout."""
     piece: str
     nom: str
     ou: str
@@ -141,6 +142,7 @@ class Planche:
     matiere: str = ""
     note: str = ""
     mobile: str = ""
+    butee: str = ""
 
     @property
     def bornes(self):
@@ -252,7 +254,7 @@ class Meuble:
         doubles = [n for n, k in noms.items() if k > 1]
         if doubles:
             raise ValueError(f"{self.nom} : deux pièces portent le même nom : {', '.join(doubles)}")
-        inconnus = {p.mobile for p in self.planches if p.mobile} - {m.nom for m in self.mobiles}
+        inconnus = {n for p in self.planches for n in (p.mobile, p.butee) if n} - {m.nom for m in self.mobiles}
         if inconnus:
             raise ValueError(f"{self.nom} : porte ou tiroir non déclaré : {', '.join(sorted(inconnus))}")
 
@@ -267,7 +269,8 @@ class Meuble:
 
 
 def hors_tout(planches):
-    """(x, y, z) : les trois dimensions de la boîte qui contient les planches."""
+    """(x, y, z) : les trois dimensions de la boîte qui contient les planches du meuble (sans une butée posée au mur)."""
+    planches = [p for p in planches if not p.butee]
     return tuple(round(max(p.bornes[i][1] for p in planches) - min(p.bornes[i][0] for p in planches), 2)
                  for i in range(3))
 
@@ -397,6 +400,7 @@ def chiffrage(m):
     for qd in m.quincaillerie:
         lignes.append(dict(poste=qd["poste"], ref=qd["ref"], mag=qd["mag"], q=quantite(qd["q"], c), unite="u",
                            pu=qd["prix"], statut=qd["statut"], url=qd["url"], note=qd["note"], panneau=False))
+    lignes = [li for li in lignes if li["q"]]               # rien à acheter (l'huile d'un meuble sans bois) : pas de ligne
     for li in lignes:
         li["total"] = round(li["q"] * li["pu"], 2)
     total = round(sum(li["total"] for li in lignes), 2)

@@ -7,10 +7,10 @@ import types
 
 from commun.journal import entrees
 from commun.meuble import chiffrage, hors_tout
-from commun.meuble_controles import controler
+from commun.meuble_controles import arret, controler
 from meubles import enfilade
 from pieces.salon.amenagement import document as amenagement
-from tests.outils import RACINE, balises, charger_site, verifier_empreinte
+from tests.outils import RACINE, charger_site, verifier_empreinte
 
 M = enfilade.meuble(enfilade.RETENUE)
 
@@ -55,7 +55,7 @@ def test_une_largeur_changee_se_propage():
     dessus = lambda c: {p["L"] for p in c["ps"] if p["nom"] == "Dessus"}  # noqa: E731
     assert e.L == enfilade.L - 2 * e.N and dessus(ch) == {v - 2 for v in dessus(avant)}
     assert e.ENFILADE["y1"] - e.ENFILADE["y0"] == e.L                 # l'emprise sur le plan du salon
-    vues = e.vues("")
+    vues = e.vues("c")
     pages = {k: "".join(x.scene + x.fiche for x in v.elements) + v.fiche for k, v in vues.items()}
     for k in ("plans", "decoupe", "explication"):
         assert f"{e.CAISSON}" in re.sub(r"<[^>]+>", " ", pages[k]), k
@@ -65,7 +65,7 @@ def test_une_largeur_changee_se_propage():
 
 def test_une_planche_impossible_alerte_sans_casser_la_page():
     e = largeur(210)                                                  # les tablettes de chêne font 200
-    vues = e.vues("")
+    vues = e.vues("c")
     (texte,) = [x.scene for x in vues["controles"].elements]
     assert "bloquant" in texte and re.search(r"Dessus \(E\d+\) : ne tient pas dans son panneau", texte)
     (achats,) = [x.scene for x in vues["achats"].elements]
@@ -73,14 +73,49 @@ def test_une_planche_impossible_alerte_sans_casser_la_page():
 
 
 def test_vues_de_la_page():
-    vues = enfilade.vues("")
+    vues = enfilade.vues("c")
     assert set(vues) == {"plans", "iso", "3d", "decoupe", "montage", "achats", "controles", "explication"}
-    (e,) = vues["3d"].elements
-    choix = [o["value"] for o in balises(e.fiche, "option")]
-    assert choix[0] == enfilade.RETENUE["cle"] and set(choix) == {v["cle"] for v in enfilade.VARIANTES} | {"METOD"}
     metod = enfilade.metod_3d()
     assert hors_tout(metod.planches) == tuple(enfilade.METOD_MIXTE[k] for k in ("p", "l", "h"))
     assert not [a for a in controler(metod) if a.niveau == "bloquant"]
+
+
+def texte(vue):
+    """Ce qui se lit dans une vue, dessins compris, sans les données de la 3D."""
+    html = re.sub(r"<script.*?</script>", "", "".join(e.scene + e.fiche for e in vue.elements) + vue.fiche, flags=re.S)
+    return " ".join(re.findall(r'aria-label="([^"]*)"', html)) + re.sub(r"<[^>]+>", " ", html)
+
+
+def test_chaque_composition_a_toutes_ses_vues():
+    ids = [v.id for v in enfilade.DOCUMENT.variantes]
+    assert ids[0] == enfilade.RETENUE["cle"].lower() and len(ids) == len(enfilade.VARIANTES) + 1
+    assert set(ids) == set(enfilade.CACHE_RENDU.variantes) and enfilade.CACHE_RENDU.rendues == (ids[0],)
+    pages = {i: {k: texte(v) for k, v in enfilade.vues(i).items()} for i in ids}
+    for i, vues in pages.items():
+        assert set(vues) == set(pages["c"])
+        assert not [k for k, t in vues.items() if re.search(r"[{}]|\bNone\b", t)], i       # une valeur calculée oubliée
+        assert i == "c" or all(vues[k] != pages["c"][k] for k in ("plans", "iso", "decoupe", "achats", "controles", "explication")
+                               if (i, k) not in SANS_DIFFERENCE), (i, [k for k in vues if vues[k] == pages["c"][k]])
+    assert [e.k for e in enfilade.vues("metod")["plans"].elements] == [e.k for e in enfilade.vues("c")["plans"].elements]
+    for ch in enfilade.chiffrages():
+        assert enfilade.euros(ch["total"]) in pages[ch["v"]["cle"].lower()]["achats"]
+    assert enfilade.euros(enfilade.METOD_MIXTE["total"]) in pages["metod"]["achats"]
+    assert "chêne" not in re.sub(r"décor chêne", "", pages["e"]["montage"] + pages["e"]["decoupe"])
+
+
+# les plans cotés de B, D et E ont les mêmes lignes et les mêmes cotes que C : seules les couleurs changent
+SANS_DIFFERENCE = {("b", "plans"), ("e", "plans"), ("b", "iso"), ("e", "iso")}
+
+
+def test_la_butee_arrete_la_porte_nord():
+    porte = enfilade.OUVERTS[0]
+    for ch in enfilade.chiffrages():
+        m = ch["m"]
+        assert 90 <= arret(m, porte) < enfilade.angle_nord(m)
+        (a,) = [a for a in controler(m, enfilade.obstacles(), ch) if a.titre.startswith(porte)]
+        assert a.niveau == "ok", a
+        assert not [a for a in controler(m, enfilade.obstacles(), ch) if "butée" in a.detail and "occupe la place" in a.titre]
+        assert len([p for p in ch["ps"] if p["grp"] == "butee"]) == enfilade.BUTEE["couches"]
 
 
 def test_document():
@@ -91,7 +126,7 @@ def test_document():
     assert d in next(p for p in module.SITE.pieces if p.id == "salon").documents
     assert [e.version for e in entrees(module.SITE) if e.document == "Enfilade"] == [c[0] for c in enfilade.CHANGEMENTS]
     (r,) = [r for r in module.REDIRECTIONS if r.ancienne == "salon-enfilade.html"]
-    assert r.cible == "salon/enfilade/" and {v.split("?")[0] for v in r.ancres.values()} <= set(enfilade.vues(""))
+    assert r.cible == "salon/enfilade/" and {v.split("?")[0] for v in r.ancres.values()} <= set(enfilade.vues("c"))
 
 
 def test_rendus():
@@ -109,4 +144,4 @@ def test_empreinte_des_rendus_ne_suit_que_les_volumes():
 
 def test_le_salon_lit_la_fiche():
     assert amenagement.ENFILADE is enfilade.ENFILADE
-    assert "../amenagement/" in enfilade.vues("")["explication"].elements[0].scene
+    assert "../amenagement/" in enfilade.vues("c")["explication"].elements[0].scene
