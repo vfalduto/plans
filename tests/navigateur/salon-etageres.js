@@ -1,8 +1,8 @@
 /* @site reel : les Étagères du salon sur le vrai site/, construit par python3 site.py (tests/navigateur/lancer.sh le sert).
-   - Vues : pour chaque variante (Actuelle, Rangs, Décalée, Escalier), les six vues, les cinq repères de Plans
+   - Vues : pour chaque variante (Actuelle, Rangs, Décalée, Escalier), les huit vues, les cinq repères de Plans
      (élévation, dessus, profil, travée, détail) et celui d'Iso (iso), à 1440, 1100 et 390 px : sans erreur de
      console ni réponse en erreur, rien ne déborde, aucun défilement horizontal, aucun onglet grisé.
-   - Variante : choisir Rangs depuis #plans?k=dessus charge rangs.html#plans?k=dessus ; pastille « V1.9 » ; pas de
+   - Variante : choisir Rangs depuis #plans?k=dessus charge rangs.html#plans?k=dessus ; pastille « V1.10 » ; pas de
      « Personnaliser ».
    - Comparaison : #plans?k=dessus&c=escalier, deux dessins de même viewBox, « Actuelle » et « Escalier » en bas, rien
      de la variante comparée coupé ; aucun « pas d'équivalent » ni « comparaison indisponible » sur les six repères
@@ -15,13 +15,15 @@
      du dessin de l'entaille, en Découpe), relevés sans échec.
    - Explication : quatre vignettes, celle de la variante en aria-current ; Actuelle : deux images chargées ; les
      trois autres : aucune image, « les voir » mène à l'Explication d'Actuelle.
-   - Anciennes adresses (chaque ancre, #iso → #iso?k=iso, inconnue, aucune, changements), historique (dix
-     changements sous Actuelle, V1.9 en tête, aucun ailleurs, aucune version figée), et la page sans JavaScript
-     (1440 et 390 px). */
+   - Anciennes adresses (chaque ancre, #iso → #iso?k=iso, inconnue, aucune, changements), historique (onze
+     changements sous Actuelle, V1.10 en tête, aucun ailleurs, aucune version figée), et la page sans JavaScript
+     (1440 et 390 px, sans l'onglet 3D, masqué).
+   - 3D : dans les quatre dispositions, à 1440 et 390 px, la scène dessine, le meuble entier dans le cadre, une pièce choisie
+     donne son nom et ses mesures. Contrôles : l'accroche à revoir en tête des points bloquants. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/salon/etageres/`;
-  const VUES = ["plans", "iso", "decoupe", "montage", "achats", "explication"];
+  const VUES = ["plans", "iso", "3d", "decoupe", "montage", "achats", "controles", "explication"];
   const REPERES = {plans: ["elevation", "dessus", "profil", "travee", "detail"], iso: ["iso"]};   // repères par vue
   const TOUS = Object.entries(REPERES).flatMap(([v, ks]) => ks.map(k => [v, k]));            // [vue, repère]
   const VARIANTES = {actuelle: "", rangs: "rangs.html", decalee: "decalee.html", escalier: "escalier.html"};
@@ -126,7 +128,7 @@ async page => {
       version: (document.querySelector(".b-case.version .num") || {}).textContent,
       perso: !!document.querySelector("#c-options"),
       choix: [...document.querySelectorAll("#c-variante option")].map(o => o.textContent)}));
-    verifier(b.version === "V1.9", `variante : pastille « ${b.version} »`);
+    verifier(b.version === "V1.10", `variante : pastille « ${b.version} »`);
     verifier(!b.perso, "variante : un bouton Personnaliser est présent");
     verifier(egal(b.choix, Object.values(NOMS)), `variante : choix ${JSON.stringify(b.choix)}`);
     await page.selectOption("#c-variante", "rangs");
@@ -338,10 +340,45 @@ async page => {
       nom: s.querySelector("h2").textContent, n: s.querySelectorAll("ol.fil li").length,
       h3: [...s.querySelectorAll("h3")].map(x => x.textContent),
       premiere: (s.querySelector("ol.fil li") || {textContent: ""}).textContent.slice(0, 60)})));
-    verifier(h.length > 0 && h[0].premiere.includes("V1.9"), `historique : la première entrée d'Actuelle n'est pas en V1.9 : « ${h.length ? h[0].premiere : ""} »`);
-    verifier(egal(h.map(s => [s.nom, s.n]), [["Actuelle", 10], ["Rangs", 0], ["Décalée", 0], ["Escalier", 0]]),
+    verifier(h.length > 0 && h[0].premiere.includes("V1.10"), `historique : la première entrée d'Actuelle n'est pas en V1.10 : « ${h.length ? h[0].premiere : ""} »`);
+    verifier(egal(h.map(s => [s.nom, s.n]), [["Actuelle", 11], ["Rangs", 0], ["Décalée", 0], ["Escalier", 0]]),
              `historique : ${JSON.stringify(h)}`);
     verifier(h.every(s => s.h3.every(x => x === "Changements")), `historique : une section autre que Changements ${JSON.stringify(h)}`);
+  });
+
+  // ------------------------------------------------------------------ 8 bis. 3D et Contrôles
+  await partie("3D et Contrôles", async () => {
+    for (const [largeur, hauteur] of [LARGEURS[0], LARGEURS[2]]) for (const [cle, fichier] of Object.entries(VARIANTES)) {
+      const t = `3D, ${cle}, ${largeur} px`;
+      await page.setViewportSize({width: largeur, height: hauteur});
+      await ouvrir(page, `${DOC}${fichier}#3d`);
+      await attendre(page, () => document.querySelector('section[data-vue="3d"] canvas'), null, `${t} : pas de scène`);
+      const noms = await page.locator('[data-3d="piece"] option').allTextContents();
+      verifier(noms.some(x => /tablette T1/i.test(x)) && noms.some(x => /montant M5/i.test(x)), `${t} : pièces ${JSON.stringify(noms.slice(0, 8))}`);
+      const r = await page.evaluate(() => new Promise(fin => {
+        const s = document.querySelector('[data-3d="piece"]'), o = [...s.options].find(x => /tablette T1/i.test(x.textContent));
+        s.value = o.value;
+        s.dispatchEvent(new Event("change", {bubbles: true}));
+        requestAnimationFrame(() => {
+          const c = document.querySelector('section[data-vue="3d"] canvas'), d = document.createElement("canvas");
+          d.width = c.width; d.height = c.height;
+          const x = d.getContext("2d", {willReadFrequently: true});
+          x.drawImage(c, 0, 0);
+          const p = x.getImageData(0, 0, d.width, d.height).data;
+          let peints = 0, bord = 0;
+          for (let j = 0; j < d.height; j++) for (let i = 0; i < d.width; i++) if (p[4 * (j * d.width + i) + 3]) {
+            peints++;
+            if (i < 2 || j < 2 || i > d.width - 3 || j > d.height - 3) bord++;
+          }
+          fin({info: document.querySelector('[data-3d="info"]').textContent.replace(/\s+/g, " "), peints: peints / (d.width * d.height), bord});
+        });
+      }));
+      verifier(r.peints > 0.01 && r.bord === 0 && /32 × 2,7/.test(r.info), `${t} : ${JSON.stringify(r)}`);
+      await ouvrir(page, `${DOC}${fichier}#controles`);
+      await vueAffichee(page, "controles", t);
+      const premier = await page.evaluate(() => (document.querySelector('section[data-vue="controles"] .alertes.bloquant li') || {textContent: ""}).textContent);
+      verifier(premier.includes("Accroche à revoir"), `Contrôles, ${cle} : en tête « ${premier.slice(0, 60)} »`);
+    }
   });
 
   // ------------------------------------------------------------------ 9. sans JavaScript
@@ -362,7 +399,7 @@ async page => {
           return {classe: document.documentElement.className, vues, dessins};
         });
         const suite = s.vues.every((v, i) => i === 0 || v[1] >= s.vues[i - 1][2] - 1);
-        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES) && suite && s.dessins === 6,
+        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES.filter(v => v !== "3d")) && suite && s.dessins === 6,
                  `sans JavaScript, ${largeur} px : ${JSON.stringify(s)}`);
         const d = await debordements(p);
         verifier(!d.some(x => x.startsWith("page")), `sans JavaScript, ${largeur} px : déborde (${d.join(" ; ")})`);

@@ -1154,7 +1154,7 @@ def matiere_ecrite(v):
 
 
 def _comparaison(ch):
-    from pieces.salon.etageres.document import MONTANTS
+    from meubles.etageres import MONTANTS
     g, S = ch["g"], STOCKHOLM
     vol = volume_utile(g)
     vs = math.prod(S["interieur"]) / 1000
@@ -1205,7 +1205,7 @@ def _comparaison(ch):
 # ------------------------------------------------------------------ comparaison avec trois METOD 80
 def _metod(ch):
     from pieces.salon.amenagement.document import ALLEE_ENFILADE
-    from pieces.salon.etageres.document import MONTANTS
+    from meubles.etageres import MONTANTS
     g, Mx, Mt, w = ch["g"], METOD_MIXTE, METOD, mots(ch["v"])
     vol = volume_utile(g)
     interieur = (80 - 2 * 1.8, 57.5, 80 - 2 * 1.8)   # tablette UTRUSTA 76,4 × 57,5 ; côtés, fond et dessus de 1,8
@@ -1452,11 +1452,11 @@ def volumes_rendu():
 # Empreinte des rendus (commun/rendu_cache.py) : la pièce, les deux meubles de la scène (les étagères sont au-dessus), puis
 # le script de rendu et ses volumes. Images : rendus/c-<caméra>.jpg.
 # Une variante par composition, comme le document ; seule la retenue se rend.
-_MODULES = ("pieces.salon.piece", "pieces.salon.etageres.document", "meubles.enfilade",
+_MODULES = ("pieces.salon.piece", "meubles.etageres", "meubles.enfilade",
             "pieces.salon.amenagement.document")   # sol et plinthes
 CACHE_RENDU = CacheRendu(variantes={id_: _MODULES for id_ in ("c", "a", "b", "d", "e", "f", "metod")}, rendues=("c",),
                          code=("pieces/salon/rendu_meubles.py", "pieces/salon/amenagement/rendu.py",
-                               "pieces/salon/etageres/volumes.py", "3d/rendu.py"),
+                               "3d/rendu.py"),
                          cameras="meubles.enfilade",
                          script="pieces/salon/rendu_meubles.py", sortie=("SALON_SORTIE", "3d/sortie"),
                          apercu="SALON_APERCU", png="salon-meuble-enfilade-{camera}.png", argument="enfilade-{camera}")

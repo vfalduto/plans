@@ -1,7 +1,7 @@
 # Salon, aménagement (page salon-v4.html) : les meubles qui ne sont pas fabriqués (canapé, desserte, meuble bas,
 # table, chaises, table basse, siège), la déco, les finitions, les dégagements, la recherche de tables, les rendus,
 # VERSION et CHANGEMENTS. La pièce est dans ../piece.py ; l'enfilade et les étagères, qui ont leur document, sont
-# importées de meubles/enfilade.py et de ../etageres/document.py (une seule source pour leur emprise).
+# importées de meubles/enfilade.py et de meubles/etageres.py (une seule source pour leur emprise).
 #
 # Ce fichier ne contient que des données, reprises de 3d/salon/modele.py (V4.26) dans le même ordre : MEUBLES est la
 # liste de l'ancien modèle, bloc pour bloc. Toute modification se fait ici, jamais dans le HTML.
@@ -12,8 +12,8 @@ import math
 
 from commun.rendu_cache import CacheRendu
 from meubles.enfilade import BLOCS as BLOCS_ENFILADE, ENFILADE, MODULES, VOLUME_ENFILADE  # noqa: F401
-from pieces.salon.etageres.document import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVRES, DISPOSITIONS,  # noqa: F401
-                                            ETAGERES, METRES_ETAGERES, MONTANTS, NIVEAUX, TABLETTES)
+from meubles.etageres import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVRES, DISPOSITIONS, ETAGERES,  # noqa: F401
+                              METRES_ETAGERES, MONTANTS, NIVEAUX, TABLETTES)
 from pieces.salon.piece import (BAIE, CLIM, COFFRE, DECROCHE, ENVELOPPE, EP, PASSAGE, POUTRE, Bloc, Cyl, H,  # noqa: F401
                                 L, P)
 
@@ -570,10 +570,9 @@ CHANGEMENTS = [
 # Ce qui entre dans l'empreinte des rendus (commun/rendu_cache.py) : la pièce, les étagères (leurs volumes sont rendus
 # par rendu.py) et les données de ce module ; le script de rendu, ses volumes et 3d/rendu.py. Une seule variante,
 # d'id vide : rendus/<caméra>.jpg, et <caméra>-noyer.jpg pour l'option Bois.
-CACHE_RENDU = CacheRendu(variantes={"": ("pieces.salon.piece", "pieces.salon.etageres.document",
+CACHE_RENDU = CacheRendu(variantes={"": ("pieces.salon.piece", "meubles.etageres",
                                          "pieces.salon.amenagement.document")},
-                         code=("pieces/salon/amenagement/rendu.py", "pieces/salon/etageres/volumes.py",
-                               "pieces/salon/meubles.py", "3d/rendu.py"),
+                         code=("pieces/salon/amenagement/rendu.py", "pieces/salon/meubles.py", "3d/rendu.py"),
                          script="pieces/salon/amenagement/rendu.py", sortie=("SALON_SORTIE", "3d/sortie"),
                          apercu="SALON_APERCU", png="salon-{camera}.png",
                          reglages="pieces.salon.amenagement.options:essences_rendues")   # un Blender par bois rendu
