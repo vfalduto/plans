@@ -12,6 +12,7 @@ from commun.meuble import PHYSIQUE, Porte, Tiroir, chiffrage, cote, cote_juste
 NIVEAUX = {"bloquant": "Bloquant", "verifier": "À vérifier sur place", "conseil": "Conseil", "ok": "Contrôlé, rien à signaler"}
 JEU = 0.1                    # cm : deux pièces qui se frôlent ne se cognent pas
 PAS = 1                      # degré, ouverture d'une porte
+MARGE = 1                    # cm : ce qu'une butée doit laisser au moins entre la porte et le mur
 _EC5 = ("Eurocode 5, 7.2 : flèche finale de l/150 à l/300, tableau 9.3", PHYSIQUE["melamine"]["source"][1])
 _SAG = ("Sagulator : 0,02 pouce par pied, soit l/600", "https://woodbin.com/calcs/sagulator/")
 
@@ -145,6 +146,48 @@ def angle_libre(m, nom, obstacles):
     return min((b for b in butees if b is not None), default=porte.angle)
 
 
+def arret(m, nom):
+    """L'angle où sa butée arrête la porte ; None si elle n'en a pas ou ne la touche jamais."""
+    porte = next(x for x in m.mobiles if x.nom == nom)
+    siennes = [p.bornes for p in m.planches if p.mobile == nom]
+    angles = [_butee_porte(porte, siennes, p.bornes) for p in m.planches if p.butee == nom]
+    return min((a for a in angles if a is not None), default=None)
+
+
+def _reste(porte, siennes, obstacles, angle):
+    """(cm, nom) : la place qui reste entre la porte ouverte à `angle` et le voisin le plus proche, jusqu'à 10 cm."""
+    for e in range(0, 101):
+        for o in obstacles:
+            if any(min(b[2][1], o.z[1]) > max(b[2][0], o.z[0]) and _polygone_croise(porte.coins(b, angle), o.x, o.y, -e / 10)
+                   for b in siennes):
+                return e / 10, o.nom
+    return 10, ""
+
+
+def _butee_posee(m, mob, siennes, obstacles):
+    """Le contrôle d'une porte qui a sa butée : elle s'ouvre assez, s'arrête avant le mur, et la butée est loin de l'axe."""
+    angle, murs = arret(m, mob.nom), [o for o in obstacles if not o.quand]
+    if angle is None:
+        return Alerte("verifier", f"{mob.nom} : ne touche jamais sa butée", "La butée est trop loin ou trop courte.")
+    if angle < 90:
+        return Alerte("bloquant", f"{mob.nom} : sa butée l'arrête à {angle}°", "Il faut 90° au moins pour vider le meuble.")
+    dx, dy = m.position
+    porte = next(x for x in m.mobiles if x.nom == mob.nom)
+    x, y = (sum(sum(p.bornes[i]) / 2 for p in m.planches if p.butee == mob.nom)
+            / sum(p.butee == mob.nom for p in m.planches) for i in (0, 1))
+    largeur = max(math.dist((porte.x + dx, porte.y + dy), c) for b in siennes for c in mob.coins(b, 0))
+    bras = math.dist((porte.x, porte.y), (x, y)) / largeur
+    reste, nom = _reste(mob, siennes, murs, angle + PAS)   # l'angle est arrondi vers le bas : la place, au degré suivant
+    contact = min((a for a in (_butee_porte(mob, siennes, (o.x, o.y, o.z)) for o in murs) if a is not None), default=None)
+    sans = f" Sans elle, la porte toucherait vers {contact}°." if contact is not None else ""
+    detail = f"Il reste {cote(reste)} cm avant : {nom or 'rien de proche'}.{sans} Appui à {bras * 100:.0f} % de la largeur de la porte."
+    if reste < MARGE:
+        return Alerte("verifier", f"{mob.nom} : sa butée l'arrête à {angle}°, trop près", detail)
+    if bras < 0.5:
+        return Alerte("verifier", f"{mob.nom} : butée trop près des charnières", detail + " Elle ferait levier : l'éloigner.")
+    return Alerte("ok", f"{mob.nom} : sa butée l'arrête à {angle}°, avant : {nom or 'le mur'}", detail)
+
+
 def conflits(m):
     """Paires (a, b) : a ne s'ouvre pas en entier quand b est déjà ouvert, ou l'inverse."""
     par = {x.nom: [p.bornes for p in m.planches if p.mobile == x.nom] for x in m.mobiles}
@@ -170,7 +213,10 @@ def ouvertures(m, obstacles):
         siennes = [b for p, b in placees if p.mobile == mob.nom]
         if isinstance(mob, Porte):
             mob = Porte(mob.nom, mob.x + dx, mob.y + dy, mob.sens, mob.angle)
-        autres = [Obstacle(p.nom, *b) for p, b in placees if p.mobile != mob.nom]
+        if any(p.butee == mob.nom for p in m.planches):
+            sortie.append(_butee_posee(m, mob, siennes, obstacles))
+            mob = Porte(mob.nom, mob.x, mob.y, mob.sens, arret(m, mob.nom) or mob.angle)
+        autres = [Obstacle(p.nom, *b) for p, b in placees if mob.nom not in (p.mobile, p.butee)]
         butees = {}
         for i, o in enumerate(autres + list(obstacles)):
             jusque = _butee(mob, siennes, (o.x, o.y, o.z), i < len(autres))

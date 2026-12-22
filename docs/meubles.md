@@ -38,14 +38,19 @@ modifiee = Meuble("Commode et dessus", "modifié", commode.planches + [
 ```
 
 Une porte : `Porte("porte", x, y, sens, angle)` dans `mobiles`, et `mobile="porte"` sur ses planches. Un tiroir :
-`Tiroir("tiroir", course)`. Un nom en double, une nature inconnue ou une porte non déclarée arrêtent la construction.
+`Tiroir("tiroir", course)`. Une butée posée au mur : une planche avec
+`butee="porte"` ; elle compte dans le débit et les volumes, pas dans les cotes hors tout. Un nom en double, une nature inconnue ou une porte non déclarée arrêtent la construction.
 Les cotes et flèches posées à la main dans un dessin lisent les planches, jamais un nombre recopié.
+
+Plusieurs compositions d'un même meuble : une `Variante` du document par composition, et `vues(variante)` qui rend toutes les
+vues de celle-ci. Le choix est dans la barre, le même pour tous les onglets.
 
 ## Les contrôles
 
 - **Bloquant** : pièce plus grande que son panneau, pièces qui se traversent, meuble plus grand que sa place, porte arrêtée
   avant 90°, tiroir qui ne sort pas, étagère qui fléchit de plus de l/150.
-- **À vérifier sur place** : cote critique seulement supposée, porte arrêtée entre 90° et l'angle de sa charnière.
+- **À vérifier sur place** : cote critique seulement supposée, porte arrêtée entre 90° et l'angle de sa charnière. Avec une
+  butée, réglé seulement si elle arrête la porte après 90°, à 1 cm au moins de l'obstacle et au-delà de la moitié de la porte.
 - **Conseil** : gêne passagère (table ouverte), ouvertures à faire l'une après l'autre, étagère souple.
 
 Limites : une porte tourne autour d'un axe fixe, une vraie charnière se décale un peu. Les vis, les assemblages et le

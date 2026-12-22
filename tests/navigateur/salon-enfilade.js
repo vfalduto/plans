@@ -1,14 +1,15 @@
 /* @site reel : l'Enfilade du salon sur le vrai site/, construit par python3 site.py (tests/navigateur/lancer.sh le sert).
    - Vues : les huit vues, les quatre repères de Plans (élévation, profil, dessus, éclaté) et les deux d'Iso (iso,
      ouverte), à 1440, 1100 et 390 px : sans erreur de console ni réponse en erreur, images chargées, rien ne déborde.
-   - Entrée sans fragment : Plans, élévation ; ni Comparer ni variante.
+   - Entrée sans fragment : Plans, élévation ; le choix de composition commence par C, avec Comparer.
+   - Compositions : chacune des sept, dans chaque onglet et chaque repère, à 1440 et 390 px ; le choix garde l'onglet.
    - Mesurer : les deux bouts de la plus longue cote de l'élévation donnent « Mesuré : 240 cm » ; pas de Mesurer
      dans Iso ; l'ancienne adresse #plans?k=iso ouvre l'onglet Iso (#iso?k=iso).
    - Fiche de Plans : les liens Découpe et Montage ; fiche d'Iso : le lien Plans.
    - Dessins : aucun aplat noir, aucun texte hors du viewBox.
    - Achats (total) et Explication (deux schémas, deux rendus).
    - Anciennes adresses (#iso → #iso?k=iso), historique (la version de la page en tête), et la page sans JavaScript (sans l'onglet 3D, masqué).
-   - 3D : three.js chargé à l'ouverture de l'onglet seulement, la scène dessine, chaque composition du choix s'affiche. */
+   - 3D : three.js chargé à l'ouverture de l'onglet seulement, la scène dessine, le meuble ouvert tient en entier dans le cadre. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/salon/enfilade/`;
@@ -108,7 +109,34 @@ async page => {
       elements: [...document.querySelectorAll('section[data-vue="plans"] .scene > .element')].filter(x => x.checkVisibility()).map(x => x.dataset.k),
       comp: !!document.querySelector("#c-comp"), variante: !!document.querySelector("#c-variante")}));
     verifier(egal(e.vues, ["plans"]) && egal(e.elements, ["elevation"]), `sans fragment : ${JSON.stringify(e)}`);
-    verifier(!e.comp && !e.variante, `sans fragment : #c-comp ou #c-variante présent ${JSON.stringify(e)}`);
+    verifier(e.comp && e.variante, `sans fragment : #c-comp ou #c-variante absent ${JSON.stringify(e)}`);
+  });
+
+  // ------------------------------------------------------------------ 2 bis. les sept compositions, partout
+  const compositions = await page.evaluate(() => [...document.querySelectorAll("#c-variante option")].map(o => o.value));
+  verifier(compositions.length === 7 && compositions[0] === "c", `compositions : ${JSON.stringify(compositions)}`);
+  const adresse = v => v === "c" ? DOC : `${DOC}${v}.html`;
+  await partie("compositions", async () => {
+    for (const [largeur, hauteur] of [LARGEURS[0], LARGEURS[2]]) {
+      await page.setViewportSize({width: largeur, height: hauteur});
+      for (const v of compositions.slice(1)) for (const vue of VUES) for (const k of REPERES[vue] || [""]) {
+        const t = `${v}, ${largeur} px, ${vue}${k ? " " + k : ""}`;
+        await ouvrir(page, `${adresse(v)}#${vue}${k ? "?k=" + k : ""}`);
+        await vueAffichee(page, vue, t);
+        if (k) await repereAffiche(page, vue, k, t);
+        if (vue === "3d") await attendre(page, () => document.querySelector('section[data-vue="3d"] canvas'), null, `${t} : pas de scène`);
+        const d = await debordements(page);
+        verifier(d.length === 0, `${t} : déborde (${d.join(" ; ")})`);
+      }
+    }
+    await page.setViewportSize({width: 1440, height: 900});
+    for (const vue of ["achats", "3d", "plans"]) {
+      await ouvrir(page, `${DOC}#${vue}`);
+      await vueAffichee(page, vue, "choix");
+      await page.selectOption("#c-variante", "e");
+      await attendre(page, () => location.pathname.endsWith("/e.html"), null, `choix, ${vue} : ne mène pas à E`);
+      await vueAffichee(page, vue, `choix, ${vue} : l'onglet n'est pas gardé`);
+    }
   });
 
   // ------------------------------------------------------------------ 3. Mesurer
@@ -222,7 +250,7 @@ async page => {
     await ouvrir(page, DOC + "#achats");
     await vueAffichee(page, "achats", "achats");
     const total = await page.evaluate(() => document.querySelector('section[data-vue="achats"]').textContent.replace(/\s+/g, " "));
-    verifier(total.includes("1027,95 €"), "achats : le total « 1027,95 € » est absent");
+    verifier(total.includes("1030,04 €"), "achats : le total « 1030,04 € » est absent");
     await ouvrir(page, DOC + "#explication");
     await vueAffichee(page, "explication", "explication");
     const e = await page.evaluate(() => {
@@ -231,7 +259,7 @@ async page => {
               rendus: [...s.querySelectorAll("img")].map(i => i.getAttribute("src"))};
     });
     verifier(e.schemas === 2, `explication : ${e.schemas} figure.schema au lieu de 2`);
-    for (const r of ["rendus/iso.jpg", "rendus/ouverte.jpg"])
+    for (const r of ["rendus/c-iso.jpg", "rendus/c-ouverte.jpg"])
       verifier(e.rendus.some(s => s.endsWith(r)), `explication : l'image ${r} manque ${JSON.stringify(e.rendus)}`);
   });
 
@@ -282,13 +310,33 @@ async page => {
     await page.click('nav.vues a[data-vue="3d"]');
     await attendre(page, () => document.querySelector('section[data-vue="3d"] canvas'), null, "3D : pas de scène");
     verifier(demandes.length > 0 && demandes.every(u => u.startsWith(BASE)), `3D : ${JSON.stringify(demandes)}`);
-    const choix = page.locator('[data-3d="modele"]');
-    for (const v of await choix.locator("option").evaluateAll(o => o.map(x => x.value))) {
-      await choix.selectOption(v);
-      const n = await page.locator('[data-3d="piece"] option').count();
-      verifier(n > 10, `3D, ${v} : ${n} pièces`);
-    }
     page.off("request", noter);
+    // le meuble ouvert, dessiné entier : aucun point peint au bord du cadre (lu dans l'image même où il se dessine)
+    for (const [largeur, hauteur] of LARGEURS) for (const v of compositions) {
+      const t = `3D, ${v}, ${largeur} px`;
+      await page.setViewportSize({width: largeur, height: hauteur});
+      await ouvrir(page, adresse(v) + "#3d");
+      await attendre(page, () => document.querySelector('section[data-vue="3d"] canvas'), null, `${t} : pas de scène`);
+      verifier(await page.locator('[data-3d="piece"] option').count() > 10, `${t} : trop peu de pièces`);
+      const r = await page.evaluate(() => new Promise(fin => {
+        const b = document.querySelector('[data-3d="ouvrir"]');
+        b.click();
+        requestAnimationFrame(() => {
+          const c = document.querySelector('section[data-vue="3d"] canvas'), d = document.createElement("canvas");
+          d.width = c.width; d.height = c.height;
+          const x = d.getContext("2d", {willReadFrequently: true});
+          x.drawImage(c, 0, 0);
+          const p = x.getImageData(0, 0, d.width, d.height).data;
+          let peints = 0, bord = 0;
+          for (let j = 0; j < d.height; j++) for (let i = 0; i < d.width; i++) if (p[4 * (j * d.width + i) + 3]) {
+            peints++;
+            if (i < 2 || j < 2 || i > d.width - 3 || j > d.height - 3) bord++;
+          }
+          fin({ouvert: b.getAttribute("aria-pressed"), peints: peints / (d.width * d.height), bord});
+        });
+      }));
+      verifier(r.ouvert === "true" && r.peints > 0.02 && r.bord === 0, `${t} : meuble ouvert mal cadré ${JSON.stringify(r)}`);
+    }
   });
 
   // ------------------------------------------------------------------ 10. sans JavaScript

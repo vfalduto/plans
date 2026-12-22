@@ -9,17 +9,18 @@ plan du salon et les volumes des rendus. Les calculs sont dans commun/meuble*.py
 
 Cotes en cm. Repère du meuble : x depuis le mur ouest, y vers le sud depuis le bout nord du meuble, z depuis le sol.
 """
+import functools
 import math
 from collections import Counter
 from html import escape
 from pathlib import Path
 
-from commun.blocs import a_verifier, achats, chiffres, euros, figure_rendu, note_source, rendu, tete, vue_lecture
+from commun.blocs import Achat, SectionAchats, a_verifier, achats, chiffres, euros, figure_rendu, note_source, rendu, tete, vue_lecture
 from commun.blocs_construction import DessinMeuble, Etape, etapes, rendus_meuble, vues_plans
 from commun.dessin import f, rect, text
 from commun.meuble import (Charge, Cotes, Meuble, Planche, Porte, Tiroir, bas, chiffrage, cote, debit, hors_tout, poids,
                            prix, volumes)
-from commun.meuble_controles import Obstacle, angle_libre, controler
+from commun.meuble_controles import NIVEAUX, Alerte, Obstacle, angle_libre, arret, controler
 from commun.meuble_dessins import (CSS as CSS_DESSINS, FLECHE, boite, cote_h, cote_v, cote_v_mince, en_cm, iso_svg,
                                    projeter, svg)
 from commun.meuble_pages import (lettre, lien, plans_de_decoupe, sections_achats, tableau, vue_3d, vue_controles)
@@ -27,7 +28,7 @@ from commun.modele import Camera, Vue
 from commun.rendu_cache import CacheRendu
 from pieces.salon.piece import ENVELOPPE, PASSAGE, Bloc, Cyl
 
-VERSION, DATE = "V1.8", "22/12/2026"
+VERSION, DATE = "V1.9", "22/12/2026"
 RELEVE = "29/10/2026"   # date de la recherche de prix (en ligne, sans visite en magasin)
 NATURE = "fabriqué"
 ETAT = "à construire, composition C retenue"
@@ -65,6 +66,11 @@ CHARNIERE = dict(axe=COTES("Axe des coupelles de charnière", 2.2, "supposée",
                            "du chant de la porte : à lire sur la notice de la charnière avant de percer", critique=True),
                  bout=10)                # à 10 du haut et du bas de la porte
 VINYLE = COTES("Pochette de vinyle", 31.5, "supposée", "à vérifier sur la pochette la plus haute")
+# Butée de la porte nord : vissée au mur nord, elle arrête la porte avant lui. Aux deux tiers de la porte (le centre de
+# percussion d'une planche qui pivote) : plus près de l'axe, le choc tirerait sur les charnières.
+BUTEE = dict(cote=COTES("Butée de la porte nord", 5, "choisie", "deux carrés de 5 collés, vissés au mur nord"), couches=2,
+             bras=2 / 3)
+COTES("Mur nord", "nature inconnue", "supposée", "percer un trou d'essai avant de visser la butée", critique=True)
 COTES("Cloison ouest", "nature inconnue", "supposée",
       "plaque de plâtre, carreau ou brique : percer un trou d'essai avant d'acheter les chevilles", critique=True)
 
@@ -77,7 +83,6 @@ MODULES = [  # (façades, contenu), du nord au sud
 # puis verres, au sud ; aucun dans le module des tiroirs
 ETAGERES_CAISSONS = [[33], [], [22, 20]]
 N = len(MODULES)
-DESSUS = (EP, N)                         # (épaisseur, nombre de pièces) : une tablette de chêne par caisson
 L = N * CAISSON
 NORD = round((NICHE - L) / 2, 1)         # jour entre le mur nord et le bout nord du meuble (centré sur le mur)
 RETRAIT = round(TAMPON + FAC, 2)         # du nu du caisson au nu des façades
@@ -85,9 +90,10 @@ PC = round(P - RETRAIT - DOS, 2)         # profondeur des côtés
 PIEDS_X = (5, round(P - RETRAIT - 5, 1))   # rangées de pieds : à 5 du mur et à 5 du nu du caisson
 
 
-def geometrie(ep_d):
-    """Caissons (bornes au mm), hauteur du caisson, vides intérieurs, façades (portes et tiroirs), pieds."""
-    g = dict(ep_d=ep_d)
+def geometrie(ep_d, n_d=N):
+    """Caissons (bornes au mm), hauteur du caisson, vides intérieurs, façades (portes et tiroirs), pieds ; ep_d, n_d :
+    épaisseur du dessus et nombre de pièces."""
+    g = dict(ep_d=ep_d, n_d=n_d)
     g["Y"] = [round(k * L / N, 1) for k in range(N + 1)]
     g["W"] = [round(b - a, 1) for a, b in zip(g["Y"], g["Y"][1:])]
     g["HC"] = round(Z1 - ZP - ep_d, 1)
@@ -118,6 +124,15 @@ def geometrie(ep_d):
             g["etageres"].append((k, round(z + v, 2)))
             z += v + EP
     return g
+
+
+def axe_butee(fc):
+    """(x depuis le mur ouest, z depuis le sol) du milieu de la butée, au cm : aux deux tiers de la porte, et juste au-dessus
+    de la table basse, rangée debout contre ce mur quand la table à manger est ouverte."""
+    from pieces.salon.amenagement.document import MEUBLES
+    table = max(b.z1 for b in MEUBLES if b.role == "table_basse" and b.config == "o")
+    return (round(P - FAC / 2 + BUTEE["bras"] * (fc["y1"] - fc["y0"])),
+            min(math.ceil(table + 2 + BUTEE["cote"] / 2), math.floor(fc["z1"] - BUTEE["cote"] / 2)))
 
 
 # ================================================================== ② les planches
@@ -186,6 +201,15 @@ def planches(v, g):
             m = f"M{k + 1}"
             add("Dessus", f"{m} dessus", (0, P), (g["Y"][k], g["Y"][k + 1]), z, "y", "dessus", dessus,
                 "un par caisson, joints au droit des jonctions")
+    fc, demi = g["facades"][0], BUTEE["cote"] / 2     # la porte nord
+    xb, zb = axe_butee(fc)
+    for i in range(BUTEE["couches"]):
+        ps.append(Planche("Carré de butée", f"butée {i + 1}", "mur nord", (xb - demi, xb + demi),
+                          (round(i * EP - NORD, 2), round((i + 1) * EP - NORD, 2)), (zb - demi, zb + demi), "z", "butee",
+                          v["facade"], note="dans une chute, collés l'un sur l'autre", butee=OUVERTS[0]))
+    y = round(BUTEE["couches"] * EP - NORD, 2)
+    ps.append(Planche("Tampon", "butée, tampons", "mur nord", (xb - demi, xb + demi), (y, round(y + TAMPON, 2)),
+                      (zb - demi, zb + demi), "z", matiere="noir", butee=OUVERTS[0]))
     for y in g["pieds_y"]:
         for x in PIEDS_X:
             ps.append(Planche("Pied", f"pied {cote(x)} / {cote(y)}", "", (x - 1.25, x + 1.25), (max(y - 1.25, 0), min(y + 1.25, L)),
@@ -200,6 +224,7 @@ OUVERTS = ("M1 porte 1", f"M{N} porte 2", "M2 tiroir 3")
 MAGASINS = {
     "weldom": dict(nom="Weldom Marseille Saint-Barnabé", court="Weldom", url="https://www.weldom.fr/"),
     "lm": dict(nom="Leroy Merlin", court="Leroy Merlin", url="https://www.leroymerlin.fr/"),
+    "bd": dict(nom="Brico Dépôt", court="Brico Dépôt", url="https://www.bricodepot.fr/"),
     "casto": dict(nom="Castorama", court="Castorama", url="https://www.castorama.fr/"),
 }
 
@@ -211,6 +236,7 @@ LM_T20 = "https://www.leroymerlin.fr/produits/tablette-chene-pleine-lame-l-250-c
 CASTO_PT = "https://www.castorama.fr/vb/plan-de-travail-chene-massif"
 CASTO_PT26 = "https://www.castorama.fr/plan-de-travail-en-chene-massif-l-250-x-l-65-x-ep-2-6-cm/3428350070417_CAFR.prd"
 REF_COUL = "https://www.domomat.com/43451-paire-de-coulisses-pour-tiroirs-a-billes-45-x-450-mm-fermeture-amortie-zingue-emuca-4301805.html"
+BD_CHEVILLE = "https://www.bricodepot.fr/p/3663602925965/lot-de-4-chevilles-nylon-univ-avec-vis-8-x-40-mm"
 REF_HUILE = "https://www.bricodepot.fr/p/3239913831006/huile-meubles-et-boiseries-biosourcee-nature-protect-incolore-mat-0-5l"
 
 # Panneaux : L le long du fil (ou de la longueur de la tablette), l en travers. « bandes » : 2 au plus pour le
@@ -233,7 +259,7 @@ FORMATS = {
                 ref="70826840", mag="lm", statut="relevé", url=LM_HDF, m2=True, matiere="fibre"),
     "CP18": dict(nom="Contreplaqué peuplier 250 × 122 × 1,8", court="contreplaqué 18", L=250, l=122, ep=1.8,
                  prix=129.00, ref="69124265", mag="lm", statut="relevé", url=LM_CP, bois=True, matiere="contreplaque"),
-    "MC60": dict(nom="Tablette mélaminée décor chêne 250 × 60 × 1,8", court="mélaminé chêne", L=250, l=60, ep=1.8,
+    "MC60": dict(nom="Tablette mélaminée décor chêne 250 × 60 × 1,8", court="décor chêne", L=250, l=60, ep=1.8,
                  prix=49.90, ref="80062934", mag="lm", statut="relevé", url=LM_MC, bandes=2, matiere="melamine_chene"),
 }
 MELAMINE = ("M30", "M40", "M50", "M60")   # la première assez large pour la pièce
@@ -252,7 +278,7 @@ QUINC = [
     dict(poste="Pied de meuble carré noir 2,5 × 2,5 × 15, patin fileté M10", ref="69165075", mag="lm", prix=3.59,
          statut="relevé", url=LM_PIED, q=dict(compte="pieds"), note="50 kg chacun ; platine 6 × 6"),
     dict(poste="Tampons silicone 2 mm (sachet de 20)", ref="à choisir", mag="weldom", prix=2.90, statut="estimé",
-         url=None, q=dict(compte="facades", par=4, sachet=20), note="4 par façade"),
+         url=None, q=dict(compte="facades", par=4, sachet=20), note="4 par façade, 4 sur la butée (dans le reste du sachet)"),
     dict(poste="Taquets d'étagère Ø 5 (sachet de 16)", ref="à choisir", mag="weldom", prix=2.90, statut="estimé",
          url=None, q=dict(compte="etageres", par=4, sachet=16), note="4 par étagère"),
     dict(poste="Vis de liaison de meuble Ø 5 pour 2 × 18 (sachet de 4)", ref="à choisir", mag="weldom", prix=3.50,
@@ -263,6 +289,8 @@ QUINC = [
          url=None, q=dict(compte="caissons"), note="1 par caisson, sous la traverse arrière"),
     dict(poste="Chevilles et vis pour la cloison (selon sa nature)", ref="à choisir", mag="weldom", prix=5.90,
          statut="estimé", url=None, q=dict(fixe=1), note="Molly si plaque de plâtre"),
+    dict(poste="Lot de 4 chevilles universelles 8 × 40 avec vis", ref="3663602925965", mag="bd", prix=2.09,
+         statut="relevé", url=BD_CHEVILLE, q=dict(fixe=1), note="une seule sert, pour la butée ; relevé le 22/12/2026"),
     dict(poste="Vis bois 4 × 50 (boîte de 100)", ref="à choisir", mag="weldom", prix=7.90, statut="estimé",
          url=None, q=dict(fixe=1), note="caissons et boîtes de tiroir, avec avant-trous"),
     dict(poste="Vis 3,5 × 16 (boîte de 200)", ref="à choisir", mag="weldom", prix=5.90, statut="estimé", url=None,
@@ -286,7 +314,8 @@ CHANT = dict(poste="Chant thermocollant décor chêne, rouleau de 5 m", mag="lm"
              groupes=("facade", "dessus"))
 GROUPES = {   # groupe : (lettre des repères, nom)
     "caisson": ("A", "Caissons"), "facade": ("B", "Façades et joue (chêne visible)"), "tiroir": ("C", "Boîtes de tiroir"),
-    "fond": ("D", "Dos et fonds de tiroir"), "dessus": ("E", "Dessus")}
+    "fond": ("D", "Dos et fonds de tiroir"), "dessus": ("E", "Dessus"),
+    "butee": ("F", "Butée de la porte nord")}
 
 # charge la plus lourde qu'on imagine : la tablette UTRUSTA de même taille est donnée pour 40 kg ; 76 cm de vinyles
 # debout pèsent autant (environ 50 kg par mètre)
@@ -296,40 +325,55 @@ CHARGES = [Charge("Étagère", 40, "autant que la tablette IKEA UTRUSTA 80 × 60
 
 # ================================================================== ④ les compositions
 # Variantes de matériau : caisson ("mel" = mélaminé blanc, format choisi par largeur), façades, dessus (ép., pièces).
-# Ce sont des options étudiées dans la page : les plans montrent la composition retenue, l'onglet 3D les montre toutes.
+# Chacune a sa page (variantes du document) : le choix de la barre change toutes les vues. `court` : son nom dans ce choix.
 VARIANTES = [
-    dict(cle="A", nom="Caisson mélaminé blanc, façades chêne massif, dessus chêne d'une pièce", caisson="mel",
+    dict(cle="A", court="blanc et chêne, dessus 36", nom="Caisson mélaminé blanc, façades chêne massif, dessus chêne d'une pièce", caisson="mel",
          facade="C18", dessus=(3.6, 1)),
-    dict(cle="B", nom="Comme A, dessus en trois pièces de chêne 18 (une par caisson)", caisson="mel",
+    dict(cle="B", court="blanc et chêne", nom="Comme A, dessus en trois pièces de chêne 18 (une par caisson)", caisson="mel",
          facade="C18", dessus=(1.8, N)),
-    dict(cle="C", nom="Tout en chêne massif 18 (caisson, étagères et tiroirs aussi), dessus en trois pièces de 18",
+    dict(cle="C", court="tout chêne", nom="Tout en chêne massif 18 (caisson, étagères et tiroirs aussi), dessus en trois pièces de 18",
          caisson="C18", facade="C18", dessus=(1.8, N), retenu=True),
-    dict(cle="D", nom="Caisson contreplaqué peuplier 18, façades chêne massif, dessus d'une pièce", caisson="CP18",
+    dict(cle="D", court="contreplaqué et chêne", nom="Caisson contreplaqué peuplier 18, façades chêne massif, dessus d'une pièce", caisson="CP18",
          facade="C18", dessus=(3.6, 1)),
-    dict(cle="E", nom="Tout mélaminé : caisson blanc, façades et dessus (trois pièces) en décor chêne",
+    dict(cle="E", court="tout mélaminé", nom="Tout mélaminé : caisson blanc, façades et dessus (trois pièces) en décor chêne",
          caisson="mel", facade="MC60", dessus=(1.8, N), chant=True),
-    dict(cle="F", nom="Comme C, dessus d'une pièce dans le plan de travail chêne de 36", caisson="C18",
+    dict(cle="F", court="tout chêne, dessus 36", nom="Comme C, dessus d'une pièce dans le plan de travail chêne de 36", caisson="C18",
          facade="C18", dessus=(3.6, 1)),
 ]
 RETENUE = next(v for v in VARIANTES if v.get("retenu"))
 
 
+def mots(v):
+    """Les mots d'une composition, pour les textes : matières du caisson, des façades et du dessus."""
+    chene = v["facade"] == "C18"
+    return dict(caisson={"mel": "mélaminé blanc", "C18": "chêne", "CP18": "contreplaqué"}[v["caisson"]], chene=chene,
+                tout_chene=v["caisson"] == "C18", facade="chêne massif" if chene else "mélaminé décor chêne",
+                dessus="chêne" if chene else "mélaminé décor chêne", seul=v["dessus"][1] == 1)
+
+
 def meuble(v):
     """La fiche complète d'une composition."""
-    ps, mobiles = planches(v, geometrie(v["dessus"][0]))
+    ps, mobiles = planches(v, geometrie(*v["dessus"]))
     return Meuble(f"Enfilade, composition {v['cle']}", NATURE, ps, etat=ETAT, position=(0, NORD), mobiles=mobiles, cotes=COTES,
-                  charges=CHARGES, panneaux=FORMATS, quincaillerie=QUINC, magasins=MAGASINS, groupes=GROUPES,
+                  charges=CHARGES, panneaux=FORMATS, quincaillerie=QUINC, magasins=MAGASINS,
+                  groupes=GROUPES if mots(v)["chene"] else {**GROUPES, "facade": ("B", "Façades et joue (décor chêne visible)")},
                   chant=CHANT if v.get("chant") else {}, trait=TRAIT)
 
 
 def chiffrer(v):
     """Le chiffrage d'une composition, avec sa composition (v) et sa géométrie (g)."""
-    return dict(chiffrage(meuble(v)), v=v, g=geometrie(v["dessus"][0]))
+    return dict(chiffrage(meuble(v)), v=v, g=geometrie(*v["dessus"]))
 
 
-def pieces_3d(ouvert=False):
-    """Les volumes de la composition retenue dans le repère du salon : vue iso et rendus Blender."""
-    return volumes(meuble(RETENUE), OUVERTS if ouvert else ())
+@functools.cache
+def chiffrages():
+    """Toutes les compositions chiffrées, dans l'ordre de VARIANTES : chaque page les compare."""
+    return [chiffrer(v) for v in VARIANTES]
+
+
+def pieces_3d(ouvert=False, m=None):
+    """Les volumes d'une composition (la retenue par défaut) dans le repère du salon : vue iso et rendus Blender."""
+    return volumes(m or meuble(RETENUE), OUVERTS if ouvert else ())
 
 
 def obstacles():
@@ -384,13 +428,25 @@ OUTILS = ["perceuse-visseuse, forets bois Ø 3, 5 et 8, mèche Forstner Ø 35",
           "gabarit de perçage des taquets (ou tasseau percé)"]
 
 
-def etapes_montage(g: dict) -> list[str]:
+def etapes_montage(v: dict, g: dict) -> list[str]:
+    w = mots(v)
+    finir = [f"{'Chêne' if w['tout_chene'] else 'Chêne et contreplaqué' if v['caisson'] == 'CP18' else 'Chêne (façades, joues, dessus)'} : "
+             "poncer 120 puis 180, huiler deux couches toutes faces (égrener au 240 entre les couches), laisser "
+             "sécher selon la notice avant de manipuler."] if w["chene"] else [
+             "Chants : coller au fer le chant décor chêne sur les bords coupés des façades, des joues et des dessus, araser. "
+             "Rien à huiler."]
+    dessus = ("Poser le dessus d'une pièce, à deux : équerres à trou oblong sous les traverses (trou oblong en travers du "
+              "fil), vis 3,5 × 30 dans le dessus, sans colle.") if w["seul"] else (
+              "Poser les trois dessus, un par caisson, bord à bord : deux tourillons Ø 8 non collés par joint pour "
+              "l'affleurement, équerres à trou oblong sous les traverses (trou oblong en travers du fil), vis 3,5 × 30 dans "
+              "le dessus, sans colle.")
+    xb, zb = axe_butee(g["facades"][0])
+    m = meuble(v)
     return [
         "Faire débiter : refentes et tronçonnages du plan de découpe (service découpe du magasin, ou scie circulaire "
         "sur rail). Commander dos et fonds de tiroir découpés. Marquer chaque pièce de son repère au crayon, sur une "
         "face cachée.",
-        "Chêne : poncer 120 puis 180, huiler deux couches toutes faces (égrener au 240 entre les couches), laisser "
-        "sécher selon la notice avant de manipuler.",
+        *finir,
         "Percer à plat, avant d'assembler : rangées de trous Ø 5 pour les taquets (gabarit, foret à butée, 12 mm de "
         "profondeur) dans les côtés de M1 et M3, coupelles Ø 35 dans les portes (axe à 2,2 du chant, à 10 du haut et "
         "du bas, 12 mm de profondeur), embases de charnières et coulisses sur les côtés.",
@@ -407,21 +463,27 @@ def etapes_montage(g: dict) -> list[str]:
         "redresser, pousser contre le mur, régler les patins au niveau sur toute la longueur ; centrer le meuble "
         f"sur le mur ({cote(NORD)} de chaque côté).",
         "Fixer au mur : une équerre sous chaque traverse arrière, chevilles adaptées à la cloison.",
-        "Poser les trois dessus, un par caisson, bord à bord : deux tourillons Ø 8 non collés par joint pour "
-        "l'affleurement, équerres à trou oblong sous les traverses (trou oblong en travers du fil), vis 3,5 × 30 dans "
-        "le dessus, sans colle.",
+        dessus,
         "Portes : clipser sur les embases, régler les jeux de 3 mm ; poser poussoirs et tampons. Façades de tiroir : "
         "caler les jeux, visser par l'intérieur 3,5 × 30. Taquets et étagères en dernier.",
+        f"Butée de la porte nord, porte réglée : coller deux carrés de {cote(BUTEE['cote'])} l'un sur l'autre "
+        f"({cote(BUTEE['couches'] * EP)} d'épaisseur), percer au centre Ø 5, puis Ø 10 sur 2 de profondeur pour noyer la "
+        f"tête de vis. Sur le mur nord, marquer le milieu à {xb} du mur ouest et {zb} du sol : c'est devant le meuble, "
+        "la perceuse y passe porte fermée. Percer, cheviller, visser, coller quatre tampons de 2 mm aux coins. Ouvrir "
+        f"doucement : la porte doit s'arrêter après 90° (vers {arret(m, OUVERTS[0])}° sur le plan) et à 1 cm au moins du "
+        "mur ; sinon, ajouter une cale sous la butée.",
     ]
 
 
 def _montage(ch):
     g = ch["g"]
     outils = "<ul>" + "".join(f"<li>{escape(o)}</li>" for o in OUTILS) + "</ul>"
-    return (etapes([Etape("", f"<p>{escape(e)}</p>") for e in etapes_montage(g)], titre="Outils et montage",
+    matiere = {"mel": "mélaminé", "C18": "chêne", "CP18": "contreplaqué"}[ch["v"]["caisson"]]
+    return (etapes([Etape("", f"<p>{escape(e)}</p>") for e in etapes_montage(ch["v"], g)], titre="Outils et montage",
                    outils=outils)
-            + note_source("Compter deux week-ends : un pour la découpe, le ponçage et l'huile (séchage), un pour "
-                          "l'assemblage et la pose. Deux personnes pour la mise en place : un caisson en chêne pèse "
+            + note_source(("Compter deux week-ends : un pour la découpe, le ponçage et l'huile (séchage), un pour "
+                           "l'assemblage et la pose. " if mots(ch["v"])["chene"] else "")
+                          + f"Deux personnes pour la mise en place : un caisson en {matiere} pèse "
                           f"{poids_caisson(ch["m"])} kg environ, vide et sans façades."))
 
 
@@ -452,7 +514,7 @@ def face_svg(m, g, label):
             for z in (fc["z0"] + CHARNIERE["bout"], fc["z1"] - CHARNIERE["bout"]):
                 o.append(f'<circle class="acierh" cx="{f(U(ya))}" cy="{f(V(z))}" r="{f(1.75 * k)}"/>')
     for y in g["Y"][1:-1]:                           # jonctions (et joints du dessus s'il est en pièces)
-        zj = Z1 if DESSUS[1] > 1 else Z1 - g["ep_d"]
+        zj = Z1 if g["n_d"] > 1 else Z1 - g["ep_d"]
         o.append(f'<line class="ouv" x1="{f(U(y))}" y1="{f(V(zj))}" x2="{f(U(y))}" y2="{f(V(0) + 6)}"/>')
     # contenu et cotes sous le meuble
     for k_, (types, contenu) in enumerate(MODULES):
@@ -466,6 +528,7 @@ def face_svg(m, g, label):
         if fc["type"] == "porte" or fc["z0"] == g["za"]:
             o.append(cote_h(U(fc["y1"]), U(fc["y0"]), yv, cote(fc["y1"] - fc["y0"])))
     o.append(cote_h(U(0), U(-NORD), V(Z1) - 30, cote(NORD)))
+    o.append(text(U(-NORD / 2), V(axe_butee(g["facades"][0])[1] - BUTEE["cote"]) + 6, "butée", "tx"))
     o.append(text(U(0) - 4, V(Z1) - 33, "jour", "dimt", "end"))   # « jour » à gauche : le libellé entier dépasse sur le mur
     # hauteurs à gauche (bout sud)
     x1, x2 = -14, -40
@@ -578,6 +641,9 @@ def dessus_svg(m, g, label):
     tz = next(fc for fc in g["facades"] if fc["type"] == "tiroir")
     o += [boite(U(tz["y0"]), V(P), U(tz["y1"]), V(P + COULISSE + FAC), "porteo"),
           text(U((tz["y0"] + tz["y1"]) / 2), V(P + COULISSE / 2) + 4, f"tiroir sorti {cote(COULISSE + FAC)}", "tx")]
+    # butée de la porte nord, sur le mur nord
+    xb = axe_butee(g["facades"][0])[0]
+    o.append(cote_v(V(0), V(xb), U(-NORD - 5) + 14, f"butée {cote(xb)}"))
     # dégagements : allée de 60 jusqu'au canapé, reste devant la porte ouverte
     p2 = [fc for fc in g["facades"] if fc["type"] == "porte" and fc["k"] == 0][-1]
     wp = p2["y1"] - p2["y0"]
@@ -619,7 +685,7 @@ def eclate_svg(m, g, label):
         o += [text(xs[kk] - gap * k / 2, V(ZP + g["HC"] / 2) - 6, "4 vis", "tx"),
               text(xs[kk] - gap * k / 2, V(ZP + g["HC"] / 2) + 6, "de liaison", "tx")]
     tot = u - gap * k
-    if DESSUS[1] == 1:
+    if g["n_d"] == 1:
         o += [boite(0, V(Z1 + lev), tot, V(Z1 + lev - g["ep_d"]), "shelfc"),
               text(tot / 2, V(Z1 + lev) - 6, f'dessus d\'une pièce {cote(L)} × {f(P)} × {cote(g["ep_d"])}, posé sur équerres à trou oblong', "ts")]
     else:
@@ -666,25 +732,25 @@ def alts(ch: dict) -> dict[str, str]:
     l1 = portes[0]["y1"] - portes[0]["y0"]
     l3 = portes[-1]["y1"] - portes[-1]["y0"]
     d_porte, d_tiroir = degagements(g)
-    et = ETAGERES_CAISSONS
+    et, w = ETAGERES_CAISSONS, mots(ch["v"])
     return {
         "elevation": (
             "Vu de la pièce, regard vers l'ouest : le nord (mur, module M1) est à droite. Tireté sur les portes : la "
             "pointe montre le côté des charnières (cercles : coupelles Ø 35). Les tiretés verticaux marquent les "
-            f"jonctions des caissons{' et les joints du dessus' if DESSUS[1] > 1 else ''}. "
+            f"jonctions des caissons{' et les joints du dessus' if g['n_d'] > 1 else ''}. "
             f"{lettre(len(portes)).capitalize()} portes de {cote(l1)}"
             f"{'' if abs(l1 - l3) < 0.05 else f' (M1) et {cote(l3)} (M3)'}, {cote(NORD)} libres entre le meuble et "
             f"le mur nord ; jeux de {cote(JEU * 10)} mm entre façades."),
         "iso": (
             "L'enfilade fermée en vue isométrique, depuis la pièce, côté sud et en hauteur (le mur ouest au fond, le "
             "sud à gauche, le nord à droite ; étagères et mur non dessinés) : "
-            + ("dessus d'une pièce en chêne" if DESSUS[1] == 1 else "trois dessus en chêne bord à bord")
+            + (f"dessus d'une pièce en {w['dessus']}" if w["seul"] else f"trois dessus en {w['dessus']} bord à bord")
             + f", façades à fleur du dessus, joues nord et sud sans vis apparente, {cote(NORD)} libres à chaque bout, "
             "pieds noirs en retrait."),
         "ouverte": (
             "Ouverte : la porte nord de M1 et la porte sud de M3 tournées à 90° sur leurs charnières, le tiroir du "
             f"haut de M2 sorti de toute sa course ({cote(COULISSE)}). On voit l'étagère de M1 ({cote(et[0][0])} libres "
-            "dessous pour les vinyles), les deux étagères de M3, et la boîte du tiroir (chêne, fond en fibres dures). "
+            f"dessous pour les vinyles), les deux étagères de M3, et la boîte du tiroir ({w['caisson']}, fond en fibres dures). "
             "La porte nord de M3 et la porte sud de M1 restent fermées : ouvertes, elles heurteraient le tiroir "
             "sorti."),
         "profil": (
@@ -697,11 +763,11 @@ def alts(ch: dict) -> dict[str, str]:
         "dessus": (
             "Vue de dessus, dessus enlevé : portes ouvertes à 90° et tiroir sorti. La porte "
             f"la plus large de M1 laisse {cote(d_porte)} avant le canapé ; un tiroir sorti en laisse {cote(d_tiroir)}. "
-            f"Volume utile : {volume_utile(g):.0f} litres environ."),
+            f"Volume utile : {volume_utile(g):.0f} litres environ. Sur le mur nord, la butée arrête la porte nord avant le mur."),
         "eclate": (
             "Vue éclatée : chaque caisson se monte à l'atelier et passe seul dans le couloir "
             f"({cote(g['W'][0])} × {cote(PC + DOS)} × {cote(g['HC'])}) ; les trois se lient sur place, puis reçoivent "
-            f"les pieds et {'le dessus' if DESSUS[1] == 1 else 'chacun son dessus'}."),
+            f"les pieds et {'le dessus' if g['n_d'] == 1 else 'chacun son dessus'}."),
     }
 
 
@@ -854,21 +920,26 @@ def _poste(ch, choisit, nom):
 
 
 def _achats(ch, sections):
-    c18 = _poste(ch, lambda p: p == FORMATS["C18"]["nom"], FORMATS["C18"]["nom"])
-    huile = _poste(ch, lambda p: p.startswith("Huile"), "Huile…")
+    chene = mots(ch["v"])["chene"]
     chapo = (f'<p class="chapo">{magasin("weldom")} d\'abord, puis {magasin("lm")} pour ce que Weldom n\'a pas (fibres '
-             f"dures découpées, pieds, coulisses). Prix TTC recherchés en ligne le {RELEVE}, sans visite en magasin : "
+             f"dures découpées, pieds, coulisses{'' if chene else ', panneaux décor chêne'}), {magasin("bd")} pour la cheville de la butée. Prix TTC recherchés en ligne le {RELEVE}, sans visite en magasin : "
              "relevé = prix lu en ligne ou déjà connu, estimé = ordre de grandeur à relever en rayon.</p>")
+    detail = stock = ""
+    if chene:
+        c18 = _poste(ch, lambda p: p == FORMATS["C18"]["nom"], FORMATS["C18"]["nom"])
+        huile = _poste(ch, lambda p: p.startswith("Huile"), "Huile…")
+        detail = (f'Les {c18["q"]} tablettes de chêne en font {euros(c18["total"])} ; l\'huile, {euros(huile["total"])} '
+                  f'(rendement estimé de {HUILE["rendement"]} m² par litre et par couche).')
+        stock = (f" (stock non lu : il faut {lettre(c18['q'])} tablettes de chêne de 200 × 60, à choisir bien planes et de "
+                 "teinte voisine)")
     total = (f'<p><b>Total (composition {ch["v"]["cle"]}) : {euros(ch["total"])}</b>, dont {euros(ch["releve"])} '
              f'de prix relevés ({round(100 * ch["releve"] / ch["total"])} %) et {euros(ch["estime"])} d\'estimations. '
-             f'Les {c18["q"]} tablettes de chêne en font {euros(c18["total"])} ; l\'huile, {euros(huile["total"])} '
-             f'(rendement estimé de {HUILE["rendement"]} m² par litre et par couche).</p>')
+             + detail + "</p>")
     outillage = ("<p>Outillage, seulement si l'atelier ne l'a pas (hors total) :</p><ul>"
                  + "".join(f"<li>{escape(n)} : {euros(p)} (estimé)</li>" for n, p in OUTILLAGE) + "</ul>")
     note = note_source(
         "Weldom ne vend ni plaques entières ni 12 mm : tout le débit Weldom se fait dans des tablettes. Les prix "
-        "Weldom des tablettes et des charnières sont ceux déjà relevés, à reconfirmer au magasin (stock non lu : il "
-        f"faut {lettre(c18['q'])} tablettes de chêne de 200 × 60, à choisir bien planes et de teinte voisine). Fiches "
+        "Weldom des tablettes et des charnières sont ceux déjà relevés, à reconfirmer au magasin" + stock + ". Fiches "
         'Weldom : chercher la référence sur <a href="https://www.weldom.fr/">weldom.fr</a>.')
     if ch["refusees"]:
         chapo += "<p><b>Total incomplet</b> : des pièces ne tiennent dans aucun panneau, voir Contrôles.</p>"
@@ -877,10 +948,14 @@ def _achats(ch, sections):
 
 # ------------------------------------------------------------------ tête et chiffres clés
 def _tete(ch):
-    chapo = (f"Le meuble bas de {cote(L)} × {cote(P)} × {cote(Z1)} sous les étagères, à construire soi-même, tout en "
-             "chêne massif de 18 huilé : trois caissons liés sur place, chacun sous son dessus, façades sans poignée, "
-             f"huit pieds réglables. Environ {round(ch['total'], -1):.0f} € de matériaux.")
-    return tete(chapo, figure=figure_rendu(rendu(RENDUS_SITE, "", "iso"), RENDUS[0][1]))
+    w = mots(ch["v"])
+    matiere = ("tout en chêne massif huilé" if w["tout_chene"] and w["seul"] else "tout en chêne massif de 18 huilé"
+               if w["tout_chene"] else f"caissons en {w['caisson']}, façades, joues et dessus en {w['facade']}"
+               + (" huilé" if w["chene"] else ""))
+    chapo = (f"Le meuble bas de {cote(L)} × {cote(P)} × {cote(Z1)} sous les étagères, à construire soi-même, {matiere} : "
+             f"trois caissons liés sur place, {'sous un seul dessus' if w['seul'] else 'chacun sous son dessus'}, façades "
+             f"sans poignée, huit pieds réglables. Environ {round(ch['total'], -1):.0f} € de matériaux.")
+    return tete(chapo, figure=figure_rendu(rendu(RENDUS_SITE, "c", "iso"), RENDUS[0][1]) if ch["v"] is RETENUE else "")
 
 
 def _chiffres(ch, n_etapes):
@@ -895,11 +970,15 @@ def _chiffres(ch, n_etapes):
 
 # ------------------------------------------------------------------ le meuble
 def _meuble(ch):
-    g = ch["g"]
-    dessus = "un dessus en chêne d'une pièce" if DESSUS[1] == 1 else f"{lettre(N)} dessus en chêne, un par caisson"
+    g, w = ch["g"], mots(ch["v"])
+    dessus = (f"un dessus en {w['dessus']} d'une pièce" if w["seul"] else
+              f"{lettre(N)} dessus en {w['dessus']}, un par caisson")
+    matiere = (f"Tout en chêne massif de {cote(EP)}, dedans comme dehors." if w["tout_chene"] and not w["seul"] else
+               f"Tout en chêne massif, dedans comme dehors : {cote(EP)}, et {cote(g['ep_d'])} pour le dessus." if w["tout_chene"]
+               else f"Dedans, {w['caisson']} de {cote(EP)} ; dehors, {w['facade']}.")
     return ("<h2>Le meuble</h2>"
             f"<p>Trois caissons de {cote(g['W'][0])} posés côte à côte et liés par des vis, sur {_pieds(g)} pieds de "
-            f"{cote(ZP)}, sous {dessus}. Tout en chêne massif de {cote(EP)}, dedans comme dehors. Façades à fleur du "
+            f"{cote(ZP)}, sous {dessus}. {matiere} Façades à fleur du "
             "dessus, sans poignée : on appuie pour ouvrir. Cotes extérieures du modèle conservées : "
             f"{hors_tout_ecrit(ch["m"])}.</p>")
 
@@ -910,55 +989,82 @@ def _construction(ch):
     g = ch["g"]
     tiroir = next(fc for fc in g["facades"] if fc["type"] == "tiroir")
     porte_m1 = max(fc["y1"] - fc["y0"] for fc in g["facades"] if fc["k"] == 0)
+    v, w = ch["v"], mots(ch["v"])
+    angle, bute = angle_nord(ch["m"]), arret(ch["m"], OUVERTS[0])
+    long = (f" et demanderait des panneaux plus longs que les tablettes de chêne vendues ({cote(FORMATS['C18']['L'])} chez "
+            "Weldom)" if w["tout_chene"] else "")
+    if w["tout_chene"]:
+        caisson = ("Chêne lamellé-collé de 18, comme les façades : deux côtés (fil vertical), un fond entre les côtés, deux "
+                   f"traverses de {cote(TRAV)} en haut (avant et arrière) à la place d'un plafond, puisque le dessus couvre "
+                   "tout. Côtés et fond ont le fil en travers de la profondeur : ils travaillent ensemble, on peut les coller.")
+        chants = "Les chants vus devant sont du chêne poncé et huilé : rien à plaquer."
+    else:
+        nom = "Mélaminé blanc de 18" if v["caisson"] == "mel" else "Contreplaqué de peuplier de 18"
+        caisson = (f"{nom} : deux côtés, un fond entre les côtés, deux traverses de {cote(TRAV)} en haut (avant et arrière) à "
+                   "la place d'un plafond, puisque le dessus couvre tout. Il ne bouge pas avec les saisons.")
+        chants = ("Chaque pièce garde devant un chant d'usine de sa tablette : rien à plaquer." if v["caisson"] == "mel" else
+                  "Les chants vus devant sont poncés et huilés (ou plaqués).")
+    boites = {"mel": "mélaminé blanc", "C18": "chêne", "CP18": "contreplaqué"}[v["caisson"]]
+    if w["seul"]:
+        sur = (f"<p>Une seule pièce de {cote(L)} × {cote(P)}, refendue dans le plan de travail en chêne lamellé de "
+               f"{cote(g['ep_d'])} : pas de joint. Elle couvre les trois caissons et le haut des façades, à fleur devant, fixée "
+               f"par en dessous sur {lettre(4)} équerres à trou oblong par caisson : le bois massif bouge de 2 à 3 mm dans sa "
+               "largeur avec les saisons, il doit pouvoir glisser. Huilée sur les deux faces pour qu'elle ne se cintre pas. "
+               "Elle se porte à deux et passe à part dans le couloir.</p>")
+    elif not w["chene"]:
+        sur = (f"<p>{lettre(N).capitalize()} pièces de mélaminé décor chêne de {cote(g['ep_d'])}, une par caisson "
+               f"({cote(g['W'][0])} × {cote(P)}), posées bord à bord : les deux joints tombent au droit des jonctions des "
+               "caissons. Chaque pièce couvre son caisson et le haut de ses façades, fixée par en dessous sur "
+               f"{lettre(4)} équerres. Deux tourillons Ø 8 non collés par joint les gardent affleurantes.</p>")
+    else:
+        sur = ""
     dessus_60 = ("dans toute la largeur des tablettes de 60 : leurs chants d'usine font le devant et l'arrière"
                  if P >= FORMATS["C18"]["l"] else "refendues dans des tablettes de 60")
     return (
         "<h2>Construction</h2>"
         "<h3>Trois caissons plutôt qu'un</h3>"
-        f"<p>Un caisson d'une pièce de {cote(L)} ne passe pas facilement le couloir et demanderait des panneaux plus "
-        f"longs que les tablettes de chêne vendues ({cote(FORMATS['C18']['L'])} chez Weldom). Trois caissons de "
+        f"<p>Un caisson d'une pièce de {cote(L)} ne passe pas facilement le couloir{long}. Trois caissons de "
         f"{cote(g['W'][0])}, un par module, se montent à plat, se portent à deux mains et se lient sur place par "
         f"{lettre(4)} vis de liaison par jonction (Ø 5, à travers les deux côtés). La jonction fait {cote(2 * EP)} "
         "d'épaisseur : on ne la voit pas, elle tombe dans le jeu entre façades.</p>"
         "<h3>Caisson</h3>"
-        "<p>Chêne lamellé-collé de 18, comme les façades : deux côtés (fil vertical), un fond entre les côtés, deux "
-        f"traverses de {cote(TRAV)} en haut (avant et arrière) à la place d'un plafond, puisque le dessus couvre tout. "
-        "Côtés et fond ont le fil en travers de la profondeur : ils travaillent ensemble, on peut les coller. "
+        f"<p>{caisson} "
         "Assemblage collé et vissé (vis bois 4 × 50, avant-trous Ø 3) ; les têtes sont cachées par le caisson voisin "
         f"ou le dessus. Les deux bouts se voient ({cote(NORD)} libres de chaque côté) : le côté nord de M1 et le côté "
-        "sud de M3 (joues) sont assemblés par tourillons et colle, sans vis apparente. Les chants vus devant sont du "
-        f"chêne poncé et huilé : rien à plaquer. Dos en fibres dures de {cote(DOS)} vissé en applique tous les 15 cm : "
+        f"sud de M3 (joues{'' if w['tout_chene'] else ', en ' + w['facade']}) sont assemblés par tourillons et colle, sans vis "
+        f"apparente. {chants} Dos en fibres dures de {cote(DOS)} vissé en applique tous les 15 cm : "
         "il met le caisson d'équerre et le raidit.</p>"
         "<h3>Dessus</h3>"
-        f"<p>{lettre(N).capitalize()} pièces de chêne de {cote(DESSUS[0])}, une par caisson ({cote(g['W'][0])} × "
+        + (sur or f"<p>{lettre(N).capitalize()} pièces de chêne de {cote(g['ep_d'])}, une par caisson ({cote(g['W'][0])} × "
         f"{cote(P)}, {dessus_60}), posées bord à bord : les deux joints tombent au droit des jonctions des caissons, "
         f"dans l'alignement des jeux entre façades. Un dessus d'une pièce de {cote(L)} n'existe en chêne fin qu'en "
         "plan de travail : 36 (variante F) ou 25 sur commande. Chaque pièce couvre son caisson et le haut de ses "
         f"façades, à fleur devant, fixée par en dessous sur {lettre(4)} équerres à trou oblong : le bois massif bouge "
         "de 2 à 3 mm dans sa largeur avec les saisons, il doit pouvoir glisser. Les pieds réglés au niveau mettent les "
         "trois dessus dans le même plan ; deux tourillons Ø 8 non collés par joint les gardent affleurants. Huilés sur "
-        "les deux faces pour qu'ils ne se cintrent pas.</p>"
-        f"<h3>Socle : {_pieds(g)} pieds réglables</h3>"
+        "les deux faces pour qu'ils ne se cintrent pas.</p>")
+        + f"<h3>Socle : {_pieds(g)} pieds réglables</h3>"
         "<p>Pieds carrés en acier noir de 15, platine de 6 × 6 vissée sous les fonds, patin fileté M10 pour rattraper "
         f"le carrelage. Deux rangées ({cote(PIEDS_X[0])} du mur et {cote(P - ENFILADE['facade'] - PIEDS_X[1])} du nu "
         "du caisson, en retrait des façades) et quatre files : sous les deux bouts et à cheval sur chaque jonction, la "
         "platine vissée dans les deux fonds. Sans pied au milieu des jonctions, chaque fond de 18 porterait seul "
         f"vaisselle et vinyles sur {cote(g['W'][0])} : huit pieds de 50 kg suffisent largement.</p>"
         "<h3>Portes</h3>"
-        f"<p>Chêne massif de 18, fil vertical, {lettre(2)} charnières invisibles Ø 35 à 110° en applique par porte, "
+        f"<p>{w['facade'].capitalize()} de 18, fil vertical, {lettre(2)} charnières invisibles Ø 35 à 110° en applique par porte, "
         "réglables en trois directions. Ouverture par poussoir magnétique (pas de poignée) : il faut alors des "
         "charnières sans amortisseur, sinon le poussoir ne repousse pas la porte. Avec "
-        f"{cote(NORD)} entre la joue nord et le mur, la porte nord s'ouvre jusqu'à {angle_nord(ch['m'])}° avant de toucher le "
-        f"mur : assez pour se passer de fileur. Ouvertes, les portes de M1 prennent {cote(porte_m1)} des {cote(CANAPE['x0'] - P)} de l'allée.</p>"
+        f"{cote(NORD)} entre la joue nord et le mur, la porte nord toucherait le mur vers {angle}° : assez pour se passer de "
+        f"fileur, et une butée vissée au mur l'arrête à {bute}°. Elle appuie aux deux tiers de la porte, là où le choc tire "
+        f"le moins sur les charnières. Ouvertes, les portes de M1 prennent {cote(porte_m1)} des {cote(CANAPE['x0'] - P)} de l'allée.</p>"
         "<h3>Tiroirs</h3>"
-        f"<p>Trois façades de {cote(tiroir['z1'] - g['za'])} de haut, boîtes en chêne de 18 (hauteur "
+        f"<p>Trois façades de {cote(tiroir['z1'] - g['za'])} de haut, boîtes en {boites} de 18 (hauteur "
         f"{cote(H_BOITE)}, profondeur {cote(COULISSE)}, fond en fibres dures vissé dessous), coulisses à billes de "
         f"{cote(COULISSE * 10)} à sortie totale et ouverture par pression, 25 kg par paire : les couverts d'une "
         "famille (5 kg avec le range-couverts) et le linge de table y tiennent sans peine. La façade se visse par "
         "l'intérieur de la boîte une fois les jeux réglés.</p>"
         "<h3>Étagères</h3>"
-        f"<p>Chêne de 18, {cote(PROF_ETAGERE)} de profondeur (refendues dans des tablettes de 60, "
-        f"{cote(PC - PROF_ETAGERE)} en retrait des portes), sur taquets Ø 5 dans des rangées de trous tous les 3,2 "
+        f"<p>{boites.capitalize()} de 18, {cote(PROF_ETAGERE)} de profondeur ("
+        f"{'refendues dans des tablettes de 60, ' if v['caisson'] != 'CP18' else ''}{cote(PC - PROF_ETAGERE)} en retrait des portes), sur taquets Ø 5 dans des rangées de trous tous les 3,2 "
         "cm : elles se déplacent. Les vinyles, lourds, restent sur le fond ; l'étagère de M1 ne porte que jeux et "
         "albums. Les trous évitent la hauteur des embases de charnières.</p>"
         "<h3>Fixation au mur</h3>"
@@ -968,15 +1074,19 @@ def _construction(ch):
         f"brique. Les pieds restent à {cote(PIEDS_X[0])} du mur : une plinthe de moins de "
         f"{cote(PIEDS_X[0] - 1.25)} d'épaisseur et de {cote(ZP)} de haut passe dessous.</p>"
         "<h3>Finition</h3>"
-        f"<p>Huile dure incolore sur tout le chêne, dedans compris ({cote(ch['c']['bois_m2'], 1)} m² de panneaux, "
+        + ("<p>Rien à huiler. Le chant décor chêne se colle au fer sur les bords coupés des façades, des joues et des dessus. Le "
+           "mélaminé se nettoie à l'éponge, mais une rayure ne se ponce pas.</p>" if not w["chene"] else
+        f"<p>Huile dure incolore sur tout le {'chêne, dedans compris' if w['tout_chene'] else 'chêne' if v['caisson'] == 'mel' else 'chêne et le contreplaqué, dedans compris'} ({cote(ch['c']['bois_m2'], 1)} m² de panneaux, "
         f"{cote(ch['c']['bois_m2'] * 2, 1)} m² de faces), deux couches, toutes les faces avant montage, ponçage 120, "
-        "180, puis 240 entre les couches. Les dessus se ravivent d'une couche quand ils ont soif. L'intérieur huilé "
-        "se nettoie à l'éponge à peine humide ; une huile spéciale plan de travail (contact alimentaire) va mieux "
-        "dans le module des assiettes et des verres.</p>")
+        "180, puis 240 entre les couches. "
+        f"{'Le dessus se ravive' if w['seul'] else 'Les dessus se ravivent'} d'une couche quand {'il a' if w['seul'] else 'ils ont'} soif. "
+        + ("L'intérieur blanc se nettoie à l'éponge.</p>" if v["caisson"] == "mel" else
+           "L'intérieur huilé se nettoie à l'éponge à peine humide ; une huile spéciale plan de travail (contact alimentaire) va "
+           "mieux dans le module des assiettes et des verres.</p>")))
 
 
 # ------------------------------------------------------------------ matériaux
-def _materiaux(chs):
+def _materiaux(chs, ici=""):
     a = next(c for c in chs if c["v"].get("retenu"))
     lignes = []
     for ch in chs:
@@ -985,7 +1095,7 @@ def _materiaux(chs):
         des = (f'{FORMATS["PT36"]["court"]}, une pièce' if v["dessus"][1] == 1
                else f'{FORMATS[v["facade"]]["court"]}, {v["dessus"][1]} pièces')
         ecart = ch["total"] - a["total"]
-        lignes.append(f'<tr><td><b>{v["cle"]}</b>{" retenu" if v.get("retenu") else ""}</td>'
+        lignes.append(f'<tr><td><b>{v["cle"]}</b>{" retenu" if v.get("retenu") else ""}{" (cette page)" if v["cle"] == ici else ""}</td>'
                       f'<td>{escape(v["nom"])}</td><td>{escape(cais)}</td>'
                       f'<td>{escape(FORMATS[v["facade"]]["court"])}</td><td>{escape(des)}</td>'
                       f'<td class="num">{prix(ch["total"])}</td>'
@@ -1036,6 +1146,13 @@ def _lignes(lignes):
                    "</tr>" for a, b, c, d in lignes)
 
 
+def matiere_ecrite(v):
+    w = mots(v)
+    if w["tout_chene"]:
+        return "chêne massif de 18, huilé" + (", dessus de 36" if w["seul"] else "")
+    return f"{w['caisson']} dedans, {w['facade']} dehors"
+
+
 def _comparaison(ch):
     from pieces.salon.etageres.document import MONTANTS
     g, S = ch["g"], STOCKHOLM
@@ -1049,11 +1166,11 @@ def _comparaison(ch):
                f"× {cote(L * P / (S['l'] * S['p']), 1)}"),
               ("Volume intérieur", f"{vol:.0f} L", f"≈ {vs:.0f} L (estimé)", f"× {cote(vol / vs, 1)}"),
               ("Rangement", f"4 portes, 3 tiroirs, {len(g['etageres'])} étagères", S["contenu"], ""),
-              ("Matière", "chêne massif de 18, huilé", S["materiau"], ""),
+              ("Matière", matiere_ecrite(ch["v"]), S["materiau"], ""),
               ("Place sur le mur", f"{cote(NORD)} libres à chaque bout",
                f"{cote((lt - S['l']) / 2)} libres à chaque bout (centré)", ""),
               ("Prix", f"{prix(ch['total'])} de matériaux, à construire", f"{prix(S['prix'])}, à monter",
-               f"+{prix(ch['total'] - S['prix'])}"),
+               ("+" if ch["total"] > S["prix"] else "−") + prix(abs(ch["total"] - S["prix"]))),
               ("Prix au litre", f"{prix(ch['total'] / vol)}", f"≈ {prix(S['prix'] / vs)}", "")]
     alt = (f"À la même échelle sur le mur ouest ({cote(lt)} entre le mur nord et le cadre du passage), les deux "
            "meubles centrés. Tiretés : jonctions des trois caissons.")
@@ -1074,9 +1191,11 @@ def _comparaison(ch):
         + "<ul>"
         f"<li>Sur ce mur, un STOCKHOLM laisse {cote(lt - S['l'])} vides ; deux ({cote(2 * S['l'])}) ne tiennent "
         "pas.</li>"
-        f"<li>L'enfilade range environ {cote(vol / vs, 1)} fois plus, pour {prix(ch['total'] - S['prix'])} de plus "
-        "en matériaux, deux week-ends de travail et l'outillage. Elle est en chêne massif (se ponce, se répare), le "
-        "STOCKHOLM en placage.</li>"
+        f"<li>L'enfilade range environ {cote(vol / vs, 1)} fois plus, pour {prix(abs(ch['total'] - S['prix']))} de "
+        f"{'plus' if ch['total'] > S['prix'] else 'moins'} en matériaux, deux week-ends de travail et l'outillage. "
+        + ("Elle est en chêne massif" if mots(ch["v"])["tout_chene"] else "Ce qui se voit est en chêne massif"
+           if mots(ch["v"])["chene"] else "Elle est en mélaminé (ne se ponce pas)")
+        + (" (se ponce, se répare)" if mots(ch["v"])["chene"] else "") + ", le STOCKHOLM en placage.</li>"
         f"<li>Elle est un peu plus basse ({cote(Z1)} contre {cote(S['h'])}) et plus profonde ({cote(P)} contre "
         f"{cote(S['p'])}) : à hauteur égale des étagères au-dessus, elle laisse {cote(MONTANTS['z0'] - Z1)} sous les "
         f"montants, le STOCKHOLM {cote(MONTANTS['z0'] - S['h'])}.</li>"
@@ -1087,7 +1206,7 @@ def _comparaison(ch):
 def _metod(ch):
     from pieces.salon.amenagement.document import ALLEE_ENFILADE
     from pieces.salon.etageres.document import MONTANTS
-    g, Mx, Mt = ch["g"], METOD_MIXTE, METOD
+    g, Mx, Mt, w = ch["g"], METOD_MIXTE, METOD, mots(ch["v"])
     vol = volume_utile(g)
     interieur = (80 - 2 * 1.8, 57.5, 80 - 2 * 1.8)   # tablette UTRUSTA 76,4 × 57,5 ; côtés, fond et dessus de 1,8
     vm = 3 * math.prod(interieur) / 1000
@@ -1111,9 +1230,10 @@ def _metod(ch):
               ("Volume intérieur", f"{vol:.0f} L", f"≈ {vm:.0f} L", f"× {cote(vm / vol, 2)}"),
               ("Rangement", f"4 portes, 3 tiroirs, {len(g['etageres'])} étagères",
                "4 portes, 3 tiroirs, 4 tablettes (2 par caisson)", ""),
-              ("Ce qui se voit", "chêne massif de 18, huilé",
+              ("Ce qui se voit", "chêne massif, huilé" if w["chene"] and w["seul"] else "chêne massif de 18, huilé" if w["chene"]
+               else "mélaminé décor chêne",
                "chêne massif huilé (façades, joues, plan), plinthe anthracite", ""),
-              ("Intérieur", "chêne massif", "aggloméré mélaminé noir-gris, tiroirs en acier gris foncé", ""),
+              ("Intérieur", "chêne massif" if w["tout_chene"] else w["caisson"], "aggloméré mélaminé noir-gris, tiroirs en acier gris foncé", ""),
               ("Pieds", f"{_pieds(g)} pieds acier noir de {cote(ZP)}",
                f"12 pieds plastique de {cote(METOD_CAISSON['pieds'])} derrière une plinthe", ""),
               ("Travail", "deux week-ends, outillage", "montage IKEA, découpe et huile du chêne, perçage des charnières",
@@ -1148,7 +1268,8 @@ def _metod(ch):
     totaux = [("Tout IKEA : noir-gris, façades NICKEBO anthracite, plan VRENA", Mt["total"]),
               ("IKEA, sauf le plan en chêne massif Leroy Merlin", METOD_PLAN_LM),
               ("Mixte : IKEA dedans, chêne massif dehors (façades, joues, plan)", Mx["total"]),
-              ("Cette enfilade (variante retenue)", ch["total"])]
+              ("Cette enfilade (variante retenue)" if ch["v"] is RETENUE else f"Cette enfilade (composition {ch['v']['cle']})",
+               ch["total"])]
     tot = "".join(f'<tr><td>{escape(n)}</td><td class="num">{prix(v)}</td><td class="num">'
                   f'{(("+" if v > ch["total"] else "−") + prix(abs(v - ch["total"]))) if v != ch["total"] else "—"}'
                   "</td></tr>" for n, v in totaux)
@@ -1189,7 +1310,8 @@ def _metod(ch):
         f"<li>Passer des façades NICKEBO aux façades et joues en chêne coûte {prix(abs(Mx['total'] - METOD_PLAN_LM))} "
         f"de {plus_moins(Mx['total'], METOD_PLAN_LM)} (tablettes, huile, charnières et tablettes UTRUSTA achetées à "
         "part), pour un meuble qui se lit en chêne comme l'enfilade. Ce qui reste IKEA ne se voit qu'ouvert : "
-        "mélaminé noir-gris et tiroirs en acier gris foncé, au lieu du chêne partout.</li>"
+        "mélaminé noir-gris et tiroirs en acier gris foncé"
+        f"{', au lieu du chêne partout' if w['tout_chene'] else ''}.</li>"
         f"<li>Prix : le mixte coûte {prix(Mx['total'])}, {prix(abs(Mx['total'] - ch['total']))} de "
         f"{plus_moins(Mx['total'], ch['total'])} que l'enfilade, et range environ {cote(vm / vol, 2)} fois plus. Ce "
         "qu'on gagne : les caissons et les tiroirs tout faits, les plus longs à fabriquer. Il reste une journée de "
@@ -1197,7 +1319,8 @@ def _metod(ch):
         "l'huile et huit coupelles de Ø 35 à percer (mèche Forstner avec butée, dans l'outillage de l'enfilade).</li>"
         f"<li>Hauteur : {cote(Mx['h'])} au lieu de {cote(Z1)}. Il reste {cote(round(MONTANTS['z0'] - Mx['h'], 1))} "
         f"sous les montants des étagères au lieu de {cote(MONTANTS['z0'] - Z1)}. Le plan de 2,6 est plus mince que le "
-        "VRENA (2,8) et que le plan de 3,6 jugé trop épais, mais plus épais que les dessus de 1,8 de l'enfilade.</li>"
+        "VRENA (2,8) et que le plan de 3,6 jugé trop épais"
+        f"{'' if w['seul'] else ', mais plus épais que les dessus de 1,8 de cette enfilade'}.</li>"
         f"<li>Profondeur : {cote(Mx['p'])}, {cote(round(Mx['p'] - P, 1))} de plus que l'enfilade dans l'allée de "
         f"{ALLEE_ENFILADE}. Sans rail de suspension, une équerre par caisson le tient au mur.</li>"
         "<li>Pour un meuble noir, on garde les façades IKEA. Le noir lisse n'existe qu'en anthracite mat ; le vrai "
@@ -1211,47 +1334,61 @@ def _metod(ch):
 
 # ------------------------------------------------------------------ points à valider
 def _points(ch, chs):
-    nc18 = _poste(ch, lambda p: p == FORMATS["C18"]["nom"], FORMATS["C18"]["nom"])["q"]
-    g = ch["g"]
     f_ = next(c for c in chs if c["v"]["cle"] == "F")
+    g, v, w = ch["g"], ch["v"], mots(ch["v"])
+    tablettes = {k: sum(li["q"] for li in ch["lignes"] if li["poste"] == FORMATS[k]["nom"]) for k in FORMATS}
+    bois = ([f"{lettre(tablettes['C18'])} tablettes de chêne 200 × 60"] if w["chene"] else [])
+    if v["caisson"] == "mel":
+        bois.append(f"{lettre(sum(tablettes[k] for k in MELAMINE))} tablettes mélaminées blanches")
+    ecart = f_["total"] - ch["total"]
+    dessus = ([f"Dessus d'une pièce de {cote(g['ep_d'])}, jugé trop épais pour la composition retenue ; livré en 300 × 65, il "
+               "se recoupe avant d'entrer dans le couloir."] if w["seul"] else
+              [f"Dessus de {cote(g['ep_d'])} en trois pièces, deux joints au droit des jonctions ; d'une pièce, il faudrait "
+               f"le plan de 3,6 (variante F, {prix(abs(ecart))} de {'plus' if ecart > 0 else 'moins'}) ou celui de 2,5 livré "
+               "par Leroy Merlin."] if w["chene"] else
+              [f"Dessus de {cote(g['ep_d'])} en trois pièces de mélaminé, deux joints au droit des jonctions, chants à coller."])
     p1 = [fc for fc in g["facades"] if fc["k"] == 0][0]
     p3 = [fc for fc in g["facades"] if fc["type"] == "porte"][-1]
     return [
-        f"Dessus de {cote(DESSUS[0])} en trois pièces, deux joints au droit des jonctions ; d'une pièce, il faudrait "
-        f"le plan de 3,6 (variante F, {prix(f_['total'] - ch['total'])} de plus) ou celui de 2,5 livré par Leroy "
-        "Merlin.",
+        *dessus,
         f"Les façades s'arrêtent sous le dessus, à {cote(g['zb'])} (le modèle les montre jusqu'à {cote(Z1 - 0.2)}).",
-        "Intérieur en chêne huilé plutôt qu'en mélaminé : choisir une huile pour contact alimentaire pour le module de "
-        "la vaisselle.",
+        *(["Intérieur en chêne huilé plutôt qu'en mélaminé : choisir une huile pour contact alimentaire pour le module de "
+           "la vaisselle."] if w["tout_chene"] else []),
         f"Meuble centré sur le mur, {cote(NORD)} libres à chaque bout (à garder libres ou pour un pied de lampe fin "
         f"côté passage) ; portes de {cote(p1['y1'] - p1['y0'])}.",
         f"{_pieds(g)} pieds carrés noirs de 2,5 au lieu de 4 pieds ronds : forme et couleur (chêne possible, non "
         "réglable, plus cher).",
         "Ouverture par pression (poussoirs, coulisses à ouverture par pression) ou poignées discrètes ; la charnière "
         "Weldom 9154863 doit être sans amortisseur pour les poussoirs, et son prix de 5,35 € s'entendre à l'unité.",
-        f"Chêne massif de 18 pour des portes de {cote(p3['z1'] - p3['z0'], 0)} × {cote(p3['y1'] - p3['y0'], 0)} et "
-        f"des dessus de {cote(g['W'][0], 0)} × {cote(P)} : risque de léger tuilage ; choisir des tablettes bien "
-        "planes, huiler les deux faces pareil.",
+        *([f"Chêne massif de 18 pour des portes de {cote(p3['z1'] - p3['z0'], 0)} × {cote(p3['y1'] - p3['y0'], 0)}"
+           + ("" if w["seul"] else f" et des dessus de {cote(g['W'][0], 0)} × {cote(P)}")
+           + " : risque de léger tuilage ; choisir des tablettes bien planes, huiler les deux faces pareil."] if w["chene"] else []),
         "Nature de la cloison ouest (chevilles), hauteur et épaisseur de la plinthe derrière le meuble.",
-        f"Service de découpe des tablettes chez Weldom à confirmer, et {lettre(nc18)} tablettes de chêne 200 × 60 en "
-        "stock.",
+        f"Service de découpe des tablettes chez Weldom à confirmer, et {' et '.join(bois)} en stock.",
+        f"Butée de la porte nord ({cote(BUTEE['couches'] * EP + TAMPON)} de saillie) : maison, réglable avec une cale. Le jour de "
+        f"{cote(NORD)} est calculé, pas mesuré : le vérifier avant de percer le mur nord.",
         "Coulisses de 500 à ouverture par pression et poussoirs : références à choisir en rayon, prix estimés.",
         "Table ouverte rangée debout dans l'allée devant M1 : elle bloque alors les portes de M1.",
-        "Dos en fibres dures brut (brun) visible à l'intérieur, à côté du chêne : contreplaqué chêne de 3 ou 4 mm plus "
+        f"Dos en fibres dures brut (brun) visible à l'intérieur, à côté du {w['caisson']} : contreplaqué chêne de 3 ou 4 mm plus "
         "cher, à chiffrer si le brun dérange.",
     ]
 
 
-# ------------------------------------------------------------------ METOD mixte, en volumes pour la 3D
+# ------------------------------------------------------------------ METOD mixte : sa page
+PT26 = dict(nom="Plan de travail brut chêne lamellé 250 × 65 × 2,6", court="plan chêne 26", L=250, l=65, ep=2.6, prix=109,
+            ref="82582160", mag="lm", statut="relevé", url=LM_PT26, bois=True, matiere="chene")
+
+
 def metod_3d():
     """La composition METOD mixte : caissons IKEA (cotes hors tout de la fiche, panneaux de 1,8), façades, joues et plan
-    de chêne. Volumes seulement : son débit et ses achats sont dans METOD_MIXTE."""
+    de chêne. Seul le chêne se débite ici ; les achats sont dans METOD_MIXTE."""
     x1, z0, h = METOD_CAISSON["prof"], METOD_CAISSON["pieds"], METOD_CAISSON["h"]
     xf, e, j = METOD_MIXTE["p"], 1.8, JEU_METOD / 2
     ps, mobiles = [], []
 
-    def add(nom, x, y, z, matiere="noir_gris", mobile=""):
-        ps.append(Planche(nom, nom, nom[:2], x, y, z, matiere=matiere, mobile=mobile))
+    def add(nom, x, y, z, matiere="noir_gris", mobile="", bois=("", "", "y", "", "")):
+        piece, groupe, fil, panneau, note = bois             # une pièce de chêne à couper ; sinon, une pièce IKEA
+        ps.append(Planche(piece or nom, nom, nom[:2] if nom[0] == "M" else "", x, y, z, fil, groupe, panneau, matiere, note, mobile))
 
     for k in range(3):
         m, y0, y1 = f"M{k + 1}", k * 80, (k + 1) * 80
@@ -1263,20 +1400,34 @@ def metod_3d():
             for i, (a, b) in enumerate(((0, 40), (40, 60), (60, 80))):
                 nom = f"{m} tiroir {i + 1}"
                 mobiles.append(Tiroir(nom, 50))
-                add(f"{nom} face", (x1, xf), (y0 + j, y1 - j), (z0 + a + j, z0 + b - j), "chene_v", nom)
+                add(f"{nom} face", (x1, xf), (y0 + j, y1 - j), (z0 + a + j, z0 + b - j), "chene_v", nom,
+                    ("Face de tiroir", "facade", "y", "C18", "fil horizontal"))
                 add(f"{nom} boîte", (3, x1), (y0 + 4, y1 - 4), (z0 + a + 3, z0 + a + 14), "acier", nom)
             continue
         for i in range(2):
             add(f"{m} tablette {i + 1}", (0.4, 57.9), (y0 + e, y1 - e), (z0 + 27 * (i + 1), z0 + 27 * (i + 1) + e))
             nom, ya, yb = f"{m} porte {i + 1}", y0 + 40 * i + j, y0 + 40 * (i + 1) - j
             mobiles.append(Porte(nom, xf - e / 2, ya - e / 2 if i == 0 else yb + e / 2, 1 if i == 0 else -1, 95))
-            add(nom, (x1, xf), (ya, yb), (z0 + j, z0 + h - j), "chene_v", nom)
-    z = z0 + h
-    add("joue nord", (xf - 60, xf), (-EP, 0), (0, z), "chene")
-    add("joue sud", (xf - 60, xf), (240, 240 + EP), (0, z), "chene")
-    add("plan de travail", (0, xf), (-EP, 240 + EP), (z, z + METOD_MIXTE["dessus"]), "chene")
+            add(nom, (x1, xf), (ya, yb), (z0 + j, z0 + h - j), "chene_v", nom,
+                ("Porte", "facade", "z", "C18", "fil vertical, coupelles Ø 35 à percer"))
+    z, joue = z0 + h, ("Joue", "facade", "z", "C18", "fil vertical, du sol au plan")
+    add("joue nord", (xf - 60, xf), (-EP, 0), (0, z), "chene", bois=joue)
+    add("joue sud", (xf - 60, xf), (240, 240 + EP), (0, z), "chene", bois=joue)
+    add("plan de travail", (0, xf), (-EP, 240 + EP), (z, z + METOD_MIXTE["dessus"]), "chene",
+        bois=("Plan de travail", "dessus", "y", "PT26", "d'une pièce"))
     add("plinthe", (x1 - 6, x1 - 4), (0, 240), (0, z0), "noir")
-    return Meuble(METOD_MIXTE["nom"], "modifié", ps, position=(0, NORD), mobiles=mobiles)
+    cotes = Cotes()
+    cotes("Profondeur du caisson METOD sans rail", METOD_CAISSON["prof"], "fiche", "caisson 80 × 60 × 80",
+          url=METOD_MIXTE["postes"][0]["url"])
+    cotes("Pieds METOD", METOD_CAISSON["pieds"], "fiche", "réglables de 7,5 à 9,5")
+    cotes("Panneaux du caisson", 1.8, "supposée", "non publiée")
+    cotes("Hauteur des tablettes", 27, "supposée", "se règlent dans les trous du caisson")
+    cotes("Boîtes de tiroir KNIVSHULT", "simplifiées", "supposée", "volume dessiné, pas la cote IKEA")
+    cotes("Coupelles des charnières UTRUSTA", "non relevées", "supposée", "à lire sur la notice avant de percer les portes",
+          critique=True)
+    return Meuble(METOD_MIXTE["nom"], "modifié", ps, position=(0, NORD), mobiles=mobiles, cotes=cotes, trait=TRAIT,
+                  panneaux={"C18": FORMATS["C18"], "PT26": PT26}, magasins=MAGASINS,
+                  groupes={"facade": ("A", "Façades et joues"), "dessus": ("B", "Plan de travail")})
 
 
 # ================================================================== ⑧ rendus, changements, document
@@ -1299,9 +1450,11 @@ def volumes_rendu():
 
 
 # Empreinte des rendus (commun/rendu_cache.py) : la pièce, les deux meubles de la scène (les étagères sont au-dessus), puis
-# le script de rendu et ses volumes. Document sans variante : rendus/<caméra>.jpg.
-CACHE_RENDU = CacheRendu(variantes={"": ("pieces.salon.piece", "pieces.salon.etageres.document", "meubles.enfilade",
-                                         "pieces.salon.amenagement.document")},   # sol et plinthes
+# le script de rendu et ses volumes. Images : rendus/c-<caméra>.jpg.
+# Une variante par composition, comme le document ; seule la retenue se rend.
+_MODULES = ("pieces.salon.piece", "pieces.salon.etageres.document", "meubles.enfilade",
+            "pieces.salon.amenagement.document")   # sol et plinthes
+CACHE_RENDU = CacheRendu(variantes={id_: _MODULES for id_ in ("c", "a", "b", "d", "e", "f", "metod")}, rendues=("c",),
                          code=("pieces/salon/rendu_meubles.py", "pieces/salon/amenagement/rendu.py",
                                "pieces/salon/etageres/volumes.py", "3d/rendu.py"),
                          cameras="meubles.enfilade",
@@ -1315,6 +1468,11 @@ RENDUS = [
 
 # Du plus récent au plus ancien ; les valeurs citées sont figées à leur version.
 CHANGEMENTS = [
+    ("V1.9", "22/12/2026",
+     "Butée pour la porte nord : deux carrés de chêne de 5 collés, pris dans une chute et vissés au mur nord, aux deux tiers de la "
+     "porte et au-dessus de la table basse rangée ; elle arrête la porte avant le mur. Le lot de chevilles ajoute 2,09 € (composition C : 1 030,04 €). Le choix de "
+     "composition, dans la barre, change toutes les vues : plans, iso, 3D, découpe, montage, achats, contrôles et textes ; C "
+     "reste la première. 3D recadrée sur le meuble ouvert. Rendus 3D non refaits : ils ne montrent pas la butée."),
     ("V1.8", "22/12/2026",
      "Onglet 3D : tourner, éclater, ouvrir portes et tiroirs, toucher une planche pour lire ses mesures, essayer les autres "
      "compositions. Onglet Contrôles : panneaux, chevauchements, ouvertures, flèche, cotes à vérifier. Le meuble ne change "
@@ -1361,7 +1519,7 @@ def _plans(ch) -> dict[str, Vue]:
     m, g, a = ch["m"], ch["g"], alts(ch)
 
     def iso(ouvert, label):
-        return iso_svg(pieces_3d(ouvert), escape(label, quote=True))
+        return iso_svg(pieces_3d(ouvert, m), escape(label, quote=True))
 
     return vues_plans([
         DessinMeuble("elevation", "Élévation", en_cm(face_svg(m, g, a["elevation"]), ECHELLES["elevation"])),
@@ -1374,52 +1532,187 @@ def _plans(ch) -> dict[str, Vue]:
 
 
 def _decoupe(ch):
-    lignes = debit(ch["m"], ch["ps"])
+    lignes, w = debit(ch["m"], ch["ps"]), mots(ch["v"])
+    chutes = ("Les chutes de 15 × 200 laissées par les dessus et les étagères servent aux essais de teinte d'huile et aux cales."
+              if w["tout_chene"] and not w["seul"] else "Garder les chutes pour les essais et les cales.")
     hdf = [d for d in lignes if d["grp"] == "fond"]
     surf = sum(d["L"] * d["l"] * d["n"] for d in hdf) / 1e4
     return (tableau(ch["m"], ch, lignes)
             + "<h2>Plan de découpe</h2>"
             "<p>Refente d'abord (bandes sur la longueur), tronçonnage ensuite ; trait de scie de "
             f"{cote(TRAIT * 10)} mm compté. Mettre devant le chant le plus beau de chaque pièce. "
-            '<span class="lg chene"></span>chêne <span class="lg chute"></span>chute.</p>'
+            + ('<span class="lg chene"></span>chêne ' if w["tout_chene"] else
+               f'<span class="lg chene"></span>{"décor chêne" if not w["chene"] else "chêne, contreplaqué" if ch["v"]["caisson"] == "CP18" else "chêne"} ')
+            + ('<span class="lg mel"></span>mélaminé blanc ' if ch["v"]["caisson"] == "mel" else "")
+            + '<span class="lg chute"></span>chute.</p>'
             + plans_de_decoupe(ch["m"], ch)
             + f"<p>Dos et fonds de tiroir ({', '.join(d['rep'] for d in hdf)}) : {cote(surf, 2)} m² de fibres dures, "
-            "commandés découpés aux cotes chez Leroy Merlin. Les chutes de 15 × 200 laissées par les dessus et les "
-            "étagères servent aux essais de teinte d'huile et aux cales. Faire couper en magasin si le service le "
+            f"commandés découpés aux cotes chez Leroy Merlin. {chutes} Faire couper en magasin si le service le "
             "prend, sinon scie circulaire sur rail.</p>")
 
 
+def _prix_affiche(ch):
+    return (prix(ch["total"]) + (" (retenue)" if ch["v"] is RETENUE else "")
+            + (", incomplet : voir Contrôles" if ch["refusees"] else ""))
+
+
+def _rendus(ch):
+    if ch["v"] is RETENUE:
+        return rendus_meuble(RENDUS_SITE, "c", RENDUS, titre="Rendus 3D")
+    return SANS_RENDU
+
+
+SANS_RENDU = ("<h2>Rendus 3D</h2><p>Pas d'image réaliste de cette composition : seule la composition C, retenue, a les siennes. "
+              'L\'onglet <a href="#3d">3D</a> montre celle-ci.</p>')
+
+
 def vues(variante: str) -> dict[str, Vue]:
-    if variante != "":
-        raise ValueError(f"salon/enfilade : variante « {variante} » inconnue (une seule variante, d'id vide)")
-    chs = [chiffrer(v) for v in VARIANTES]
-    ch = next(c for c in chs if c["v"] is RETENUE)
-    modeles = [(c["v"]["cle"], f"{c['v']['cle']} : {c['v']['nom']}", c["m"], prix(c["total"]) + (" (retenue)" if c is ch else "") + (", incomplet : voir Contrôles" if c["refusees"] else ""))
-               for c in sorted(chs, key=lambda c: c is not ch)]
-    modeles.append(("METOD", METOD_MIXTE["nom"], metod_3d(), prix(METOD_MIXTE["total"])))
+    if variante == "metod":
+        return vues_metod()
+    chs = chiffrages()
+    ch = next((c for c in chs if c["v"]["cle"].lower() == variante), None)
+    if ch is None:
+        raise ValueError(f"salon/enfilade : composition « {variante} » inconnue")
     return {
         **_plans(ch),
-        "3d": vue_3d(modeles, "Enfilade du mur ouest", OUVERTS),
+        "3d": vue_3d(ch["m"], "Enfilade du mur ouest", _prix_affiche(ch), OUVERTS),
         "decoupe": vue_lecture("decoupe", _decoupe(ch)),
         "montage": vue_lecture("montage", _montage(ch)),
         "achats": vue_lecture("achats", _achats(ch, sections_achats(ch["m"], ch))),
         "controles": vue_controles(ch["m"], controler(ch["m"], obstacles(), ch)),
         "explication": vue_lecture("explication", (
-            _tete(ch) + _chiffres(ch, len(etapes_montage(ch["g"]))) + _meuble(ch)
-            + rendus_meuble(RENDUS_SITE, "", RENDUS, titre="Rendus 3D")
-            + _construction(ch) + _materiaux(chs) + _comparaison(ch) + _metod(ch)
-            + a_verifier([escape(p) for p in _points(ch, chs)], titre="Points à valider")
-            + note_source("Cotes et données du meuble : meubles/enfilade.py, dans le repère du salon "
-                          "(pieces/salon/piece.py). Plan du salon : "
-                          '<a href="../amenagement/">Salon, aménagement</a>.'))),
+            _tete(ch) + _chiffres(ch, len(etapes_montage(ch["v"], ch["g"]))) + _meuble(ch) + _rendus(ch)
+            + _construction(ch) + _materiaux(chs, "" if ch["v"] is RETENUE else ch["v"]["cle"]) + _comparaison(ch) + _metod(ch)
+            + a_verifier([escape(p) for p in _points(ch, chs)], titre="Points à valider") + SOURCE)),
+    }
+
+
+SOURCE = note_source("Cotes et données du meuble : meubles/enfilade.py, dans le repère du salon (pieces/salon/piece.py). Plan du "
+                     'salon : <a href="../amenagement/">Salon, aménagement</a>.')
+
+
+# ------------------------------------------------------------------ les vues de METOD
+def metod_svgs(m):
+    """{repère : dessin} : ce que les volumes de metod_3d permettent de dessiner, avec les cotes connues."""
+    lx, ly, lz = hors_tout(m.planches)
+    k, jour, zc = 3.2, round(NORD - EP, 1), METOD_CAISSON["pieds"] + METOD_CAISSON["h"]
+    U, V = (lambda y: (240 + EP - y) * k), (lambda z: (lz - z) * k)
+    face = [rect(U(-EP - jour), V(lz + 8), U(-EP - jour - 5), V(0), "mur-h"), text(U(-EP - jour - 2.5), V(0) + 15, "mur nord", "tx muted"),
+            f'<line class="floorl" x1="-30" y1="{f(V(0))}" x2="{f(U(-EP - jour - 5))}" y2="{f(V(0))}"/>']
+    face += projeter(m, m.planches, "face", U, V)
+    for i, contenu in enumerate(c for _, c in MODULES):
+        face += [cote_h(U(80 * i + 80), U(80 * i), V(0) + 36, "caisson 80"), text(U(80 * i + 40), V(0) + 15, f"M{i + 1}, {contenu}", "ts")]
+    face += [cote_h(U(240 + EP), U(-EP), V(0) + 58, f"{cote(ly)}, joues de {cote(EP)} comprises"),
+             cote_h(U(-EP), U(-EP - jour), V(lz) - 16, cote(jour)),
+             cote_v(V(0), V(METOD_CAISSON["pieds"]), -14, f'plinthe {cote(METOD_CAISSON["pieds"])}'),
+             cote_v(V(METOD_CAISSON["pieds"]), V(zc), -14, f'caisson {cote(METOD_CAISSON["h"])}'),
+             cote_v_mince(V(zc), V(lz), -30, cote(METOD_MIXTE["dessus"]), True), cote_v(V(0), V(lz), -46, cote(lz))]
+    vues_ = {"elevation": svg(f"-76 {f(V(lz) - 34)} {f(U(-EP - jour - 5) + 106)} {f(lz * k + 34 + 70)}", "".join(face), (
+        "Élévation de la composition METOD : trois caissons de 80, façades, joues et plan en chêne, plinthe anthracite."))}
+    k2, coupes = 4.4, []
+    for i, (mod, y, titre) in enumerate((("M1", 20, "Coupe par M1 : porte, tablettes"), ("M2", 120, "Coupe par M2 : tiroirs"))):
+        X = lambda x, i=i: 30 + i * (lx + 34) * k2 + x * k2  # noqa: E731
+        Z = lambda z: (lz - z) * k2  # noqa: E731
+        coupes += [rect(X(-5), Z(lz + 6), X(0), Z(0), "mur-h"),
+                   f'<line class="floorl" x1="{f(X(-5))}" y1="{f(Z(0))}" x2="{f(X(lx + 10))}" y2="{f(Z(0))}"/>']
+        coupes += projeter(m, [p for p in m.planches if p.ou == mod or p.piece in ("Plan de travail", "plinthe")], "profil", X, Z, coupe=y)
+        coupes += [text(X(lx / 2), Z(lz) - 14, titre, "tb"), cote_h(X(0), X(METOD_CAISSON["prof"]), Z(0) + 16, cote(METOD_CAISSON["prof"])),
+                   cote_h(X(0), X(lx), Z(0) + 34, cote(lx)), cote_v(Z(0), Z(lz), X(lx) + 34, cote(lz))]
+    vues_["profil"] = svg(f"0 {f(-40)} {f(30 + 2 * (lx + 34) * k2)} {f(lz * k2 + 90)}", "".join(coupes), (
+        "Deux coupes de profil de la composition METOD ; hauteur des tablettes et boîtes de tiroir simplifiées."))
+    W = lambda x: x * k  # noqa: E731
+    haut = [boite(U(-EP - jour), W(-5), U(240 + EP + 7), W(0), "mur-h"), boite(U(-EP - jour - 5), W(-5), U(-EP - jour), W(lx + 45), "mur-h")]
+    haut += projeter(m, [p for p in m.planches if p.piece != "Plan de travail"], "dessus", U, W)
+    for mob in m.mobiles:
+        siennes = [p for p in m.planches if p.mobile == mob.nom]
+        if isinstance(mob, Tiroir) and not mob.nom.endswith("3"):
+            continue
+        for p in siennes[:1]:
+            (x0, x1), (y0, y1), _ = mob.deplacer(p.bornes)
+            haut.append(boite(U(y0), W(x0), U(y1), W(x1), "porteo"))
+    haut += [text(U(120), W(lx + 30), "tiroir sorti de 50", "tx"), cote_h(U(-EP), U(240 + EP), W(-5) - 12, cote(ly)),
+             cote_v(W(0), W(lx), U(240 + EP) - 16, cote(lx))]
+    haut += [text(U(80 * i + 40), W(30), f"M{i + 1}", "tb inv") for i in range(3)]
+    vues_["dessus"] = svg(f"-50 {f(W(-5) - 34)} {f(U(-EP - jour - 5) + 70)} {f(W(lx + 60) + 34)}", "".join(haut), (
+        "Composition METOD vue de dessus, plan enlevé, portes ouvertes à 90° et tiroir sorti."))
+    vues_["eclate"] = svg("0 0 640 170", text(320, 70, "Pas de vue éclatée pour METOD", "tb")
+                          + text(320, 94, "Les caissons et les tiroirs se montent selon les notices IKEA, que cette page ne reprend pas.", "ts")
+                          + text(320, 112, "Le curseur « Éclater » de l'onglet 3D écarte les pièces dessinées.", "ts"),
+                          "Pas de vue éclatée pour la composition METOD")
+    return {k_: s if k_ == "eclate" else en_cm(s, {"profil": k2}.get(k_, k)) for k_, s in vues_.items()}
+
+
+MONTAGE_METOD = [
+    "Monter les trois caissons METOD, leurs pieds et les tiroirs KNIVSHULT selon les notices IKEA.",
+    "Chêne : débiter façades, joues et plan (onglet Découpe), poncer 120 puis 180, huiler deux couches toutes faces.",
+    "Percer les coupelles Ø 35 des quatre portes, aux cotes de la notice UTRUSTA (non relevées ici).",
+    "Sur place : aligner les trois caissons, les lier, régler les pieds au niveau, une équerre par caisson dans la cloison.",
+    "Entailler le bas arrière des deux joues au droit de la plinthe du mur ouest (voir Contrôles), puis les visser depuis "
+    "l'intérieur des caissons, vis 3,5 × 30.",
+    "Poser le plan, à deux ; le visser par en dessous sur des équerres à trou oblong, sans colle.",
+    "Poser portes, faces de tiroir et poussoirs ; clipser la plinthe en dernier.",
+]
+
+
+def _achats_metod():
+    postes = METOD_MIXTE["postes"]
+    sections = [SectionAchats(ou, [Achat(x["nom"], x["ref"], x["q"], x["pu"], note=(
+        escape(x["note"]) + ("<br>" if x["note"] else "") + f"{x['st']}, {x['q']} × {euros(x['pu'])}"
+        + (f', <a href="{escape(x["url"])}">fiche</a>' if x["url"] else ""))) for x in postes if x["ou"] == ou])
+        for ou in dict.fromkeys(x["ou"] for x in postes)]
+    return (f'<p class="chapo">Composition mixte : IKEA pour ce qui fait le système, chêne massif pour ce qui se voit. Prix TTC '
+            f"relevés en ligne le {METOD_RELEVE} ; estimé = ordre de grandeur à relever en rayon.</p>"
+            + achats(sections, titre="Achats et prix", arrondi=False)
+            + f"<p><b>Total (composition METOD) : {euros(METOD_MIXTE['total'])}</b>. Pas de butée : les charnières UTRUSTA "
+            "s'arrêtent à 95°, avant le mur.</p>")
+
+
+def vues_metod():
+    """La page de la composition METOD mixte. Ce que ses données ne donnent pas y est dit, jamais remplacé par C."""
+    m, retenue = metod_3d(), next(c for c in chiffrages() if c["v"] is RETENUE)
+    ch, dessins = chiffrage(m), metod_svgs(m)
+    lignes = debit(m, ch["ps"])
+    iso = lambda ouverts, nom: iso_svg(volumes(m, ouverts), escape(f"Composition METOD {nom}, vue iso", quote=True))  # noqa: E731
+    noms = {"elevation": "Élévation", "profil": "Profils", "dessus": "Dessus", "eclate": "Éclatée"}
+    plans = vues_plans([DessinMeuble(k, nom, dessins[k], mesure=k != "eclate") for k, nom in noms.items()]
+                       + [DessinMeuble("iso", "Vue iso", iso((), "fermée"), mesure=False, iso=True),
+                          DessinMeuble("ouverte", "Iso ouverte", iso(OUVERTS, "ouverte"), mesure=False, iso=True)],
+                       titre="Enfilade du mur ouest", formule=(
+                           f"{cote(METOD_MIXTE['l'])} = 3 × 80 + 2 joues de {cote(EP)}, centré sur le mur ({cote(NORD - EP)} libres de chaque côté)"),
+                       legende="<p>Cotes hors tout connues ; tablettes et boîtes de tiroir simplifiées.</p>")
+    alertes = controler(m, obstacles(), ch) + [
+        Alerte("verifier", "Façades de chêne sur quincaillerie IKEA", "Charnières UTRUSTA sur une porte de 1,8 (les portes IKEA font "
+               "1,6) et fixation des faces sur les tiroirs KNIVSHULT : à essayer en magasin."),
+        Alerte("conseil", "Tablettes : flèche non calculée", "IKEA donne la tablette UTRUSTA pour 40 kg ; sa matière exacte n'est pas "
+               "publiée.", (("fiche UTRUSTA", UTRUSTA_40),))]
+    return {
+        **plans,
+        "3d": vue_3d(m, "Enfilade du mur ouest", prix(METOD_MIXTE["total"]), OUVERTS),
+        "decoupe": vue_lecture("decoupe", (
+            "<p>Seules les pièces de chêne se coupent : façades, joues et plan. Les caissons, les tablettes et les tiroirs "
+            "arrivent aux cotes IKEA. Cotes des façades à vérifier sur la notice METOD.</p>"
+            + tableau(m, ch, lignes) + "<h2>Plan de découpe</h2>" + plans_de_decoupe(m, ch))),
+        "montage": vue_lecture("montage", (
+            "<p><b>Montage non déroulé.</b> Il manque les notices IKEA (caissons, tiroirs, charnières) : les étapes ci-dessous "
+            "donnent l'ordre, pas les cotes de perçage.</p>"
+            + etapes([Etape("", f"<p>{escape(e)}</p>") for e in MONTAGE_METOD], titre="Ordre du montage"))),
+        "achats": vue_lecture("achats", _achats_metod()),
+        "controles": vue_controles(m, sorted(alertes, key=lambda a: list(NIVEAUX).index(a.niveau))),
+        "explication": vue_lecture("explication", (
+            tete(f"Le même meuble sur trois caissons de cuisine IKEA METOD de 80, avec façades, joues et plan en chêne massif : "
+                 f"{cote(METOD_MIXTE['l'])} × {cote(METOD_MIXTE['p'])} × {cote(METOD_MIXTE['h'])}, environ "
+                 f"{round(METOD_MIXTE['total'], -1):.0f} €. « Cette enfilade » désigne ci-dessous la composition C, retenue.")
+            + SANS_RENDU + _metod(retenue) + _materiaux(chiffrages()) + SOURCE)),
     }
 
 
 # Construit à la première lecture : les vues lisent le plan du salon, qui importe ce module.
 def _document():
     from commun.modele import Changement, Document, Variante
-    variante = Variante("", "Enfilade", VERSION, tuple(Changement(*c) for c in CHANGEMENTS))
-    return Document("salon", "enfilade", "Enfilade", "construction", (variante,), vues, css=CSS_DESSINS)
+    noms = [(v["cle"].lower(), f"{v['cle']} : {v['court']}") for v in sorted(VARIANTES, key=lambda v: v is not RETENUE)]
+    variantes = tuple(Variante(id_, nom, VERSION, tuple(Changement(*c) for c in CHANGEMENTS) if i == 0 else ())
+                      for i, (id_, nom) in enumerate(noms + [("metod", "3 × METOD, mixte")]))
+    return Document("salon", "enfilade", "Enfilade", "construction", variantes, vues, css=CSS_DESSINS)
 
 
 def __getattr__(nom):

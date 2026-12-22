@@ -44,7 +44,7 @@ svg.enf .fl{stroke:var(--muted);stroke-width:.6}
 svg.enf .fl2{stroke:var(--tri);stroke-width:.9;fill:none;marker-end:url(#fleche)}
 svg.enf .flm{fill:var(--tri)}
 .lg{display:inline-block;width:14px;height:10px;border:1px solid var(--ink);vertical-align:-1px;margin:0 4px 0 10px}
-.lg.chene{background:var(--wood)}.lg.chute{background:var(--line)}
+.lg.chene{background:var(--wood)}.lg.mel{background:var(--panel)}.lg.chute{background:var(--line)}
 .schema{margin:14px 0;max-width:1120px}.schema svg{display:block;width:100%;height:auto}
 svg.enf .loin{fill-opacity:.3;stroke-opacity:.35}
 """
@@ -119,14 +119,15 @@ def projeter(m, planches, vue, U, V, coupe=None):
 
 def trois_vues(m, k=3):
     """{"face", "profil", "dessus"} : les trois vues d'un meuble, avec ses cotes hors tout seulement."""
-    lx, ly, lz = hors_tout(m.planches)
-    x0, y0, z0 = (min(p.bornes[i][0] for p in m.planches) for i in range(3))
+    planches = [p for p in m.planches if not p.butee]
+    lx, ly, lz = hors_tout(planches)
+    x0, y0, z0 = (min(p.bornes[i][0] for p in planches) for i in range(3))
     vues = {}
     for vue, larg, haut, U, V in (
             ("face", ly, lz, lambda y: (y0 + ly - y) * k, lambda z: (z0 + lz - z) * k),
             ("profil", lx, lz, lambda x: (x - x0) * k, lambda z: (z0 + lz - z) * k),
             ("dessus", ly, lx, lambda y: (y0 + ly - y) * k, lambda x: (x - x0) * k)):
-        corps = projeter(m, m.planches, vue, U, V)
+        corps = projeter(m, planches, vue, U, V)
         corps += [cote_h(0, larg * k, haut * k + 18, cote(larg)), cote_v(0, haut * k, -10, cote(haut))]
         vues[vue] = svg(f"-30 -10 {f(larg * k + 40)} {f(haut * k + 40)}", "".join(corps),
                         f"{m.nom}, {vue} : {cote(larg)} × {cote(haut)}")
