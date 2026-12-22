@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.36"
+VERSION = "V13.37"
 H = 250  # hauteur sous plafond
 
 
@@ -945,6 +945,9 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.37", "22/12/2026",
+     "Onglet Contrôles : appareils dans leur niche, portes et tiroirs, chevauchements, passages, plan de travail, hauteurs, "
+     "prises et cotes supposées, chaque seuil avec sa source. Aucune cote ne change."),
     ("V13.36", "22/12/2026",
      "Onglet 3D : tourner, zoomer, toucher un élément pour voir son nom, ses mesures et son contenu, ouvrir portes et "
      "tiroirs, effacer les murs, montrer le plafond, l'eau et l'électricité. Construite depuis le modèle ; aucune cote ne "

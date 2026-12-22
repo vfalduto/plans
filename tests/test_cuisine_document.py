@@ -56,7 +56,7 @@ def _vue_texte(vue):
 
 
 def test_vues_et_elements():
-    assert list(VUES) == ["plan", "coupes", "iso", "3d", "camera", "explication"]
+    assert list(VUES) == ["plan", "coupes", "iso", "3d", "camera", "explication", "controles"]
     assert [e.k for e in VUES["plan"].elements] == ["", "elec"]
     assert [(e.nom, e.titre) for e in VUES["plan"].elements][1] == ("Électricité", "Plan électrique")
     assert [e.k for e in VUES["coupes"].elements] == ["A", "B", "C", "elec"]
