@@ -8,6 +8,7 @@ from html import escape
 
 from commun.gabarit import relatif
 from pieces.cuisine import modele as M
+from pieces.cuisine.amenagement import reprise
 from pieces.cuisine.dessin import cote_h, cote_v, f, pts, rect, text, virg
 
 DEPUIS = "cuisine/amenagement/imprimable.html"
@@ -164,6 +165,7 @@ def piece_meublee():
     bas = [m for m in ms if m[0].startswith("B")]
     for m in bas:
         o.append(cote_h(m[2], m[4], -8))
+    o.append(reprise.marque_plan())
     return "".join(o)
 
 
@@ -178,6 +180,8 @@ def planche():
         if x and x + w > larg:
             x, y, hl = 0, y + hl + ECART, 0
         o.append(dessin(m, x - m[2], y - m[3]))
+        if m[0].lower() == reprise.ID:
+            o.append(reprise.marque(x, y, x + w, y + h, y + 12))
         x, hl = x + w + ECART, max(hl, h)
     return "".join(o), y + hl
 
@@ -219,6 +223,8 @@ svg text{font-family:Archivo,system-ui,sans-serif;fill:#000}
 .dimt{font-family:"JetBrains Mono",ui-monospace,monospace !important;font-size:6px}
 .lbl{font-size:7.5px}.lbls{font-size:6.5px}.lblx{font-size:4.5px}.lblb{font-size:9px;font-weight:700}
 .lbln{font-size:6px;font-weight:700}.lbld{font-size:4.5px}
+.reprise-c{fill:none;stroke:#000;stroke-width:1.2;stroke-dasharray:5 3}
+.reprise-e{fill:#000}.reprise-t{font-size:7px;font-weight:700;fill:#fff}
 .eb{fill:#000}.ec{fill:none;stroke:#000;stroke-width:.4}.et{font-size:5px;font-family:"JetBrains Mono",monospace !important}
 @page{size:A4 landscape;margin:0}
 @media print{
@@ -247,6 +253,7 @@ def page(depuis: str = DEPUIS) -> str:
     decoupe = svg(-ECART, -ECART, w, hp, corps + echelle(0, hp - 20), "Meubles à découper, 1:20")
     pied = ("Imprimer en A4 paysage à 100 % (taille réelle, sans ajustement à la page) ; la barre d'échelle doit "
             "mesurer 5 cm. ")
+    attention = f' <b class="reprise">{escape(reprise.texte())}</b>'
     return f"""<!doctype html>
 <html lang="fr">
 <head>
@@ -265,10 +272,10 @@ def page(depuis: str = DEPUIS) -> str:
 <span class="aide">A4 paysage, échelle 100 % : 3 feuilles</span></div>
 <main class="feuilles">
 {feuille("Cuisine meublée", sous, meublee,
-         pied + "Meubles hauts en tireté (au-dessus des meubles bas) ; zone grisée : WC ; tireté vertical : limite parquet / ciment.")}
+         pied + "Meubles hauts en tireté (au-dessus des meubles bas) ; zone grisée : WC ; tireté vertical : limite parquet / ciment." + attention)}
 {feuille("Pièce vide", sous, vide,
          pied + "Murs en noir, cloisons neuves hachurées (doublage du galandage, retour de cloison du cellier), "
-         "fenêtre et porte du cellier fermées. Poser les meubles découpés de la feuille 3.")}
+         "fenêtre et porte du cellier fermées. Poser les meubles découpés de la feuille 3." + attention)}
 {feuille("Meubles à découper", sous, decoupe,
          pied + "Découper au trait plein. Meubles bas avec leur plan de travail (P63,5), colonnes avec façade (P62), "
          "meubles hauts en tireté (P39,6, au-dessus du plan), table, banquette, rayonnages du cellier et une chaise 42 × 42.")}

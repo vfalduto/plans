@@ -114,3 +114,80 @@ def volumes():
     for nom, poly in (("sol_parquet__chambre", M.SOL_PARQUET), ("sol_ciment__cellier_placard", M.SOL_CIMENT)):
         res.append((nom, _prisme(_polygone([(x, -y) for x, y in poly][::-1]), -2, 0)))
     return res
+
+
+def complements():
+    """Ce que MEUBLES ne porte pas, tiré de ses cotes : [(« rôle__nom », x0, x1, y0, y1, z0, z1)], des boîtes dans le
+    repère du modèle. Plafond, crédence, fenêtre, porte du cellier repliée, extérieur (« ext_ »), coussins, poignées."""
+    res = []
+    boite = lambda *b: res.append(b)  # noqa: E731
+    # plafond, sol du WC (vu en isométrie)
+    boite("plafond__plafond", -20, 494, -20, 262, M.H, M.H + 10)
+    boite("sol_wc__wc", 392, 484, 110, 252, -2, 0)
+    # crédence zellige entre le plan et les hauts, sur toute la rangée
+    boite("credence__credence", 0, M.X_CLOISON, 0, 0.4, M.PT_Z1 + 0.05, M.HAUT_Z0 - 0.05)
+    # V13.20 : en retour sur le mur ouest (jusqu'au tableau de la fenêtre) et sur le retour de cloison du cellier, à
+    # l'est de la machine à café (jusqu'au bord du plan de B6)
+    boite("credence__credence_ouest", 0, 0.4, 0.4, M.CREDENCE_RETOURS["ouest"], M.PT_Z1 + 0.05, M.HAUT_Z0 - 0.05)
+    boite("credence__credence_est", M.X_CLOISON - 0.4, M.X_CLOISON, 0.4, M.CREDENCE_RETOURS["est"], M.PT_Z1 + 0.05,
+          M.HAUT_Z0 - 0.05)
+    # fenêtre coulissante (2 vantaux) dans la baie du mur ouest, alu, à 10 du nu intérieur
+    fe = M.FENETRE
+    y0, y1, z0, z1 = fe["y0"], fe["y1"], fe["allege"], fe["linteau"]
+    ym = (y0 + y1) / 2
+    boite("verre__fenetre", -11, -10.6, y0 + 4, y1 - 4, z0 + 4, z1 - 4)
+    for k, (a, b, c, d) in enumerate([(y0, y1, z0, z0 + 4), (y0, y1, z1 - 4, z1), (y0, y0 + 4, z0, z1),
+                                      (y1 - 4, y1, z0, z1), (ym - 2.5, ym + 2.5, z0, z1)]):
+        boite(f"alu__fenetre_{k}", -13, -8, a, b, c, d)
+    boite("alu__appui", -13, 1, y0, y1, z0 - 1.5, z0)
+    # porte pliante du cellier repliée (montrée quand la porte est ouverte) : deux vantaux côte à côte, côté cuisine
+    if M.PLIANTE:
+        a = M.PLIANTE
+        for k in range(2):
+            boite(f"porte__pliante_replie_{k}", a["rail"] - a["l"], a["rail"], a["y0"] + k * (a["ep"] + 0.2),
+                  a["y0"] + k * (a["ep"] + 0.2) + a["ep"], a["z0"], a["z1"])
+    # extérieur (comme la variante A) : cuisine au 2e étage, rue à -560, immeuble en face à 12 m, mêmes fenêtres
+    sol, fx = -560, -1200
+    boite("ext_sol__rue", -2400, -20, -1600, 2000, sol - 2, sol)
+    boite("ext_pelouse__pelouse", -1100, -250, -1600, 2000, sol, sol + 2)
+    boite("ext_facade__facade", fx - 40, fx, -1400, 1800, sol, 1100)
+    for etage in range(6):
+        z0 = sol + etage * 280 + fe["allege"]
+        for k in range(-4, 6):
+            a = y0 + k * 330
+            boite(f"ext_vitre__{etage}_{k}", fx, fx + 1, a + 5, a + 137, z0 + 5, z0 + 104)
+            for n, (b0, b1, c0, c1) in enumerate([(a, a + 142, z0, z0 + 5), (a, a + 142, z0 + 104, z0 + 109),
+                                                  (a, a + 5, z0, z0 + 109), (a + 137, a + 142, z0, z0 + 109),
+                                                  (a + 68, a + 74, z0, z0 + 109)]):
+                boite(f"ext_alu__{etage}_{k}_{n}", fx, fx + 3, b0, b1, c0, c1)
+    # banquette : coussins d'assise et de dossier en velours
+    bq = M.BANQ
+    d = bq["x0"] + bq["dossier"]                     # V13.17 : dossier contre le mur ouest, assise vers l'est
+    boite("coussin__assise", d + 0.5, bq["x1"] - 0.5, bq["y0"] + 0.5, bq["y1"] - 0.5, 45, 50)
+    boite("coussin__dossier", d + 0.2, d + 6, bq["y0"] + 0.5, bq["y1"] - 0.5, 50, 84)
+    # poignées : profilé toute longueur en chêne sur les façades bois, barres inox sur les bas Canopée
+    for b in M.MEUBLES:
+        pg = getattr(b, "poignee", "")
+        if not pg or b.role not in ("facade", "facade_haut", "facade_col"):
+            continue
+        if b.role == "facade" and pg == "porte":     # porte basse (B6) : barre inox verticale côté est, en haut
+            ya, yb = b.y1 + 2.2, b.y1 + 3.4
+            boite(f"poignee_inox__{b.nom}", b.x1 - 4.6, b.x1 - 3.4, ya, yb, b.z1 - 24, b.z1 - 4)
+        elif b.role == "facade":                     # barre inox Ø 1,2 de 20 ; bas : face au sud, banquette : au nord
+            xm, zt = (b.x0 + b.x1) / 2, b.z1 - 4
+            nord = b.nom.startswith("tiroir_banquette")
+            f0, s = (b.y0, -1) if nord else (b.y1, 1)
+            ya, yb = sorted((f0 + s * 2.2, f0 + s * 3.4))
+            boite(f"poignee_inox__{b.nom}", xm - 10, xm + 10, ya, yb, zt - 0.6, zt + 0.6)
+            for xp in (xm - 9, xm + 9):
+                ya, yb = sorted((f0, f0 + s * 2.4))
+                boite(f"poignee_inox__{b.nom}_pied{xp:.0f}", xp - 0.5, xp + 0.5, ya, yb, zt - 0.5, zt + 0.5)
+        elif b.role == "facade_haut":               # hauts, face au sud : profilé vertical côté est
+            boite(f"poignee_bois__{b.nom}", b.x1 - 3, b.x1 - 0.8, b.y1, b.y1 + 1.8, b.z0 + 1, b.z1 - 1)
+        else:                                        # colonnes, face à l'ouest (x0)
+            if pg == "tiroir":
+                boite(f"poignee_bois__{b.nom}", b.x0 - 1.8, b.x0, b.y0 + 1, b.y1 - 1, b.z1 - 3, b.z1 - 0.8)
+            else:                                    # porte : C2 (frigo) poignée au nord, C1 au sud
+                ya, yb = (b.y0 + 0.8, b.y0 + 3) if b.nom.endswith("_c2") else (b.y1 - 3, b.y1 - 0.8)
+                boite(f"poignee_bois__{b.nom}", b.x0 - 1.8, b.x0, ya, yb, b.z0 + 1, b.z1 - 1)
+    return res

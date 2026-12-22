@@ -7,7 +7,7 @@ texte alternatif, recalculée ici depuis le modèle. Iso et Caméra sont les ren
 """
 import dataclasses
 import re
-from html import unescape
+from html import escape, unescape
 from pathlib import Path
 
 from commun.blocs import (Coupe, Lieu, fiche_position, figure_rendu, points_iso, rendu, vue_camera, vue_coupes,
@@ -15,7 +15,7 @@ from commun.blocs import (Coupe, Lieu, fiche_position, figure_rendu, points_iso,
 from commun.modele import Element, Vue
 from pieces.cuisine import modele as M
 from pieces.cuisine import piece
-from pieces.cuisine.amenagement import dessins, explication, legende, zones
+from pieces.cuisine.amenagement import dessins, explication, legende, reprise, zones
 from pieces.cuisine.dessin import f
 
 RENDUS_SITE = Path(__file__).resolve().parents[3] / "site" / "cuisine" / "amenagement" / "rendus"
@@ -121,7 +121,10 @@ def _vue_coupes() -> Vue:
                     dessins.coupe_elec_nord(_texte(legende_elevation_elec())), TRAITS["elec"])]
     vue = vue_coupes(coupes, LIEU)
     # les pastilles de la règle des hauteurs (coupes A et C) : dans la fiche de l'élément
-    elements = [dataclasses.replace(e, fiche=dessins.REGLE_LEGENDE) if e.k in ("A", "C") else e for e in vue.elements]
+    # et, pour la coupe C, ce qui reste à retravailler sur C1
+    fiches = {"A": dessins.REGLE_LEGENDE,
+              "C": f"<p><b>{escape(reprise.texte())}</b></p>{dessins.REGLE_LEGENDE}"}
+    elements = [dataclasses.replace(e, fiche=fiches.get(e.k, e.fiche)) for e in vue.elements]
     return dataclasses.replace(vue, elements=elements)
 
 

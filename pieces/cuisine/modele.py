@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.34"
+VERSION = "V13.35"
 H = 250  # hauteur sous plafond
 
 
@@ -435,6 +435,7 @@ LV = dict(ref="Bosch SMV4EVX36F", nom="Série 4 Serenity Silence Plus", h=81.5, 
 # façade du LV de 72 (le maximum moins 0,5) sous le micro-ondes ; les 10 de plinthe de l'appareil (niche h 56 → 66)
 # sont cachés par la façade du tiroir, qui monte de 56 à 66 devant eux
 LV_PORTE_Z0 = MO_Z0 - 72
+EP_METOD = 1.8   # panneau d'un caisson IKEA METOD (déduit) : une colonne de 60 n'a que 56,4 dedans
 colonne_est("c1", JOUE_C2, 60, [
     ("facade_col", "tiroir_1", SOCLE_COL, LV_PORTE_Z0), ("facade_col", "lv", LV_PORTE_Z0, MO_Z0), ("micro_onde", "micro_onde", MO_Z0, MO_Z1),
     ("facade_col", "porte_haute", MO_Z1, COL_Z1)], "C1 LV + MO")
@@ -920,15 +921,9 @@ AVANT = dict(version="V11.34", lin_bas=300, lin_hauts=240, lin_col=120, modules=
              volume_cuisine=2055, volume_cellier=739)
 # version de chaque rendu de l'ancienne page, reprise dans les textes alternatifs
 # (rendus : `just rendu cuisine/amenagement`)
-RENDUS_VERSION = {v: "V11.50" for v in ("iso", "entree", "fenetre", "banquette", "cellier", "dos_cellier", "iso_nuit", "iso_no")}
-RENDUS_VERSION["iso_no_hermione"] = "V11.50"
-# V13.2 : toutes les vues refaites (sauf l'essai Hermione, rendu à part)
-RENDUS_VERSION.update({v: "V13.2" for v in ("iso", "entree", "fenetre", "banquette", "cellier", "dos_cellier", "iso_nuit", "iso_no")})   # essai papier peint (rendu à part, scratchpad)
-RENDUS_VERSION.update({v: "V13.20" for v in RENDUS_VERSION})   # V13.20 : toutes les vues refaites (crédence en retour)
-RENDUS_VERSION.pop("iso_no_hermione", None)
-RENDUS_VERSION.update({v: "V13.24" for v in RENDUS_VERSION})   # V13.24 : toutes les vues refaites (hauts METOD 80)
-RENDUS_VERSION.update({v: "V13.26" for v in RENDUS_VERSION})   # V13.26 : bas et colonnes METOD
-RENDUS_VERSION["iso_no"] = "V13.27"
+# version du modèle que montrent les images publiées : à changer quand on refait les rendus
+RENDUS_VERSION = {v: "V13.33" for v in ("iso", "entree", "fenetre", "banquette", "cellier", "dos_cellier", "iso_nuit",
+                                        "iso_no")}
 
 # ------------------------------------------------------------------ hauteur du plan de travail (V13.28)
 # Hauteurs de coude mesurées (sol → dessous du coude, avant-bras à 90°), en cm.
@@ -950,6 +945,10 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.35", "22/12/2026",
+     "Colonne C1 marquée « à retravailler » sur le plan, la coupe C et la version imprimable : le lave-vaisselle ne "
+     "rentre pas dans une colonne IKEA de 60 ; il reste en hauteur. L'explication est dans la fiche de C1. Aucune cote ne "
+     "change. Les légendes des rendus annoncent leur vraie version, V13.33."),
     ("V13.34", "22/12/2026",
      "Les rendus se construisent directement depuis le modèle, sans passer par FreeCAD. Aucune cote ne change, les images "
      "non plus : celles de la V13.33 restent en place."),

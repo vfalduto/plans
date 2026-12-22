@@ -13,7 +13,7 @@ from commun.css_dessins import css_dessins
 from commun.journal import entrees
 from commun.modele import Piece, Site
 from pieces.cuisine import modele as M, piece
-from pieces.cuisine.amenagement import dessins, document, legende, vues
+from pieces.cuisine.amenagement import dessins, document, legende, reprise, vues
 from pieces.cuisine.amenagement import zones as Z
 from tests.cuisine_anciens import FIGEE, FIXTURES
 from tests.outils import RACINE, balises
@@ -92,7 +92,8 @@ def test_traits_et_fiches_des_coupes():
     traits = {t["data-k"]: t for t in balises(VUES["coupes"].fiche, "line", classe="sec")}
     assert list(traits) == ["A", "B", "C", "elec"]
     fiches = {e.k: e.fiche for e in VUES["coupes"].elements}
-    assert fiches == {"A": dessins.REGLE_LEGENDE, "B": "", "C": dessins.REGLE_LEGENDE, "elec": ""}
+    assert fiches == {"A": dessins.REGLE_LEGENDE, "B": "", "elec": "",
+                      "C": f"<p><b>{html.escape(reprise.texte())}</b></p>{dessins.REGLE_LEGENDE}"}
     assert vues.TRAITS == {"A": ((min(xs), dessins.COUPE_A), (max(xs), dessins.COUPE_A)),
                            "B": ((min(xs), dessins.COUPE_B), (max(xs), dessins.COUPE_B)),
                            "C": ((dessins.COUPE_C, min(ys)), (dessins.COUPE_C, max(ys))),
