@@ -17,7 +17,7 @@ from meubles.etageres import (BLOCS as BLOCS_ETAGERES, CHARGE_LIVRES, DISPOSITIO
 from pieces.salon.piece import (BAIE, CLIM, COFFRE, DECROCHE, ENVELOPPE, EP, PASSAGE, POUTRE, Bloc, Cyl, H,  # noqa: F401
                                 L, P)
 
-VERSION = "V4.33"
+VERSION = "V4.34"
 
 # versions figées de l'aménagement, déjà dans archives/ (une copie chacune) : (version affichée par la page, chemin
 # sous site/). La V3.1 est celle que la V4.0 a archivée.
@@ -404,6 +404,9 @@ RENDUS = [("Vue isométrique depuis le sud-est (murs sud et est coupés) : table
 COUPE_C = TABLE["cy"]  # y, regard vers le nord : à travers la table (plan.py)
 
 CHANGEMENTS = [
+    ("V4.34", "22/12/2026",
+     "Enfilade : ses douze pieds carrés noirs, lus dans sa fiche, remplacent les quatre pieds ronds en bois sur les coupes et les rendus. "
+     "Rendus 3D refaits."),
     ("V4.33", "22/12/2026",
      "Liens réparés : « Montrer sur le plan » et les adresses de l'enfilade et du canapé ouvrent de nouveau la fiche du meuble, "
      "et non l'onglet Projection. Aucune position ni cote ne change."),

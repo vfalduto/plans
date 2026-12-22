@@ -36,7 +36,9 @@ _spec.loader.exec_module(R)
 
 from pieces.salon import piece  # noqa: E402
 from pieces.salon.amenagement import document as M  # noqa: E402
+from commun.meuble import MATIERES as MATIERES_MEUBLE  # noqa: E402
 from meubles import etageres as fiche_etageres  # noqa: E402
+from meubles.enfilade import PIED_MATIERE  # noqa: E402
 from pieces.salon.meubles import MATIERES  # noqa: E402
 
 OUT = os.environ.get("SALON_SORTIE", R.OUT)
@@ -80,7 +82,7 @@ ROLES = {
     "cadre_mur": "s_cadre", "projecteur": "noir", "clim": "s_clim", "pied": "noir",
     "papier_peint": "s_papier", "objet": "ceramique", "livre": "livre_c", "rideau": "lin", "tringle": "noir", "poutre": "s_mur",
 }
-PIEDS_BOIS = r"^pied__(enfilade|console|table_pied)"     # pieds en bois (le reste en acier noir)
+PIEDS_BOIS = r"^pied__(console|table_pied)"     # pieds en bois (le reste noir ; ceux de l'enfilade : sa fiche)
 LIVRES = ["livre_a", "livre_b", "livre_c", "lin", "tissu_noir", "s_chene", "ceramique_bleue"]
 SANS_CHANFREIN = {"tapis", "mur", "linteau", "poutre", "sol", "plafond", "livres", "cadre_mur"}
 
@@ -409,6 +411,8 @@ def build_scene():
         key = ROLES.get(b.role, "s_mur")
         if b.role == "pied" and re.match(PIEDS_BOIS, nom):
             key = "s_chene_v"
+        if b.nom.startswith("enfilade_pied"):
+            key = MATIERES_MEUBLE[PIED_MATIERE][1]
         if b.role == "cadre_mur":                               # cadre noir et image claire en retrait
             boite(nom, b.x0, b.x1, b.y0, b.y1, b.z0, b.z1, "s_cadre", chanfrein=False)
             boite(nom + "_image", b.x0 + 3, b.x1 - 3, b.y0, b.y1 + 0.3, b.z0 + 3, b.z1 - 3,

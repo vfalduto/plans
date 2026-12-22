@@ -27,9 +27,9 @@ from commun.meuble_dessins import (CSS as CSS_DESSINS, FLECHE, boite, cote_h, co
 from commun.meuble_pages import (lettre, lien, plans_de_decoupe, sections_achats, tableau, vue_3d, vue_controles)
 from commun.modele import Camera, Vue
 from commun.rendu_cache import CacheRendu
-from pieces.salon.piece import ENVELOPPE, PASSAGE, Bloc, Cyl
+from pieces.salon.piece import ENVELOPPE, PASSAGE, Bloc
 
-VERSION, DATE = "V1.10", "22/12/2026"
+VERSION, DATE = "V1.11", "22/12/2026"
 RELEVE = "29/10/2026"   # date de la recherche de prix (en ligne, sans visite en magasin)
 RELEVE_2 = "22/12/2026"   # pieds, charnières, embases, poussoirs, coulisses
 NATURE = "fabriqué"
@@ -54,6 +54,7 @@ P = COTES("Profondeur", 60, "choisie", "façades comprises ; l'allée devant gar
 Z1 = COTES("Hauteur", 80, "choisie", "dessus compris")
 ZP = COTES("Pieds", 15, "fiche", "aluminium noir, vérin de 0 à 1,5 en plus", url=PIED_NOIR)
 PIED = COTES("Côté d'un pied", 3.5, "fiche", url=PIED_NOIR)
+PIED_MATIERE = "noir"                    # lue aussi par le rendu du salon
 PIED_KG = 100                            # charge admise par pied, même fiche
 PLATINE = (9, 5)                         # platine du pied : en profondeur, le long du mur
 EP = COTES("Épaisseur du chêne", 1.8, "fiche", "tablette Weldom, référence 82025610", critique=True)
@@ -141,6 +142,13 @@ def geometrie(ep_d, n_d=N):
     return g
 
 
+def pieds(g):
+    """[(caisson, bornes)] : les douze pieds, deux files par caisson. Une seule description pour le meuble et pour le salon."""
+    r = PIED / 2
+    return [(f"M{i // 2 + 1}", ((x - r, x + r), (round(y - r, 2), round(y + r, 2)), (0, ZP)))
+            for i, y in enumerate(g["pieds_y"]) for x in PIEDS_X]
+
+
 def axe_butee(fc):
     """(x depuis le mur ouest, z depuis le sol) du milieu de la butée, au cm : aux deux tiers de la porte, et juste au-dessus
     de la table basse, rangée debout contre ce mur quand la table à manger est ouverte."""
@@ -225,10 +233,8 @@ def planches(v, g):
     y = round(BUTEE["couches"] * EP - NORD, 2)
     ps.append(Planche("Tampon", "butée, tampons", "mur nord", (xb - demi, xb + demi), (y, round(y + TAMPON, 2)),
                       (zb - demi, zb + demi), "z", matiere="noir", butee=OUVERTS[0]))
-    for i, y in enumerate(g["pieds_y"]):               # deux files par caisson : `ou` dit lequel il porte
-        for x in PIEDS_X:
-            ps.append(Planche("Pied", f"pied {cote(x)} / {cote(y)}", f"M{i // 2 + 1}", (x - PIED / 2, x + PIED / 2),
-                              (y - PIED / 2, y + PIED / 2), (0, ZP), "z", matiere="noir"))
+    for ou, (x, y, z) in pieds(g):                     # `ou` : le caisson qu'il porte
+        ps.append(Planche("Pied", f"pied {cote(sum(x) / 2)} / {cote(sum(y) / 2)}", ou, x, y, z, "z", matiere=PIED_MATIERE))
     return ps, mobiles
 
 
@@ -455,9 +461,8 @@ for _i, ((_y0, _y1), (_facades, _contenu)) in enumerate(zip(ENFILADE["modules"],
             _a, _b = _e["z1"] - (_k + 1) * _h, _e["z1"] - _k * _h
             BLOCS.append(Bloc("facade", f"enfilade_m{_i + 1}_tiroir{_k + 1}", _xf, _e["p"], _y0 + 0.2, _y1 - 0.2,
                               _a + 0.2, _b - 0.2, contenu=_contenu if _k == 0 else ""))
-for _y in (round(_e["y0"] + y, 1) for y in geometrie(EP)["pieds_y"]):
-    for _x in PIEDS_X:
-        BLOCS.append(Cyl("pied", f"enfilade_pied_{_x}_{_y}", _x, _y, PIED / 2, 0, _e["pieds"]))
+for _k, (_, (_x, _y, _z)) in enumerate(pieds(geometrie(RETENUE["dessus"][0]))):
+    BLOCS.append(Bloc("pied", f"enfilade_pied_{_k + 1}", *_x, round(_e["y0"] + _y[0], 2), round(_e["y0"] + _y[1], 2), *_z))
 VOLUME_ENFILADE = (_xf - 2 * _e["ep"]) * (_e["y1"] - _e["y0"] - (len(MODULES) + 1) * _e["ep"]) \
     * (_e["z1"] - _e["pieds"] - 2 * _e["ep"]) / 1000   # litres utiles
 
@@ -974,7 +979,7 @@ def _achats(ch, sections):
     chene = mots(ch["v"])["chene"]
     chapo = (f'<p class="chapo">{magasin("weldom")} d\'abord, puis {magasin("lm")} pour ce que Weldom n\'a pas (fibres '
              f"dures découpées{'' if chene else ', panneaux décor chêne'}), {magasin("bd")} pour la cheville de la butée. Pieds, charnières, poussoirs et "
-             f"coulisses à pression : {magasin("panobois")}, {magasin("bricozor")} et {magasin("fobi")}, faute d'équivalent trouvé en magasin de bricolage ; "
+             f"coulisses à pression : {magasin("panobois")}, {magasin("bricozor")} et {magasin("fobi")}, achat en ligne retenu ; "
              f"prix lus le {RELEVE_2}, livraisons non comprises. Autres prix TTC recherchés en ligne le {RELEVE}, sans visite en magasin : "
              "relevé = prix lu en ligne ou déjà connu, estimé = ordre de grandeur à relever en rayon.</p>")
     detail = stock = ""
@@ -1412,10 +1417,10 @@ def _points(ch, chs):
            "la vaisselle."] if w["tout_chene"] else []),
         f"Meuble centré sur le mur, {cote(NORD)} libres à chaque bout (à garder libres ou pour un pied de lampe fin "
         f"côté passage) ; portes de {cote(p1['y1'] - p1['y0'])}.",
+        "Décidé le 22/12/2026 : ouverture par pression, coulisses Hettich, et achats en ligne pour les pieds, les charnières, les "
+        "poussoirs et les coulisses.",
         f"Pieds : demander au vendeur si les {PIED_KG} kg valent vérin sorti, et comparer la place des trous de la platine.",
-        "Ouverture par pression, ou poignées discrètes avec charnières et coulisses ordinaires : moins cher et plus simple à régler, "
-        "mais l'aspect change.",
-        "Coulisses à pression sur un tiroir plus large que profond : la fiche Hettich n'en dit rien ; essayer un tiroir avant de "
+        "Coulisses Hettich sur un tiroir plus large que profond : la fiche n'en dit rien ; essayer un tiroir avant de "
         "percer les autres.",
         *([f"Chêne massif de 18 pour des portes de {cote(p3['z1'] - p3['z0'], 0)} × {cote(p3['y1'] - p3['y0'], 0)}"
            + ("" if w["seul"] else f" et des dessus de {cote(g['W'][0], 0)} × {cote(P)}")
@@ -1525,6 +1530,9 @@ RENDUS = [
 
 # Du plus récent au plus ancien ; les valeurs citées sont figées à leur version.
 CHANGEMENTS = [
+    ("V1.11", "22/12/2026",
+     "Choix notés : coulisses Hettich et achats en ligne pour les pieds et la quincaillerie des façades. Rendus 3D refaits avec les douze pieds. "
+     "Le meuble et son prix ne changent pas."),
     ("V1.10", "22/12/2026",
      "Corrections avant de construire. Douze pieds noirs donnés pour 100 kg, quatre sous chaque caisson, au lieu de huit à 50 kg à cheval sur les "
      "jonctions. Dessus vissé par-dessous à travers les traverses, trous de l'arrière allongés. Ouverture par pression : charnières "

@@ -2,7 +2,7 @@
    - Vues : pour chaque variante (Actuelle, Rangs, Décalée, Escalier), les huit vues, les cinq repères de Plans
      (élévation, dessus, profil, travée, détail) et celui d'Iso (iso), à 1440, 1100 et 390 px : sans erreur de
      console ni réponse en erreur, rien ne déborde, aucun défilement horizontal, aucun onglet grisé.
-   - Variante : choisir Rangs depuis #plans?k=dessus charge rangs.html#plans?k=dessus ; pastille « V1.11 » ; pas de
+   - Variante : choisir Rangs depuis #plans?k=dessus charge rangs.html#plans?k=dessus ; pastille « V1.12 » ; pas de
      « Personnaliser ».
    - Comparaison : #plans?k=dessus&c=escalier, deux dessins de même viewBox, « Actuelle » et « Escalier » en bas, rien
      de la variante comparée coupé ; aucun « pas d'équivalent » ni « comparaison indisponible » sur les six repères
@@ -15,8 +15,8 @@
      du dessin de l'entaille, en Découpe), relevés sans échec.
    - Explication : quatre vignettes, celle de la variante en aria-current ; Actuelle : deux images chargées ; les
      trois autres : aucune image, « les voir » mène à l'Explication d'Actuelle.
-   - Anciennes adresses (chaque ancre, #iso → #iso?k=iso, inconnue, aucune, changements), historique (douze
-     changements sous Actuelle, V1.11 en tête, aucun ailleurs, aucune version figée), et la page sans JavaScript
+   - Anciennes adresses (chaque ancre, #iso → #iso?k=iso, inconnue, aucune, changements), historique (treize
+     changements sous Actuelle, V1.12 en tête, aucun ailleurs, aucune version figée), et la page sans JavaScript
      (1440 et 390 px, sans l'onglet 3D, masqué).
    - 3D : dans les quatre dispositions, à 1440 et 390 px, la scène dessine, le meuble entier dans le cadre, une pièce choisie
      donne son nom et ses mesures. Contrôles : l'accroche à revoir en tête des points bloquants. */
@@ -128,7 +128,7 @@ async page => {
       version: (document.querySelector(".b-case.version .num") || {}).textContent,
       perso: !!document.querySelector("#c-options"),
       choix: [...document.querySelectorAll("#c-variante option")].map(o => o.textContent)}));
-    verifier(b.version === "V1.11", `variante : pastille « ${b.version} »`);
+    verifier(b.version === "V1.12", `variante : pastille « ${b.version} »`);
     verifier(!b.perso, "variante : un bouton Personnaliser est présent");
     verifier(egal(b.choix, Object.values(NOMS)), `variante : choix ${JSON.stringify(b.choix)}`);
     await page.selectOption("#c-variante", "rangs");
@@ -340,8 +340,8 @@ async page => {
       nom: s.querySelector("h2").textContent, n: s.querySelectorAll("ol.fil li").length,
       h3: [...s.querySelectorAll("h3")].map(x => x.textContent),
       premiere: (s.querySelector("ol.fil li") || {textContent: ""}).textContent.slice(0, 60)})));
-    verifier(h.length > 0 && h[0].premiere.includes("V1.11"), `historique : la première entrée d'Actuelle n'est pas en V1.11 : « ${h.length ? h[0].premiere : ""} »`);
-    verifier(egal(h.map(s => [s.nom, s.n]), [["Actuelle", 12], ["Rangs", 0], ["Décalée", 0], ["Escalier", 0]]),
+    verifier(h.length > 0 && h[0].premiere.includes("V1.12"), `historique : la première entrée d'Actuelle n'est pas en V1.12 : « ${h.length ? h[0].premiere : ""} »`);
+    verifier(egal(h.map(s => [s.nom, s.n]), [["Actuelle", 13], ["Rangs", 0], ["Décalée", 0], ["Escalier", 0]]),
              `historique : ${JSON.stringify(h)}`);
     verifier(h.every(s => s.h3.every(x => x === "Changements")), `historique : une section autre que Changements ${JSON.stringify(h)}`);
   });

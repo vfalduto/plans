@@ -263,19 +263,19 @@ def test_images_rendues():
 def test_document():
     assert (DOC.piece, DOC.id, DOC.nom, DOC.type) == ("salon", "amenagement", "Aménagement", "amenagement")
     (v,) = DOC.variantes
-    assert (v.id, v.nom, v.version) == ("", "Principale", "V4.33")
+    assert (v.id, v.nom, v.version) == ("", "Principale", "V4.34")
     assert DOC.css == dessins.CSS_DESSINS + projection.CSS
     assert document.DOCUMENT is DOC
 
 
 def test_changements_et_journal():
     (v,) = DOC.variantes
-    assert len(v.changements) == 35 and v.changements[0].version == "V4.33" and v.changements[-1].version == "V4.0"
+    assert len(v.changements) == 36 and v.changements[0].version == "V4.34" and v.changements[-1].version == "V4.0"
     for c, (version, date, texte) in zip(v.changements, document.CHANGEMENTS, strict=True):
         assert (c.version, c.date, c.texte) == (version, date, texte.replace(" · ", ", "))
     site = Site((Piece("salon", "Salon", (DOC,)),))
     lignes = [e for e in entrees(site) if (e.piece, e.document) == ("Salon", "Aménagement")]
-    assert len(lignes) == 35 and all(e.variante is None for e in lignes)
+    assert len(lignes) == 36 and all(e.variante is None for e in lignes)
 
 
 def test_figees():

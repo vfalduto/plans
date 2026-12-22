@@ -35,7 +35,7 @@ from meubles import enfilade
 from meubles.enfilade import ENFILADE as EN
 from pieces.salon.piece import PASSAGE, Bloc, H, L as L_SALON, P as P_SALON
 
-VERSION = "V1.11"
+VERSION = "V1.12"
 DATE = "29/10/2026"          # relevé des prix (WebSearch, fiches en ligne ; stock non vérifié)
 NATURE = "fabriqué"
 ETAT = "à construire, accroche à revoir"
@@ -2025,6 +2025,8 @@ RENDUS = [
 # Textes tels que la page les affiche (valeurs calculées comprises, figées à leur version), du plus récent au plus
 # ancien.
 CHANGEMENTS = [
+    ("V1.12", "22/12/2026",
+     "Rendus 3D refaits avec les douze pieds de l'enfilade. Les étagères ne changent pas ; l'accroche dessinée reste à revoir."),
     ("V1.11", "22/12/2026",
      "Explication : nouveau chapitre de tête, « Accroche : le choix à faire ». Le problème en un dessin, trois solutions dessinées de "
      "profil et de face (cornières noires, crémaillère et consoles, système du commerce) avec ce qu'elles portent, leur difficulté et leur "
