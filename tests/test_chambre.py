@@ -247,7 +247,8 @@ def test_document():
     (var,) = d.variantes
     assert (var.id, var.version, len(var.changements), var.figees) == ("", document.VERSION, len(document.CHANGEMENTS), document.FIGEES_ANCIENNES)
     modele.verifier(d, d.generer(""))
-    assert list(V()) == list(modele.VUES["amenagement"])
+    assert list(V()) == ["plan", "coupes", "iso", "3d", "camera", "explication"]
+    assert modele.vues_du_document("amenagement", V()) == tuple(V())
 
 def test_zones_confrontees_a_leur_meuble():
     """Chaque zone : l'emprise de son meuble, sauf les bords qu'elle déclare ; sa fiche commence par sa longueur, ou
@@ -314,7 +315,7 @@ def test_liens_internes():
                 assert a["href"].startswith("#") or a["href"] == "historique.html", (cle, a["href"])
 
 def test_aucun_interdit():
-    tout = "".join(v.fiche + e.scene + e.fiche for v in V().values() for e in v.elements)
+    tout = "".join(v.fiche + e.scene + e.fiche for cle, v in V().items() if cle != "3d" for e in v.elements)   # la 3D a ses commandes
     for interdit in ("·", 'type="checkbox"', "Copier la liste", "À venir", "Lecture du plan", "Lecture de la coupe"):
         assert interdit not in tout
     visible = re.sub(r'aria-label="[^"]*"', "", tout)

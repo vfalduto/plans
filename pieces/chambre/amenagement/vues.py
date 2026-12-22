@@ -1,8 +1,8 @@
 """Vues de l'aménagement de la chambre (une seule variante, d'id vide).
 
 `vues(variante)` rend le dictionnaire des vues du type « aménagement ». Le plan et les élévations viennent de dessin.py ;
-le texte qui suivait chaque dessin est devenu son aria-label (`dessin.ALTS`). Iso et Caméra n'ont pas de rendu (pas de
-modèle 3D) : onglets grisés. Explication reprend le chapô, les chiffres clés, les six cartes « Principe » et les points
+le texte qui suivait chaque dessin est devenu son aria-label (`dessin.ALTS`). La 3D vient de vue3d.py. Iso et Caméra n'ont pas
+de rendu : onglets grisés. Explication reprend le chapô, les chiffres clés, les six cartes « Principe » et les points
 à vérifier de l'ancienne page chambre-amenagement.html (V2.1).
 """
 from pathlib import Path
@@ -16,7 +16,7 @@ from meubles import lit_chambre as lit
 from meubles import plan_chambre as plan
 from meubles import tete_lit_chambre as tete_lit
 from pieces.chambre import piece
-from pieces.chambre.amenagement import dessin, document
+from pieces.chambre.amenagement import dessin, document, vue3d
 
 RENDUS_SITE = Path(__file__).resolve().parents[3] / "site" / "chambre" / "amenagement" / "rendus"
 LIEU = Lieu(piece.SOL, piece.PORTES, "Position dans la chambre")
@@ -184,6 +184,7 @@ def vues(variante: str) -> dict[str, Vue]:
         "plan": _vue_plan(M),
         "coupes": _vue_coupes(M),
         "iso": vue_iso(RENDUS_SITE, variante, LIEU, points_iso(ENVELOPPE)),
+        "3d": vue3d.vue(),
         "camera": vue_camera(RENDUS_SITE, variante, LIEU, piece.CAMERAS),
         "explication": _vue_explication(M),
     }

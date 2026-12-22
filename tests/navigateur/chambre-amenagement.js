@@ -1,16 +1,17 @@
 /* @site reel : la chambre sur le vrai site/, construit par python3 site.py (tests/navigateur/lancer.sh le sert).
-   - Vues : les cinq vues et les trois élévations, à 1440, 1100 et 390 px : sans erreur de console ni réponse en
-     erreur, rien ne déborde ; Plan, Coupes, Explication actives ; Iso et Caméra grisées, « Pas encore rendu ».
+   - Vues : les six vues et les trois élévations, à 1440, 1100 et 390 px : sans erreur de console ni réponse en
+     erreur, rien ne déborde ; Plan, Coupes, 3D, Explication actives ; Iso et Caméra grisées, « Pas encore rendu ».
    - Pas de comparaison : une seule variante, ni choix de variante ni « Comparer » dans la barre.
    - Plan : toucher le lit ouvre sa fiche (« Coupe sud »), la touche Entrée aussi ; un calque masqué (Cotes,
      Passages libres) masque tous ses éléments.
+   - 3D : chaque ouverture s'ouvre et se referme, un seul vantail du placard à la fois, une mesure au toucher, à 1440 et 390 px.
    - Position : sur chaque élévation, seul son trait de coupe est marqué sur le mini-plan.
    - Dessins lisibles : aucune forme noire par défaut de style, aucune étiquette hors de son dessin.
-   - Anciennes adresses, historique (une version figée, un journal de 6 lignes), accueil, page sans JavaScript. */
+   - Anciennes adresses, historique (une version figée, un journal de 7 lignes), accueil, page sans JavaScript. */
 async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/chambre/amenagement/`;
-  const VUES = ["plan", "coupes", "iso", "camera", "explication"];
+  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication"];
   const GRISEES = ["iso", "camera"];
   const ELEVATIONS = ["est", "sud", "ouest"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
@@ -92,7 +93,7 @@ async page => {
   await ouvrir(page, DOC);
   await page.evaluate(() => localStorage.clear());
 
-  // ------------------------------------------------------------------ les cinq vues, les trois élévations, trois largeurs
+  // ------------------------------------------------------------------ les six vues, les trois élévations, trois largeurs
   await partie("vues", async () => {
     for (const [largeur, hauteur] of LARGEURS) {
       await page.setViewportSize({width: largeur, height: hauteur});
@@ -190,6 +191,36 @@ async page => {
     await page.evaluate(() => localStorage.clear());
   });
 
+  // ------------------------------------------------------------------ 3D : ouvrir, choisir, toucher
+  await partie("3D", async () => {
+    const S = n => `section[data-vue="3d"] [data-3d="${n}"]`, texte = n => page.evaluate(s => document.querySelector(s).textContent, S(n));
+    const choisir = async nom => page.selectOption(S("piece"), {label: nom});
+    for (const [largeur, hauteur] of [[1440, 900], [390, 844]]) {
+      const t = `${largeur} px, 3D`;
+      await page.setViewportSize({width: largeur, height: hauteur});
+      await ouvrir(page, DOC + "#3d");
+      if (!await attendre(page, () => { const b = document.querySelector(".v3d-barre"); return b && !b.hidden; }, null, `${t} : pas de scène`)) continue;
+      for (const nom of ["Porte du couloir", "Placard, vantail nord", "Fenêtre, vantail coulissant", "Commode nord, tiroir 1", "Commode sud, tiroir 4"]) {
+        await choisir(nom);
+        const avant = await texte("mobile");
+        await page.evaluate(s => document.querySelector(s).click(), S("mobile"));
+        const apres = await texte("mobile");
+        verifier(avant === "Ouvrir " + nom && apres === "Fermer " + nom, `${t}, ${nom} : « ${avant} » puis « ${apres} »`);
+      }
+      await choisir("Placard, vantail sud");
+      await page.evaluate(s => document.querySelector(s).click(), S("mobile"));
+      await choisir("Placard, vantail nord");
+      verifier(await texte("mobile") === "Ouvrir Placard, vantail nord", `${t} : les deux vantaux du placard ouverts ensemble`);
+      await choisir("Lit");
+      verifier((await texte("info")).includes("160 × 200, h 82 cm"), `${t}, le lit : ${await texte("info")}`);
+      await page.selectOption(S("piece"), "");
+      const r = await page.evaluate(() => { const b = document.querySelector('section[data-vue="3d"] canvas').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+      await page.mouse.click(...r);
+      const mes = await page.evaluate(() => { const m = document.querySelector('section[data-vue="3d"] .bandeau .mes'); return m && !m.hidden ? m.textContent : ""; });
+      verifier(/ : /.test(mes), `${t} : toucher le milieu ne donne pas de mesure (« ${mes} »)`);
+    }
+  });
+
   // ------------------------------------------------------------------ « Position » : l'élévation affichée, sur le mini-plan
   await partie("position", async () => {
     await page.setViewportSize({width: 1440, height: 900});
@@ -237,7 +268,7 @@ async page => {
       journaux: [...document.querySelectorAll("ol.fil")].map(o => o.children.length),
     }));
     verifier(egal(h.figees, ["V1.2 4 octobre 2026"]), `historique : versions figées ${JSON.stringify(h.figees)}`);
-    verifier(egal(h.journaux, [6]), `historique : journaux ${JSON.stringify(h.journaux)}`);
+    verifier(egal(h.journaux, [7]), `historique : journaux ${JSON.stringify(h.journaux)}`);
     const statuts = await page.evaluate(liens => Promise.all(liens.map(l => fetch(l).then(x => x.status))), h.liens);
     verifier(egal(statuts, [200]), `historique : version figée introuvable ${JSON.stringify(statuts)}`);
   });
@@ -273,7 +304,7 @@ async page => {
             .map(x => { const r = x.getBoundingClientRect(); return [x.dataset.vue, Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)]; }),
         }));
         const suite = s.vues.every((v, i) => i === 0 || v[1] >= s.vues[i - 1][2] - 1);
-        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES) && suite,
+        verifier(s.classe.includes("sans-js") && egal(s.vues.map(v => v[0]), VUES.filter(v => v !== "3d")) && suite,
                  `sans JavaScript, ${largeur} px : ${JSON.stringify(s)}`);
         const d = await debordements(p);
         verifier(!d.some(x => x.startsWith("page")), `sans JavaScript, ${largeur} px : déborde (${d.join(" ; ")})`);

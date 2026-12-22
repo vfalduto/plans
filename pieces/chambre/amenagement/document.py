@@ -19,12 +19,13 @@ from pieces.chambre.piece import (CAMERAS, CLIM, DECROCHE, EP, FENETRE, H, H_POR
                                   PORTES, POSITION, SOL, SURFACE)
 from pieces.chambre.pose import Pose, net
 
-VERSION = "V2.2"
+VERSION = "V2.3"
 
 # versions figées : (version, chemin sous site/)
 FIGEES_ANCIENNES = (("V1.2", "archives/chambre-amenagement-v1.2.html"),)
 
 CHANGEMENTS = [
+    ("V2.3", "22/12/2026", "Onglet 3D : la pièce, ses meubles et tout ce qui s'ouvre (porte du couloir, vantaux du placard, fenêtre coulissante, tiroirs des commodes). Les murs devant s'effacent ; toucher un élément donne ses mesures. L'intérieur des commodes, les poignées, la couette et les vêtements sont indicatifs."),
     ("V2.2", "22/12/2026", "Un fichier par meuble : plan du mur est et sa joue, niche à pantalons, tête de lit, lit, chevets, commode. Le plan, les élévations et les textes lisent leurs cotes dans ces fichiers. Aucune cote, aucun dessin ne change. Rien n'a de plan de fabrication : chaque fichier dit ce qui manque."),
     ("V2.1", "04/10/2026", "Précisions du client. Lit sur sommier sans cadre : 160 × 200, pieds 22, sommier 25, matelas 35 (dessus à 82) ; tête de lit fixée au mur (168 × 4, de 50 à 140). Le pied du lit passe à 47 cm, 75 entre le lit et le plan. Chevets à 70 de haut, appliques à 140, prises à 85. Pas de radiateur ; ajout de la clim au plafond, mur nord, contre le décroché."),
     ("V2", "04/10/2026", "Demande du client : tout le mur est, sous la fenêtre, devient un plan de 241 × 42 posé sur deux commodes de 80 × 40 (dessus à 85) et sur une joue au nord. Patères réduites à 3, au-dessus du plan, au nord de la fenêtre. Niche à pantalons sous le plan (2 barres fixes, 6 pantalons). Chevet est réduit à 30 × 35 pour les tiroirs. Plus de variantes A/B : la V1.2 est archivée (archive/chambre-amenagement-v1.2.html)."),
