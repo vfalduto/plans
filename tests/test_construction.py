@@ -326,7 +326,7 @@ def test_documents_declares(construit):
                     if (RACINE / "site" / c).is_file()}
     for r in module.REDIRECTIONS:
         for cible in (r.cible, *r.pages.values()):
-            page = cible.split("#")[0]
+            page = cible.split("#")[0].removesuffix("index.html")      # « dossier/ » et « dossier/index.html » : la même page
             assert page in construites or (page.startswith("archives/") and (RACINE / "site" / page).is_file()), (r.ancienne, cible)
 
 

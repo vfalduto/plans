@@ -77,7 +77,7 @@ def test_ordre_et_titres():
 
 
 def test_liens():
-    assert X.LIENS == (("maquette-3d.html", "Maquette 3D"), ("imprimable.html", "Version imprimable"))
+    assert X.LIENS == (("imprimable.html", "Version imprimable"),)
     for h, n in X.LIENS:
         assert f'href="{h}">{n}</a>' in PAGE
 
@@ -91,10 +91,10 @@ def test_liens_locaux_existent():
     site = RACINE / "site" / DEPUIS
     liens = set(re.findall(r'(?:src|href)="([^"#?]+)', PAGE))
     locaux = {l for l in liens if not re.match(r"[a-z]+:", l)}
-    # les deux annexes sont des pages du document, écrites à côté de lui par la construction
+    # l'annexe est une page du document, écrite à côté de lui par la construction
     from pieces.cuisine.amenagement.document import construire_document
     annexes = {a.nom for a in construire_document().annexes}
-    assert {"maquette-3d.html", "imprimable.html"} <= annexes
+    assert {"imprimable.html"} == annexes
     locaux -= annexes
     assert any("cuisine-sol-reference.png" in l for l in locaux) and "rendus/iso_so.jpg" in locaux
     for l in locaux:

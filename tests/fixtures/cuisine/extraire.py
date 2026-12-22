@@ -11,7 +11,6 @@ ce dossier :
 - ancres.json : [{id, bloc, texte}] de chaque h2 (id calculé comme 3d/ancres.js), puis les autres id de la page ;
 - index.json : pour chaque dessin, sa fonction source dans plan.py, son aria-label, le nombre de caractères de texte ;
 - imprimable.html, porte-cellier.html : imprimable.page() et porte.page() ;
-- maquette.html : copie de cuisine-v13-maquette.html (écrite à la main, pas de générateur) ;
 - modele.json : les données de 3d/v13/modele.py, comme les lit commun.rendu_cache.donnees_variante ;
 - rendu.json : COUPES_ISO et COUPES_ISO_NO de 3d/v13/rendu.py (lus par ast : le script importe bpy).
 """
@@ -20,7 +19,6 @@ import html
 import importlib
 import json
 import re
-import shutil
 import sys
 import types
 import unicodedata
@@ -210,7 +208,6 @@ def main():
         for nom, svg in morceaux["dessins"].items()})
     ecrire(ICI / "imprimable.html", m["imprimable"].page())
     ecrire(ICI / "porte-cellier.html", m["porte"].page())
-    shutil.copyfile(RACINE / "cuisine-v13-maquette.html", ICI / "maquette.html")
     ecrire(ICI / "modele.json", donnees_modele(m["modele"]) + "\n")
     ecrire_json("rendu.json", coupes_rendu())
     print(f"{len(morceaux['dessins'])} dessins, {len(morceaux['legendes'])} légendes, {len(morceaux['tableaux'])} "

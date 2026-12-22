@@ -6,8 +6,8 @@
      #plan?k=elec montre le plan électrique sans fiche de meuble. Pas de « Comparer » (une seule variante).
    - Personnaliser : Taille, Porte d'entrée, Porte du cellier, transparence de la coupe C ; chaque valeur change le
      dessin, « Valeurs d'origine » revient, le choix tient au rechargement ; sans localStorage, les défauts.
-   - Anciennes adresses (cuisine-v13.html et ses ancres, imprimable, maquette : modele.js sans 404 ; three.js, chargé
-     depuis jsdelivr, est remplacé par des modules vides : la maquette ne tourne pas, seules les réponses comptent).
+   - Anciennes adresses (cuisine-v13.html et ses ancres, imprimable, et l'ancienne maquette 3D, dont les
+     deux adresses ouvrent l'onglet 3D).
    - 3D : three.js chargé à l'ouverture de l'onglet seulement ; choisir, ouvrir, masquer, zoomer ; murs, réseaux et
      plafond ; au clavier et au toucher ; la cuisine ouverte tient dans le cadre.
    - Historique (versions figées V11.49 et V12.7, 94 changements ou plus) et la page sans JavaScript. */
@@ -281,25 +281,9 @@ async page => {
     verifier(r.chemin === "/archives/cuisine-v12.7.html", `ancienne ancre V12.7 : ${JSON.stringify(r)}`);
     r = await suivre("/cuisine-v13-imprimable.html", "/cuisine/amenagement/imprimable.html");
     verifier(r.chemin === "/cuisine/amenagement/imprimable.html", `ancienne imprimable : ${JSON.stringify(r)}`);
-  });
-
-  // ------------------------------------------------------------------ maquette 3D : ses fichiers, sans three.js
-  await partie("maquette", async () => {
-    const ctx = await page.context().browser().newContext();
-    try {
-      await sansPolices(ctx);
-      await ctx.route(/^https:\/\/cdn\.jsdelivr\.net\//, r => r.fulfill({status: 200, contentType: "text/javascript",
-        body: "export class OrbitControls {}; export class GLTFLoader {};"}));
-      const p = await ctx.newPage();
-      const reponses = [], mauvaises = [];
-      p.on("response", r => { reponses.push(r.url()); if (r.status() >= 400) mauvaises.push(`${r.status()} : ${r.url()}`); });
-      await p.goto(BASE + "/cuisine-v13-maquette.html");
-      await p.waitForFunction(() => location.pathname === "/cuisine/amenagement/maquette-3d.html", null, {timeout: 3000});
-      await p.waitForLoadState("load");
-      verifier(reponses.some(u => u.endsWith("/cuisine/amenagement/maquette-3d/modele.js")), "maquette : modele.js non chargé");
-      verifier(mauvaises.length === 0, `maquette : ${JSON.stringify(mauvaises)}`);
-    } finally {
-      await ctx.close();
+    for (const a of ["/cuisine-v13-maquette.html", "/cuisine/amenagement/maquette-3d.html"]) {
+      r = await suivre(a, "/cuisine/amenagement/index.html");
+      verifier(r.hash === "#3d" && egal(r.vues, ["3d"]), `ancienne maquette, ${a} : ${JSON.stringify(r)}`);
     }
   });
 

@@ -114,11 +114,6 @@ rendu page echantillons="64" *vues:
 rendu-apercu page *vues:
     python3 -m commun.rendu_cache apercu {{page}} {{vues}}
 
-# (CUISINE_MAQUETTE=<fichier> pour un autre)
-# Cuisine, aménagement : maquette 3D tournante (three.js) → site/cuisine/amenagement/maquette-3d/modele.js
-cuisine-amenagement-maquette:
-    "{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/maquette.py
-
 # Cuisine, aménagement : vidéo du tour à 360° en vue iso, mannequin au centre, aperçu EEVEE 960 × 540 → cache/cuisine/cuisine-video-apercu-360.mp4
 cuisine-amenagement-video-apercu:
     "{{blender}}" -b --python-exit-code 1 --python pieces/cuisine/amenagement/video.py -- apercu
