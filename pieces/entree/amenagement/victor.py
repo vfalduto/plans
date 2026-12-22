@@ -3,7 +3,7 @@
 # Lu par les vues de l'entrée (vues.py, dessin_victor.py ; just site entree/amenagement) et par rendu.py (ENTREE_VARIANTE=victor,
 # just rendu entree/amenagement). Toute modification se fait ici.
 #
-# Différences avec la V4.3 :
+# Différences avec la V4.3, dont elle est partie (celles avec la principale d'aujourd'hui : tableau de vues.py) :
 #   - rien sous le tableau électrique (mur nord libre) ;
 #   - meuble à chaussures bas à abattants à la place de la penderie, contre la face nord de la salle de bain, terminé
 #     par un arrondi qui rejoint la façade du PAX ; deux étagères flottantes au-dessus ;
@@ -23,8 +23,7 @@ from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, S
 from pieces.entree.amenagement.document import (CARRELAGE, INDIA, INTERPHONE, MUR_COULEUR, MUR_TEINTE,  # noqa: F401
                                                 PATERE, PATERES, TABLEAU)
 
-VERSION = "V2.2"
-BASE = "V4.3"           # version de la page principale dont cette variante est tirée
+VERSION = "V2.3"
 
 # ------------------------------------------------------------------ ③ penderie IKEA PAX (V1.2)
 # Contre la cloison de la salle de bain (x 110), à partir de son coin (y 208) : caisson PAX 75 × 35 × 236, une porte
@@ -241,6 +240,9 @@ RENDUS = [("iso_no", "Isométrique depuis le nord-ouest : banc à chaussures ave
                       "penderie PAX sur plinthe")]
 
 CHANGEMENTS = [
+    ("V2.3", "22/12/2026", "Tableau « Différences » refait : il comparait à une ancienne version principale (penderie "
+     "84 × 40, angle R 25, meuble haut en travers de l'entrée, 24 paires). Il compare maintenant à la version principale "
+     "en cours et lit ses mesures dans le modèle. Aucun meuble ne change."),
     ("V2.2", "30/11/2026", "Embrasure de la porte d'entrée (tableaux et dessous du linteau) peinte comme l'entrée, "
      "comme dans la principale : plus de bande claire à côté de la porte dans les vues iso."),
     ("V2.1", "30/11/2026", "Essence du bois au choix dans « Personnaliser » : chêne, chêne miel (d'origine) ou noyer, "

@@ -10,9 +10,8 @@ def test_piece():
 
 
 def test_versions():
-    assert document.VERSION == "V4.23"
-    assert victor.VERSION == "V2.2"
-    assert victor.CHANGEMENTS[0][0] == "V2.2"
+    assert document.VERSION == document.CHANGEMENTS[0][0]
+    assert victor.VERSION == victor.CHANGEMENTS[0][0]
 
 
 def test_cameras_communes():
@@ -212,7 +211,7 @@ def test_document():
     d = document.DOCUMENT
     assert (d.piece, d.id, d.nom, d.type) == ("entree", "amenagement", "Aménagement", "amenagement")
     assert [x.id for x in d.variantes] == ["principale", "pax-couloir"]
-    assert d.variantes[0].version == "V4.23" and d.variantes[1].version == "V2.2"
+    assert d.variantes[0].version == document.VERSION and d.variantes[1].version == victor.VERSION
     teinte, pax, bois, plinthe, murs, coussin = d.options
     # V4.19 : essence du bois des meubles, et bois au choix pour la PAX (groupe « Bois » à la fin des laques)
     assert (bois.id, bois.css, bois.filtre, bois.defaut) == ("bois", "--bois", True, "bois_chene_miel")
@@ -339,7 +338,19 @@ def test_explication_liens_et_differences():
     for k in re.findall(r'href="#plan\?k=(\d+)"', scene):
         assert k in zones
     v = _explication("pax-couloir")
-    assert f"Différences avec la {victor.BASE}" in v and "Version PAX couloir" in v
+    assert "Différences avec la version principale" in v and "Version PAX couloir" in v
+    # le tableau lit les deux modèles : ses cotes ne sont écrites nulle part dans vues.py
+    tableau = v[v.index("Différences avec la version principale"):]
+    tableau = tableau[:tableau.index("</table>")]
+    b, c, pe = document.BANC, document.CHAUSSURES, document.PENDERIE
+    for attendu in (f'Banc {b["x1"] - b["x0"]} × {b["y1"] - b["y0"]}', f'PAX {pe["x1"] - pe["x0"]} × {pe["caisson"]}',
+                    f'coin R {document.ANGLE["r"]}', f"≈ {document.PAIRES} paires", f"≈ {victor.PAIRES} paires",
+                    f'{c["x0"]} (devant le meuble à chaussures)', f'{victor.PENDERIE["x0"]} (devant la penderie)'):
+        assert attendu in tableau, attendu
+    # dits « identiques dans les deux versions » sous le tableau
+    for nom in ("PATERES", "PATERE", "APPLIQUE", "MIROIR", "INTERPHONE", "INDIA"):
+        assert getattr(document, nom) == getattr(victor, nom), nom
+    assert all(document.CADRES[k] == victor.CADRES[k] for k in ("l", "h", "ecart", "colonnes", "rangs"))
 
 
 def test_liens_internes_connus():
