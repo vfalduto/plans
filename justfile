@@ -27,7 +27,7 @@ sync:
     if [ -n "$(git status --porcelain)" ]; then
         echo "just sync : des modifications ne sont pas validées, rien n'est publié" >&2; git status --short >&2; exit 1
     fi
-    git pull --rebase --quiet
+    git pull --ff-only --quiet      # pas de rebase : il rejouerait les fusions des chantiers une par une
     python3 site.py      # une construction qui échoue ne part pas en ligne
     git push --quiet
     just pages-wait
