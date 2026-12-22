@@ -31,7 +31,7 @@ async page => {
     }
   }
   await page.goto(DOC + "#achats");
-  verifier((await page.textContent('section.vue[data-vue="achats"]')).includes("158,49"), "achats : total");
+  verifier((await page.textContent('section.vue[data-vue="achats"]')).includes("159,19"), "achats : total");
   verifier(await page.locator('section.vue[data-vue="explication"] a[href="../amenagement/"]').count() === 1, "lien vers le plan de l'entrée");
   return {ok: echecs.length === 0 && erreurs.length === 0, echecs, erreurs};
 }

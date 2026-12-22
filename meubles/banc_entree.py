@@ -8,6 +8,7 @@ Dans l'ordre : ① les cotes ; ② les planches ; ③ panneau, quincaillerie, pr
 
 Cotes en cm. Repère du meuble : x du mur nord vers la pièce, y vers l'est depuis le bout ouest, z depuis le sol fini.
 """
+import math
 from html import escape
 
 from commun.dessin import f, text
@@ -19,7 +20,7 @@ from pieces.entree.piece import PLINTHE_MUR
 from pieces.entree.pose import Pose
 
 NATURE, ETAT = "fabriqué", "plan de fabrication fait, pas encore construit"
-VERSION, RELEVE = "V1.0", "22/12/2026"
+VERSION, RELEVE = "V1.1", "22/12/2026"
 
 # ================================================================== ① cotes
 COTES = Cotes()
@@ -35,7 +36,10 @@ COTES("Plinthe des murs, derrière le banc", f"{cote(PLINTHE_MUR['h'])} × {cote
 # perçages : une seule source pour le dessin et le montage
 TOURILLON = dict(d=1, long=4, assise=1.6, joue=2.5)           # Ø 10 × 40 ; profondeurs dans l'assise et dans la pièce debout
 TOURILLONS_JOUE = (8, 16.5, 25, 33.5)                         # x, dans le haut de chaque joue
-VIS = dict(d=0.7, long=8, lamage=1, z=(33, 39.4), barillet=5)  # M6 × 80 ; barillet : distance de son axe au bout de la traverse
+# M6 × 80, tête plate (ou rondelle) Ø 15 ; barillet : distance de son axe au bout de la traverse, puis sa longueur et le trou le plus profond permis
+VIS = dict(d=0.7, long=8, tete=1.5, lamage=1, z=(33, 39.4), barillet=5, barillet_long=1.47, trou_max=2.1)
+PATINS = dict(d=2, bord=0.5)                                  # feutre Ø 20 supposé ; bord : du patin avant au bord avant de la joue
+PATINS_X = (ENTAILLE["x"] + PATINS["bord"] + PATINS["d"] / 2, 20, P - PATINS["bord"] - PATINS["d"] / 2)   # leurs milieux, depuis le mur
 
 MANQUE = ()                                                   # rien : débit, achats et montage sont dans ce fichier
 
@@ -70,30 +74,37 @@ PANNEAUX = {"PT26": dict(
     url="https://www.leroymerlin.fr/produits/plan-de-travail-brut-chene-lamelle-l-250-xl-65cm-ep-26-mm-82582160.html")}
 
 
+def _mm(cm):
+    return cote(10 * cm)
+
+
 def _q(poste, mag, prix, note, url=None, ref="à choisir"):
     return dict(poste=poste, ref=ref, mag=mag, prix=prix, statut="relevé" if url else "estimé", url=url, q=dict(fixe=1), note=note)
 
 
 QUINC = [
-    _q("Vis de liaison M6 × 80 et écrous barillet (4)", "lm", 6, "la traverse aux joues, deux par bout"),
-    _q("Bouchons de chêne au diamètre de la tête de vis (4)", "lm", 4, "cachent les vis, posés à sec pour pouvoir les resserrer"),
+    _q(f"Vis de liaison M6 × 80 à tête plate Ø {_mm(VIS['tete'])} et écrous barillet (4)", "lm", 6,
+       f"la traverse aux joues, deux par bout ; tête plus petite : ajouter une rondelle Ø {_mm(VIS['tete'])}, comprise dans l'estimation"),
+    _q(f"Bouchons de chêne Ø {_mm(VIS['tete'])} (4)", "lm", 4, "même diamètre que la tête ou la rondelle ; cachent les vis, posés à sec pour pouvoir les resserrer"),
     _q("Huile dure incolore, 0,5 L", "lm", 17.5, "deux couches, toutes faces"),
     _q("Abrasifs 120, 180, 240", "lm", 7.9, "ponçage avant l'huile"),
     _q("Tourillons striés hêtre Ø 10 × 40 (15)", "casto", 3.25, "8 pour les joues, 3 pour la traverse",
        "https://www.castorama.fr/15-tourillons-stries-hetre-10-mm-x-l-40-mm/3454975695445_CAFR.prd"),
-    _q("Colle à bois vinylique, 250 g", "casto", 9.29, "prise rapide : préparer toutes les pièces avant d'encoller",
-       "https://www.castorama.fr/colle-a-bois-rapide-vinyllique-250-g/3184410443637_CAFR.prd"),
-    _q("Patins en feutre, assortiment de 80", "casto", 1.55, "3 sous chaque joue ; le banc glisse sans rayer",
+    _q("Colle à bois Sintobois, 250 g", "casto", 9.99, "pas une colle à prise rapide : 11 tourillons à encoller seul ; lire le temps d'assemblage sur le flacon",
+       "https://www.castorama.fr/colle-a-bois-sintobois-250g/3169988154017_CAFR.prd"),
+    _q("Patins en feutre, assortiment de 80", "casto", 1.55, f"3 sous chaque joue, Ø {_mm(PATINS['d'])} environ ; le banc glisse sans rayer",
        "https://www.castorama.fr/lot-de-80-patins-en-feutre/3454976344700_CAFR.prd"),
 ]
 OUTILS = ("Scie circulaire sur rail, ou découpe au magasin", "Scie sauteuse ou à main, pour l'entaille",
-          "Gabarit de perçage pour tourillons, forets Ø 7 et Ø 10 avec bague de butée", "Mèche plate au diamètre de la tête de vis",
+          "Gabarit de perçage pour tourillons, forets Ø 7 et Ø 10 avec bague de butée", f"Mèche plate Ø {_mm(VIS['tete'])}, pour loger les têtes de vis et les bouchons",
           "Clé six pans, 3 serre-joints de 60 au moins, équerre")
 
 # ================================================================== ④ la tenue
 CHARGES = [Charge("Assise", 160, "deux personnes de 80 kg")]
+TABLEAU = "Si ses commandes les plus basses sont sous 1 m, le banc gêne l'accès : le raccourcir ou le décaler."
 POUSSEE = 20                             # kg, supposés : on pousse le banc de côté, à hauteur d'assise
 FT90 = 0.6                               # N/mm² : le chêne D30 tiré en travers du fil, valeur caractéristique de l'EN 338
+FC90 = 8.0                               # N/mm² : le même chêne écrasé en travers du fil, valeur caractéristique
 INRS = "https://inrs.fr/dam/inrs/CataloguePapier/TS/TI-TS852page12.pdf"
 
 
@@ -106,19 +117,42 @@ def poussee(kg=POUSSEE):
     return moment / bras / 9.81, 6 * moment / (10 * EP * h ** 2)
 
 
+
+def sous_tete(kg):
+    """N/mm² sous la tête d'une vis qui tire kg : la joue est écrasée en travers du fil."""
+    return kg * 9.81 / (math.pi / 4 * 100 * (VIS["tete"] ** 2 - VIS["d"] ** 2))
+
+
+def basculement(m):
+    """kg assis tout au bord avant qui font lever l'arrière, comptés depuis le milieu du patin avant (son bord avant serait plus favorable)."""
+    blocs = [b for p in m.planches for b in (p.morceaux or ((p.x, p.y, p.z),))]
+    vol = [math.prod(b1 - b0 for b0, b1 in b) for b in blocs]
+    centre = sum(v * sum(b[0]) / 2 for v, b in zip(vol, blocs)) / sum(vol)
+    pivot = max(PATINS_X)
+    return poids(m) * (pivot - centre) / (P - pivot)
+
+
 def alertes(m, ch):
     kg, colle = poussee()
     masse = poids(m)
+    pression, limite, charge = sous_tete(kg), basculement(m), sum(c.kg for c in CHARGES)
     propres = [
         Alerte("ok" if masse <= 15 else "verifier", f"Mobile : {masse:.0f} kg, posé sans fixation",
                f"L'entaille des joues laisse passer la plinthe : rien n'accroche au mur. Limite retenue : 15 kg pour une personne, valeur "
                "acceptable de la norme NF X35-109 d'après un article de l'INRS, lu en résumé de recherche.", (("INRS, Travail et Sécurité n° 852", INRS),)),
+        Alerte("ok" if limite >= charge else "verifier", f"Vers l'avant : bascule à partir de {limite:.0f} kg assis tout au bord",
+               f"Compté depuis le milieu du patin avant, à {cote(P - max(PATINS_X))} du bord, pour les {charge} kg de charge supposée. "
+               "Un patin plus en arrière ferait basculer le banc plus tôt. Vers l'arrière, le mur l'arrête."),
+        Alerte("ok" if pression <= FC90 else "verifier", f"Sous la tête des vis : {cote(pression, 1)} N/mm²",
+               f"Tête ou rondelle de {_mm(VIS['tete'])} mm, pour {kg:.0f} kg dans la vis. Le chêne s'écrase en travers du fil à {cote(FC90)} "
+               "(valeur caractéristique) ; une tête de 10 mm dépasserait.", (PHYSIQUE["chene"]["source"],)),
         Alerte("conseil", f"Poussé de côté : {kg:.0f} kg dans une vis",
                f"Pour une poussée supposée de {POUSSEE} kg à hauteur d'assise. La même traverse seulement collée tirerait les joues en travers du fil : "
                f"{cote(colle, 2)} N/mm², pour {cote(FT90)} au plus dans la norme. D'où les vis traversantes, dont la tête appuie sur la joue. "
+               "Le joint collé entre l'assise et les joues n'est pas compté : une fente fine peut s'y ouvrir à l'avant, l'assise reste posée sur les joues. "
                "Soulever le banc pour le déplacer, ne pas le traîner chargé.", (PHYSIQUE["chene"]["source"],)),
         Alerte("verifier", "Tableau électrique au-dessus", "Le banc reste mobile, mais un électricien doit confirmer qu'il peut rester à cette place : "
-               "la norme elle-même n'a pas été lue."),
+               "la norme elle-même n'a pas été lue. " + TABLEAU),
     ]
     return sorted(controler(m, obstacles(), ch) + propres, key=lambda a: list(NIVEAUX).index(a.niveau))
 
@@ -165,7 +199,8 @@ def joue_svg():
     xv = t["x0"] + EP / 2
     o = [boite(0, V(_dessous), U(P), V(e["z"]), "shelfc"), boite(U(e["x"]), V(e["z"]), U(P), V(0), "shelfc"),
          boite(0, V(Z1), U(P), V(_dessous), "shelfc"), boite(U(t["x0"]), V(_dessous), U(t["x0"] + EP), V(t["z0"]), "upper"),
-         *(_rond(U(xv), V(z), 1.5) for z in VIS["z"]),
+         *(boite(U(x - PATINS["d"] / 2), V(0), U(x + PATINS["d"] / 2), V(-0.4), "upper") for x in PATINS_X),
+         *(_rond(U(xv), V(z), VIS["tete"]) for z in VIS["z"]),
          *(boite(U(x - 0.5), V(_dessous + TOURILLON["assise"]), U(x + 0.5), V(_dessous - TOURILLON["joue"]), "upper") for x in TOURILLONS_JOUE),
          text(U(P / 2 + 2), V(20), "joue, fil debout", "ts"), text(U(P / 2 + 2), V(6), f"entaille {cote(e['x'])} × {cote(e['z'])} pour la plinthe", "ts"),
          cote_h(0, U(P), V(0) + 18, cote(P)), cote_v(V(0), V(_dessous), U(P) + 20, cote(_dessous)), cote_v(V(0), V(e["z"]), -12, cote(e["z"])),
@@ -199,9 +234,10 @@ def etapes_montage():
          f"l'épaisseur réelle des joues : la traverse fait {cote(L)} moins deux fois cette épaisseur, {cote(_L)} si elle est de {cote(EP)}."),
         ("Entailler les joues", f"Au bas, côté mur : {cote(ENTAILLE['x'])} de profond, {cote(ENTAILLE['z'])} de haut. Mesurer d'abord la plinthe en place."),
         ("Percer les joues pour les vis", f"À {cote(TRAVERSE['x0'] + EP / 2)} du bord côté mur, à {xs(v['z'])} du bas. Dehors, creuser d'abord "
-         f"{cote(v['lamage'])} de profond au diamètre de la tête de vis, puis traverser en Ø 7. Une cale dessous évite les éclats."),
+         f"{cote(v['lamage'])} de profond en Ø {_mm(v['tete'])}, le diamètre de la tête plate ou de la rondelle, puis traverser en Ø 7. Une cale dessous évite les éclats."),
         ("Percer la traverse", f"Dans chaque bout, au milieu de l'épaisseur, à {xs(z - TRAVERSE['z0'] for z in v['z'])} du bas : Ø 7, 7 de profond. "
-         f"Sur la face côté mur, à {cote(v['barillet'])} du bout : Ø 10 pour l'écrou barillet, 1,8 de profond. Lire les diamètres sur les vis achetées."),
+         f"Sur la face côté mur, à {cote(v['barillet'])} du bout : Ø 10 pour l'écrou barillet. Profondeur : {cote(EP / 2)} plus la moitié de la longueur du barillet acheté, "
+         f"soit {cote(EP / 2 + v['barillet_long'] / 2)} pour un barillet de {cote(v['barillet_long'], 2)} ; jamais plus de {cote(v['trou_max'])}. Essayer d'abord dans une chute."),
         ("Percer pour les tourillons", f"Dans le haut des joues, à {xs(TOURILLONS_JOUE)} du bord côté mur, au milieu de l'épaisseur : Ø 10, {cote(t['joue'])} de "
          f"profond. Dans le dessus de la traverse, à {xs(TOURILLONS_TRAVERSE)} d'un bout : pareil. Sous l'assise, aux places du dessin : {cote(t['assise'])} "
          f"de profond, pas plus, avec la bague de butée ; il reste {cote(EP - t['assise'])} de bois au-dessus."),
@@ -212,7 +248,8 @@ def etapes_montage():
          "D'abord ces vis, ensuite l'assise : les deux assemblages n'entrent pas dans le même sens."),
         ("Coller l'assise", "Encoller le haut des joues, le dessus de la traverse et les 11 tourillons, descendre l'assise d'un coup, serrer par-dessus avec "
          "3 serre-joints. Contrôler les diagonales. L'assise et les joues gonflent dans le même sens, la profondeur : la colle ne bloque rien."),
-        ("Finir", "Resserrer les vis, enfoncer les bouchons à sec. Coller trois patins sous chaque joue."),
+        ("Finir", "Resserrer les vis, enfoncer les bouchons à sec. Coller trois patins sous chaque joue, au milieu de son épaisseur : "
+         f"le premier à {cote(PATINS['bord'])} du bord avant, 1 au plus, sinon le banc bascule quand on s'assoit au bord ; un vers le milieu ; un juste devant l'entaille."),
         ("Poser", "Pousser contre le mur, la plinthe dans l'entaille. Ne rien visser au mur. Essai : l'écarter seul, puis ouvrir le tableau en entier."),
     )
 
@@ -244,7 +281,7 @@ def _explication(m, ch):
         f"<li><span><b>Il reste mobile</b> : pas de vis au mur, une entaille pour la plinthe, {poids(m):.0f} kg.</span></li></ul>"
         + a_verifier([
             "<b>Plinthe des murs</b> : sa taille est supposée ; la mesurer avant de couper l'entaille.",
-            "<b>Tableau électrique</b> : place à relever ; faire confirmer par un électricien qu'un banc mobile peut rester dessous.",
+            "<b>Tableau électrique</b> : place à relever ; faire confirmer par un électricien qu'un banc mobile peut rester dessous. " + TABLEAU,
             "<b>Prix et stock</b> : lus dans des résultats de recherche ou estimés, pas en magasin.",
             "<b>Solidité</b> : la flèche et la poussée sont calculées, avec des charges supposées. S'asseoir dessus doucement avant de s'en servir."])
         + note_source("Cotes et données : meubles/banc_entree.py."))
@@ -274,7 +311,9 @@ def vues(variante=""):
 
 
 # ================================================================== ⑧ le document
-CHANGEMENTS = [("V1.0", "22/12/2026", "Plan de fabrication du banc : chêne massif de 2,6 au lieu de 3, dimensions extérieures inchangées. Découpe, "
+CHANGEMENTS = [("V1.1", "22/12/2026", "Après relecture : têtes de vis Ø 15, profondeur du trou des écrous, place des patins avec un contrôle de basculement, "
+                "colle à prise moins rapide, réserve sur la hauteur du tableau. Forme et dimensions inchangées."),
+               ("V1.0", "22/12/2026", "Plan de fabrication du banc : chêne massif de 2,6 au lieu de 3, dimensions extérieures inchangées. Découpe, "
                 "perçages, montage, achats et contrôles.")]
 
 

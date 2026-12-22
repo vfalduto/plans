@@ -83,7 +83,7 @@ SUIVI = Suivi(
         Etat("Salle de bain, meuble bas", "sdb/meuble-bas/", "Prêt. Essais à faire avant d'acheter."),
         Etat("Salle de bain, meuble haut", "sdb/meuble-haut/", "Prêt. Plafond et mur à vérifier avant d'acheter."),
         Etat("Entrée", "entree/amenagement/", "Version principale choisie, 3D et contrôles faits. Meuble à chaussures et meuble haut : en attente du bois et du tiroir."),
-        Etat("Entrée, banc", "entree/banc-entree/", "Plan complet. Construction en cours de vérification."),
+        Etat("Entrée, banc", "entree/banc-entree/", "Plan complet, construction vérifiée. Plinthe à mesurer, avis de l'électricien à demander."),
         Etat("Salon", "salon/amenagement/", "Plans et vues à jour."),
         Etat("Salon, étagères", "salon/etageres/", "Bloquées par le choix de l'accroche."),
         Etat("Salon, enfilade", "salon/enfilade/", "Prête. Un tiroir d'essai avant de fabriquer les trois."),

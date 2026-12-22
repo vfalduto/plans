@@ -129,6 +129,20 @@ def test_banc_percages_dans_le_bois():
     assert b.VIS["lamage"] < b.EP < b.VIS["long"] and b.VIS["long"] - (b.EP - b.VIS["lamage"]) > b.VIS["barillet"]
 
 
+def test_banc_vis_barillet_et_patins(monkeypatch):
+    b = banc_entree
+    v, m = b.VIS, b.fiche()
+    assert b.EP / 2 + v["barillet_long"] / 2 <= v["trou_max"] <= b.EP - 0.5              # le filet en face de la vis, sans traverser
+    assert b.sous_tete(b.poussee()[0]) <= b.FC90
+    assert b.basculement(m) >= sum(c.kg for c in b.CHARGES) and b.PATINS["bord"] <= 1
+    assert min(b.PATINS_X) - b.PATINS["d"] / 2 >= b.ENTAILLE["x"]                         # aucun patin dans le vide de l'entaille
+    # chaque contrôle voit la faute : tête de 10, patin avant trop en arrière
+    monkeypatch.setitem(v, "tete", 1)
+    monkeypatch.setattr(b, "PATINS_X", (3.5, 20, 33))
+    titres = {a.titre.split(" :")[0]: a.niveau for a in b.alertes(m, chiffrage(m))}
+    assert titres["Sous la tête des vis"] == titres["Vers l'avant"] == "verifier"
+
+
 def test_banc_une_plinthe_plus_haute_bloque(monkeypatch):
     # l'entaille trop basse : le banc cognerait la plinthe
     monkeypatch.setitem(banc_entree.ENTAILLE, "z", 6)
