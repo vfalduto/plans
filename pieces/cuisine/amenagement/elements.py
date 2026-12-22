@@ -26,11 +26,13 @@ _REGLES = [
     (r"tableau_noir", "Tableau noir", SUD), (r"zone_aimantee", "Zone aimantée", SUD),
     (r"pan_banquette", "Papier peint", SUD), (r"bas_de_mur", "Bas de mur en chêne", SUD),
     (r"plinthe_doublage", "Plinthe, mur sud", SUD), (r"plinthe_fenetre", "Plinthe, mur ouest", OUEST),
-    (r"cloison_cellier|linteau_cellier", "Cloison du cellier", None),
+    (r"cloison_cellier", "Petit mur du cellier", None), (r"linteau_cellier", "Linteau de la porte du cellier", None),
+    (r"joue_cellier", "Joue de la poche, côté cellier", None), (r"rail_cellier", "Rail de la porte du cellier", None),
+    (r"(cale|chevron|gousset|tasseau)_cellier\w*", "Ossature de la porte du cellier", None),
     (r"plafond", "Plafond", None), (r"wc", "Sol du WC", None), (r"chambre", "Sol, parquet", None),
     (r"cellier_placard", "Sol, ciment", None),
     (r"credence", "Crédence, mur nord", NORD), (r"credence_ouest", "Crédence, mur ouest", OUEST),
-    (r"credence_est", "Crédence, retour du cellier", None),
+    (r"credence_est", "Crédence, petit mur du cellier", None),
     (r"socle_(b\d|fileur_est|fileur_ouest)", "Plinthe des meubles bas", None),
     (r"socle_(c\d|fileur_c2)", "Plinthe des colonnes", None),
     (r"fileur_ouest", "Fileur ouest des meubles bas", None), (r"fileur_est", "Fileur est des meubles bas", None),
@@ -49,7 +51,7 @@ _REGLES = [
     (r"seau", "Seau", None), (r"montant_nord_\d", "Rayonnage du cellier, montants", None),
     (r"etag_nord_(\d)", "Rayonnage du cellier, tablette {}", None), (r"coffre_technique", "Coffre des tuyaux", None),
     (r"aspirateur_\w+", "Aspirateur", None), (r"ballon_ecs", "Ballon d'eau chaude", None),
-    (r"cellier_pliante", "Porte du cellier", None),
+    (r"cellier_(premier|second)", "Porte du cellier", None),
     (r"alim_(niche|evier)_\d", "Arrivée d'eau, évier", None), (r"alim_lv_\d", "Arrivée d'eau, lave-vaisselle", None),
     (r"evac_(evier|niche)_\d", "Évacuation, évier", None), (r"evac_lv_\d", "Évacuation, lave-vaisselle", None),
 ]
@@ -94,8 +96,8 @@ def element(objet: str) -> tuple:
 @dataclass(frozen=True)
 class Mobile:
     """Tourne de `angle` degrés autour de l'axe « z », « x » ou « y » passant par `pivot`, ou glisse de `course` (x, y).
-    Sens de l'angle : celui de three.js, qui reçoit (x, z, y). `dans` : porté par un autre mobile (second vantail d'une
-    porte pliante), ouvert avec lui, pivot et axe donnés porte fermée."""
+    Sens de l'angle : celui de three.js, qui reçoit (x, z, y). `dans` : porté par un autre mobile, ouvert avec lui, course
+    ou pivot donnés fermé."""
     nom: str
     boites: tuple            # ((objet, (x0, x1, y0, y1, z0, z1)), ...), fermé
     axe: str = ""
@@ -191,14 +193,12 @@ def mobiles() -> tuple:
     vantail = next(b for b in M.ENVELOPPE if b.nom == "entree_vantail")
     res.append(Mobile("Porte d'entrée", (("porte__entree_vantail", bornes(vantail)),),
                       course=(M.ENTREE["ouvert"][0] - M.ENTREE["ferme"][0], 0)))
-    # porte pliante du cellier : le second vantail se replie contre le premier
-    p, baie = M.PLIANTE, next(b for b in M.ENVELOPPE if b.nom == "cellier_pliante")
-    milieu = (baie.y0 + baie.y1) / 2
-    v1 = Mobile("Porte du cellier", (("porte__cellier_pliante", (baie.x0, baie.x1, baie.y0, baie.y0 + p["l"], p["z0"], p["z1"])),),
-                "z", (baie.x0, baie.y0, 0), -90)
-    v2 = Mobile("Porte du cellier", (("porte__cellier_pliante", (baie.x0, baie.x1, baie.y1 - p["l"], baie.y1, p["z0"], p["z1"])),),
-                "z", (baie.x1, milieu, 0), 180, dans=v1)
-    return (*res, v1, v2)
+    # portes coulissantes du cellier : la première est portée par la seconde et fait deux courses. Départ et arrivée sont justes ;
+    # en vrai la première roule d'abord seule, puis accroche la seconde (la visionneuse les fait partir ensemble)
+    second, premier = (tuple((f"porte__{b.nom}", t) for t in M.tranches(b)) for b in M.ENVELOPPE if b.nom in M.PANNEAUX_PORTE)
+    course = (0, -M.PORTE["course"])
+    porteuse = Mobile("Porte du cellier", second, course=course)
+    return (*res, porteuse, Mobile("Porte du cellier", premier, course=course, dans=porteuse))
 
 
 def _se_genent(a, b):

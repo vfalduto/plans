@@ -1,5 +1,5 @@
 """Bascule de la cuisine/aménagement : le Document dans site.py, les trois anciennes adresses redirigées (ancres de la
-page courante, des blocs figés, inconnues), la page de la porte du cellier relinkée, l'ancien générateur supprimé."""
+page courante, des blocs figés, inconnues), la page figée de l'ancienne porte du cellier, l'ancien générateur supprimé."""
 import json
 import re
 
@@ -8,8 +8,7 @@ import pytest
 from commun.gabarit import relatif
 from commun.modele import Document
 from pieces.cuisine.amenagement import document as cuisine_amenagement
-from pieces.cuisine import modele as M
-from tests.cuisine_anciens import FIGEE, FIXTURES, ancien
+from tests.cuisine_anciens import FIXTURES
 from tests.outils import RACINE, charger_site
 
 ANCRES = json.loads((FIXTURES / "ancres.json").read_text(encoding="utf-8"))
@@ -89,13 +88,10 @@ def test_redirection_ancre_inconnue():
     assert _traduire(r, "") == ("cuisine/amenagement/", "")
 
 
-def test_porte_liens_reecrits():
-    attendu = (FIXTURES / "porte-cellier.html").read_text(encoding="utf-8").replace(FIGEE, M.VERSION)
-    attendu = attendu.replace('<a class="back" href="cuisine-v13.html">', '<a class="back" href="cuisine/amenagement/">')
-    attendu = attendu.replace('de la <a href="cuisine-v13.html">', 'de la <a href="cuisine/amenagement/#explication">')
-    page = ancien("porte").page()
-    assert page == attendu and "cuisine-v13.html" not in page
-    assert (RACINE / "site/cuisine-v13-porte-cellier.html").read_text(encoding="utf-8") == page
+def test_ancienne_page_de_la_porte_figee():
+    """La page de l'ancienne porte pliante (V13.38) reste telle quelle (la V13.39 a une autre porte)."""
+    page = (RACINE / "site/cuisine-v13-porte-cellier.html").read_text(encoding="utf-8")
+    assert page == (FIXTURES / "porte-cellier.html").read_text(encoding="utf-8") and "V13.38" in page
 
 
 def test_anciens_fichiers_supprimes():
@@ -110,6 +106,6 @@ def test_anciens_fichiers_supprimes():
         assert not (RACINE / chemin).exists(), chemin
     # la porte du cellier reste servie telle quelle à son ancienne adresse (site/), hors du menu ; les images des
     # versions figées restent sous site/
-    for chemin in ("site/cuisine-3d", "3d/v13/porte.py", "site/cuisine-v13-porte-cellier.html", "site/archives",
+    for chemin in ("site/cuisine-3d", "site/cuisine-v13-porte-cellier.html", "site/archives",
                    "site/images"):
         assert (RACINE / chemin).exists(), chemin

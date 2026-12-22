@@ -1,5 +1,4 @@
-"""Cuisine, la pièce (pieces/cuisine/piece.py) et le modèle déplacé (pieces/cuisine/modele.py, relais 3d/v13/modele.py)."""
-import importlib
+"""Cuisine, la pièce (pieces/cuisine/piece.py) et le modèle déplacé (pieces/cuisine/modele.py)."""
 import importlib.util
 import json
 import subprocess
@@ -8,7 +7,7 @@ import sys
 import pytest
 
 from pieces.cuisine import modele, piece
-from tests.cuisine_anciens import FIXTURES, ancien
+from tests.cuisine_anciens import FIXTURES
 from tests.outils import RACINE
 
 _spec = importlib.util.spec_from_file_location("extraire_cuisine", FIXTURES / "extraire.py")
@@ -29,10 +28,6 @@ def test_modele_identique_a_la_reference():
     assert not hasattr(modele, "COLONNES_CONTENU")    # renommée _COLONNES_CONTENU (clés en tuples)
 
 
-def test_relais():
-    assert ancien("modele") is importlib.import_module("pieces.cuisine.modele")
-
-
 def test_piece():
     assert (piece.ID, piece.NOM, piece.POSITION) == ("cuisine", "Cuisine", (-220, -262, 0))
     assert piece.SOL == SOL
@@ -43,13 +38,15 @@ def test_piece():
 
 
 def test_sol_contre_l_enveloppe():
-    """Les sommets du sol tombent sur le nu des murs du modèle (sauf y 115, repris de l'accueil)."""
+    """Les sommets du sol tombent sur le nu des murs du modèle (sauf y 115 et x 327, la limite avec le cellier, reprise de l'accueil :
+    elle tombe dans l'épaisseur du petit mur)."""
     murs = {b.nom: b for b in modele.ENVELOPPE}
-    xs = {0: murs["ouest_nord"].x1, 327: murs["cloison_cellier"].x1, 382: murs["ouest_wc"].x0,
+    assert murs["cloison_cellier"].x0 < 327 < murs["joue_cellier"].x1
+    xs = {0: murs["ouest_nord"].x1, 382: murs["ouest_wc"].x0,
           341: murs["decroche_se"].x0}
     ys = {0: murs["nord"].y1, 240: murs["decroche_se"].y0, 252: murs["sud_ouest"].y0}
     assert all(k == v for k, v in xs.items()) and all(k == v for k, v in ys.items())
-    assert {x for x, _ in SOL} == set(xs) and {y for _, y in SOL} - {115} == set(ys)
+    assert {x for x, _ in SOL} - {327} == set(xs) and {y for _, y in SOL} - {115} == set(ys)
 
 
 def test_contour_de_l_accueil():
@@ -87,7 +84,7 @@ def test_portes_tirees_du_modele():
     assert (cellier["a"], cellier["b"]) == (modele.BAIE_Y0, modele.BAIE_Y1)
     assert entree == dict(nom="entree", piece="Entrée", mur="s", face=252, a=228, b=306, type="galandage")
     assert cellier == dict(nom="cellier", piece="Cellier", mur="e", face=320, a=modele.BAIE_Y0, b=modele.BAIE_Y1,
-                           type="pliante")
+                           type="coulissante")
 
 
 def test_cameras():

@@ -1,7 +1,7 @@
-"""Aides SVG de la cuisine : cotes, rectangles, textes, volumes du modèle vus de dessus, fiche de la porte pliante, CSS.
+"""Aides SVG de la cuisine : cotes, rectangles, textes, volumes du modèle vus de dessus, CSS.
 
-Reprises de l'ancien générateur 3d/v13/plan.py (supprimé), à l'identique ; la porte du cellier (3d/v13/porte.py) et la
-version imprimable (pieces/cuisine/amenagement/imprimable.py) les lisent ici. Elles diffèrent de celles de commun/dessin.py (leur `f` écrit
+Reprises de l'ancien générateur 3d/v13/plan.py (supprimé), à l'identique ; la version
+imprimable (pieces/cuisine/amenagement/imprimable.py) les lit ici. Elles diffèrent de celles de commun/dessin.py (leur `f` écrit
 `{v:g}`), les dessins changeraient.
 """
 import math
@@ -82,7 +82,11 @@ PLAN_CLS = {"mur": "w", "allege": "win", "tech": "tech", "socle": None,
             "dormant": "dorm", "dormant_haut": None, "joue": "fac", "paumelle": None,
             "ratelier": "dark", "balai": "balai", "manche": None,
             "led": "led", "etagere_haute": "upper", "enceinte": "upper", "lampe": "lampe", "fil": None, "aspirateur": "aspi", "cafetiere": "cafe",
-            "plante": "plante", "pot": None, "seau": "aspi"}
+            "plante": "plante", "pot": None, "seau": "aspi", "ossature": None, "rail": None}
+
+
+# le petit mur du cellier et la joue de sa poche : en gris, pour les distinguer des portes qui glissent entre eux
+PLAN_NOMS = {"cloison_cellier": "wallv", "joue_cellier": "wallv"}
 
 
 def volumes_plan(exclus=()):
@@ -90,7 +94,7 @@ def volumes_plan(exclus=()):
     o = []
     vues = set()
     for b in sorted([b for b in modele.ENVELOPPE + modele.MEUBLES if b.nom not in exclus], key=lambda b: b.z1):
-        cls = PLAN_CLS[b.role]
+        cls = PLAN_NOMS.get(b.nom, PLAN_CLS[b.role])
         if cls == "shelf":
             if (b.x0, b.y0, b.x1, b.y1) in vues:
                 continue
@@ -112,32 +116,6 @@ def volumes_plan(exclus=()):
 def virg(v):
     """Cote à une décimale au plus, virgule française (68,7 ; 60)."""
     return f"{v:.1f}".rstrip("0").rstrip(".").replace(".", ",")
-
-
-def fiche_tango():
-    """Tableau du modèle de porte pliante (aussi sur la page « Porte du cellier »)."""
-    a, t, b = modele.PLIANTE, modele.TANGO, modele.BAIE_Y1 - modele.BAIE_Y0
-    hp = round(a["z1"] - a["z0"], 1)
-    lignes = [
-        ("Ferrure", f'{t["nom"]} {t["ref"]} : kit 2 panneaux, rail alu de 1,20 (à recouper à {virg(b)}), 1 monture à '
-                    f'roulements, pivot haut, pivot bas, 3 charnières sur chant. 40 kg par panneau, 16 à 40 d\'épaisseur.'),
-        ("Panneaux (à faire découper)", f'2 × {virg(a["l"])} × {virg(hp)} × {virg(a["ep"])} (mélaminé ou plaqué chêne, '
-                    f'≈ 9 kg chacun). Notice : largeur Lp = (B − 1,2 − J) / 2 mm, J = 4 pour 16 à 22 d\'épaisseur ; '
-                    f'hauteur Hp = H − 64.'),
-        ("Baie", f'{virg(b)} × 204 : rail 33 × 27 vissé sous le linteau, dans l\'épaisseur de la cloison de 7 ; jeu de 2 '
-                 f'sous le rail, panneaux h {virg(a["z0"])} → {virg(a["z1"])}.'),
-        ("Sol", "pas de rail : un seul pivot bas, au nord, contre le mur neuf. Le bout libre est tenu en haut par la monture."),
-        ("Passage libre", f'≈ {virg(modele.PASSAGE_CELLIER)}. À confirmer avec le logiciel SLIDESOFT de Mantion.'),
-        ("Prix", f'{t["prix"]}, plus les panneaux.'),
-    ]
-    corps = "".join(f"<tr><th>{escape(x)}</th><td>{escape(y)}</td></tr>" for x, y in lignes)
-    return f'<table class="orga fiche"><tbody>{corps}</tbody></table>'
-
-
-def sources_tango():
-    t = modele.TANGO
-    return (f'Sources : <a href="{t["notice"]}">notice commerciale Mantion Tango</a> (cotes de baie et de panneau), '
-            f'<a href="{t["achat"]}">fiche revendeur</a> (16 à 40 mm, 750 de large au plus).')
 
 
 CSS = """

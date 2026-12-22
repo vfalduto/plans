@@ -48,7 +48,7 @@ ROLES = {
     "table": "v11_rose", "chant": "noir", "peinture": "v11_pan", "pied": "epoxy_blanc", "lampe": "globe", "fil": "noir", "enceinte": "tissu_noir", "cafetiere": "v11_four", "aspirateur": "v11_pvc",
     "pot": "terre_cuite", "plante": "feuillage", "seau": "v11_pvc",
     "porte": "v11_porte", "paumelle": "v11_inox", "ardoise": "ardoise", "aimant": "v11_aimant",
-    "etagere": "bois_clair", "montant": "bois_clair", "ballon": "electro_blanc",
+    "etagere": "bois_clair", "montant": "bois_clair", "ossature": "bois_clair", "rail": "v11_inox", "ballon": "electro_blanc",
     "balai": "noir", "manche": "bois_clair", "ratelier": "v11_inox",
     "alim": "v11_cuivre", "evac": "v11_pvc", "verre": "verre", "alu": "alu",
     "ext_sol": "sol_ext", "ext_pelouse": "pelouse", "ext_facade": "facade_ext", "ext_alu": "alu", "ext_vitre": "vitre_ext",

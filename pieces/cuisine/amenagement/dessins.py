@@ -13,7 +13,7 @@ from html import escape
 from pieces.cuisine import modele as M
 from pieces.cuisine.amenagement import reprise
 from pieces.cuisine.amenagement.options import PORTE_CELLIER, PORTE_ENTREE, TAILLE, TRANSPARENCE, marque
-from pieces.cuisine.dessin import aire, cote_d, cote_h, cote_v, f, pts, rect, text, volumes_plan
+from pieces.cuisine.dessin import aire, cote_d, cote_h, cote_v, f, pts, rect, text, virg, volumes_plan
 
 COUPE_A = 90   # plan de coupe A-A (y), regard vers le nord
 COUPE_B = 150  # plan de coupe B-B (y), regard vers le sud
@@ -51,39 +51,6 @@ def battant(h, ferme, ouvert, label):
     return (f'<line class="doorleaf" x1="{f(hx)}" y1="{f(hy)}" x2="{f(ox)}" y2="{f(oy)}"/>'
             f'<path class="swing" d="M{f(fx)} {f(fy)} A{f(w)} {f(w)} 0 0 {sweep} {f(ox)} {f(oy)}"/>'
             + text(lx, ly + 2, label, "lblx muted"))
-
-
-def vantail(v, ouvert=True):
-    """Vantail fermé ou ouvert à son angle, à son épaisseur réelle, avec ses balais (face côté cellier) et sa paumelle ;
-    ouvert, avec le balayage depuis la position fermée."""
-    (hx, hy), (fx, fy), w = v["h"], v["ferme"], v["w"]
-    ox, oy = v["ouvert"] if ouvert else v["ferme"]
-    d0 = ((fx - hx) / w, (fy - hy) / w)                 # direction fermée
-    d1 = ((ox - hx) / w, (oy - hy) / w)                 # direction ouverte
-    c, s_ = d0[0] * d1[0] + d0[1] * d1[1], d0[0] * d1[1] - d0[1] * d1[0]
-
-    def tourne(px, py):
-        """Point du vantail fermé (repère : charnière) → position ouverte."""
-        return hx + c * px - s_ * py, hy + s_ * px + c * py
-
-    def piece(u0, u1, x0, x1):
-        """Rectangle du vantail fermé, de u0 à u1 le long du vantail, de x0 à x1 en épaisseur (x relatif à la charnière)."""
-        return [tourne(x + d0[0] * u, d0[1] * u) for x, u in ((x0, u0), (x0, u1), (x1, u1), (x1, u0))]
-
-    o = []
-    if ouvert:
-        sweep = 1 if (fx - hx) * (oy - hy) - (fy - hy) * (ox - hx) > 0 else 0
-        o.append(f'<path class="swing" d="M{f(fx)} {f(fy)} A{f(w)} {f(w)} 0 0 {sweep} {f(ox)} {f(oy)}"/>')
-    o.append(f'<polygon class="leaf" points="{pts(piece(0, w, -M.EP_VANTAIL, 0))}"/>')
-    for dist, larg in v["balais"]:
-        o.append(f'<polygon class="balai" points="{pts(piece(dist - larg / 2, dist + larg / 2, 0, v["saillie"]))}"/>')
-    o.append(f'<circle class="pivot" cx="{f(hx)}" cy="{f(hy)}" r="1.4"/>')
-    if ouvert:
-        lx, ly = hx + 0.6 * (fx - hx + ox - hx), hy + 0.6 * (fy - hy + oy - hy)
-        o.append(text(lx, ly + 2, f'{f(w)}, {f(round(v["angle"]))}°', "lblx"))
-    return "".join(o)
-
-
 
 
 def plan_svg(aria: str, zones: str = "") -> str:
@@ -128,7 +95,7 @@ def plan_svg(aria: str, zones: str = "") -> str:
     for b in M.MEUBLES:
         if b.role == "caisson":
             nom, _, equip = b.etiq.partition(" ")
-            y = 74 if b.y1 >= M.P_CAISSON else b.y1 / 2 + 3   # B6 (P39,6) : sur le caisson, la porte du cellier repliée devant
+            y = 74 if b.y1 >= M.P_CAISSON else b.y1 / 2 + 3   # B6 (P39,6) : sur le caisson
             o.append(text((b.x0 + b.x1) / 2, y, nom, "lblb"))
             if equip:
                 o.append(text((b.x0 + b.x1) / 2, y + 8, equip, "lbls"))
@@ -143,35 +110,19 @@ def plan_svg(aria: str, zones: str = "") -> str:
             o.append(text((b.x0 + b.x1) / 2, b.y1 - 3, "évier", "lblx"))
         if b.role == "egouttoir":
             o.append(text((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 + 2, "égouttoir", "lblx"))
-    # cellier : vantaux ouverts vers le cellier, à l'épaisseur réelle, balayage et paumelles
-    if M.PLIANTE:
-        a = M.PLIANTE
-        r, l, e, y0, y1 = a["rail"], a["l"], a["ep"], a["y0"], a["y1"]
-        # ouverte : vantail du pivot rabattu vers l'ouest (y0 → y0 + e), second vantail replié contre lui ; balayage
-        ouvert = (f'<path class="swing" d="M{f(r)} {f(y0 + 2 * l)} A{f(2 * l)} {f(2 * l)} 0 0 1 {f(r - l)} {f(y0 + e)}"/>'
-                  f'<path class="swing" d="M{f(r)} {f(y0 + l)} A{f(l)} {f(l)} 0 0 1 {f(r - l)} {f(y0)}"/>'
-                  + rect(r - l, y0, r, y0 + e, "leaf") + rect(r - l, y0 + e, r, y0 + 2 * e, "leaf")
-                  + text(r - l / 2, y0 + 2 * e + 6, "porte pliante", "lblx"))
-        ferme = rect(r - e / 2, y0, r + e / 2, y0 + l, "leaf") + rect(r - e / 2, y0 + l + 1, r + e / 2, y1, "leaf")
-        # mi-ouverte : vantail du pivot tourné de a["mi"]° vers la cuisine, second vantail jusqu'au rail (V)
-        t = math.radians(a["mi"])
-        p1 = (r - l * math.sin(t), y0 + l * math.cos(t))
-        p2 = (r, y0 + 2 * l * math.cos(t))
-        mi = (f'<polyline class="pliee" points="{pts([(r, y0), p1, p2])}"/>'
-              f'<path class="swing" d="M{f(r)} {f(y0 + l)} A{f(l)} {f(l)} 0 0 1 {f(p1[0])} {f(p1[1])}"/>'
-              + text(p1[0] - 3, p1[1] + 2, f'{a["mi"]}°', "lblx", "end"))
-        o.append(f'<g class="vt" data-vt="cellier"><g{marque(PORTE_CELLIER, "ouverte")}>{ouvert}</g>'
-                 f'<g{marque(PORTE_CELLIER, "mi-ouverte")}>{mi}</g><g{marque(PORTE_CELLIER, "fermee")}>{ferme}</g></g>')
-        # baie et passage libre côte à côte, côté cellier, juste derrière la porte (V13.2 : la cote côté cuisine se
-        # perdait dans le triangle d'activité)
-        o.append(cote_v(y0, y1, 337, f'baie {f(y1 - y0)}'))
-        o.append(cote_v(y0 + 2 * e + 2, y1, 348, f'passage {f(M.PASSAGE_CELLIER)}'))
-        # passages dans le cellier
-        o.append(cote_v(M.RAYON_NORD["y1"], M.JOUE_C2, 362, f'{f(M.PASSAGE_ENTREE)}'))
-        o.append(cote_v(M.RAYON_NORD["y1"], M.Y_BALAIS - 6, 392, f'{f(M.PASSAGE_BALAIS)}'))
-    for k, v in enumerate(M.CELLIER_VANTAUX):
-        o.append(f'<g class="vt" data-vt="{k}"><g class="ouv">{vantail(v)}</g>'
-                 f'<g class="fer">{vantail(v, ouvert=False)}</g></g>')
+    # cellier : les deux portes coulissantes dans leurs trois états, et ce qui reste ouvert
+    p, etats = M.PORTE, []
+    for etat, ys in M.PORTE_ETATS.items():
+        portes = "".join(rect(round(x, 2), y, round(x + p["ep"], 2), y + p["l"], "leaf") for x, y in zip((p["x_second"], p["x_premier"]), ys))
+        libre = M.passage_porte(etat)
+        if libre > 5:
+            portes += cote_v(M.BAIE_Y1 - libre, M.BAIE_Y1, 345, f"libre {virg(libre)}")
+        etats.append(f'<g{marque(PORTE_CELLIER, etat)}>{portes}</g>')
+    o.append(f'<g class="vt" data-vt="cellier">{"".join(etats)}</g>')
+    # la ligne commune (bout du mur, plan de B6, étagères) et l'épaisseur du mur, poche et joue comprises
+    o.append(cote_v(0, M.LIGNE_CELLIER, 337))
+    o.append(cote_h(M.X_CLOISON, M.X_CELLIER, -48, f'mur {virg(M.EP_MUR_CELLIER)}'))
+    o.append(cote_v(M.RAYON_NORD["y1"], M.Y_BALAIS - 6, 414, f'{f(M.PASSAGE_BALAIS)}'))
     # réseaux d'eau
     for role, _, p, _, _ in M.RESEAUX:
         o.append(f'<polyline class="{"pin" if role == "alim" else "pout"}" points="{pts(p)}"/>')
@@ -192,7 +143,7 @@ def plan_svg(aria: str, zones: str = "") -> str:
     bl = M.BALLON
     net = vol - (math.pi * (bl.r / 100) ** 2 * (bl.z1 - bl.z0) / 100 if isinstance(bl, M.Cyl) else 0)
     for k, ligne in enumerate((f"cellier, {surf:.2f} m²", f"{vol:.2f} m³ brut, ≈ {net:.1f} net")):
-        o.append(text(385, 16 + 7 * k, ligne.replace(".", ","), "lblx"))
+        o.append(text(379, 62 + 7 * k, ligne.replace(".", ","), "lblx"))
     # table
     o.append(text(M.TABLE["cx"], M.TABLE["cy"] + 3, f'{M.TABLE["cote"]} × {M.TABLE["cote"]}', "lblb"))
     # triangle d'activité
@@ -269,7 +220,7 @@ COUPE_CLS = {"mur": ("bgwall", "w"), "allege": ("bgwall", "w"), "linteau": ("wal
              "manche": ("balai", "balai"), "led": ("led", "led"), "etagere_haute": ("shelf", "shelfc"),
              "enceinte": ("dark", "dark"), "lampe": ("lampe", "lampe"), "fil": ("dark", "dark"),
              "aspirateur": ("aspi", "aspi"), "cafetiere": ("dark", "dark"), "plante": ("plante", "plante"), "pot": ("pot", "pot"),
-             "seau": ("aspi", "aspi")}
+             "seau": ("aspi", "aspi"), "ossature": ("shelf", "shelfc"), "rail": ("dark", "dark")}
 
 
 # Regard d'une coupe : (axe coupé, sens de la profondeur, miroir de l'axe horizontal)
@@ -337,8 +288,13 @@ def coupe_svg(cut, regard, umin, umax, chaines, hauteurs, xh, extra=None, origin
         cls = COUPE_CLS[b.role][1 if coupe else 0]
         if transparents and b.nom.startswith(transparents):
             # les deux dessins, chacun marqué : opaque, ou en transparence (contour tireté)
-            o.append(f'<g{marque(TRANSPARENCE, "non")}>{rect(u, -b.z1, v, -b.z0, cls)}</g>'
-                     f'<g{marque(TRANSPARENCE, "oui")}>{rect(u, -b.z1, v, -b.z0, f"{cls} trp")}</g>')
+            deux = lambda d: (f'<g{marque(TRANSPARENCE, "non")}>{rect(round(u + d, 2), -b.z1, round(v + d, 2), -b.z0, cls)}</g>'  # noqa: E731, B023
+                              f'<g{marque(TRANSPARENCE, "oui")}>{rect(round(u + d, 2), -b.z1, round(v + d, 2), -b.z0, f"{cls} trp")}</g>')  # noqa: B023
+            if b.nom in M.PANNEAUX_PORTE:     # une porte du cellier : à sa place dans chaque état (dessinée fermée par le modèle)
+                k = M.PANNEAUX_PORTE.index(b.nom)
+                o += [f'<g{marque(PORTE_CELLIER, etat)}>{deux(ys[k] - M.PORTE_ETATS["fermee"][k])}</g>' for etat, ys in M.PORTE_ETATS.items()]
+            else:
+                o.append(deux(0))
         else:
             o.append(rect(u, -b.z1, v, -b.z0, cls))
         xm = (u + v) / 2
@@ -379,9 +335,10 @@ def coupe_svg(cut, regard, umin, umax, chaines, hauteurs, xh, extra=None, origin
                 zc = b.z0 + 6
             zc = -zc
             etiquettes.append(text(xm, zc, b.contenu, "lblc"))
-        if b.role == "seau" and v - u > 10:
+        cache = axe == "x" and b.x0 > M.X_CLOISON and u1 <= M.LIGNE_CELLIER     # derrière le petit mur : pas d'étiquette
+        if b.role == "seau" and v - u > 10 and not cache:
             etiquettes.append(text(xm, -(b.z0 + b.z1) / 2 + 2, "seau", "lblx onDark"))
-        if b.nom == "aspirateur_bloc" and v - u > 10:
+        if b.nom == "aspirateur_bloc" and v - u > 10 and not cache:
             etiquettes.append(text(xm, -(b.z0 + b.z1) / 2 + 2, "aspirateur", "lblx onDark"))
         if b.role == "cafetiere" and v - u > 10:
             etiquettes.append(text(xm, -(b.z0 + b.z1) / 2 + 2, "café", "lblx onDark"))
@@ -501,12 +458,12 @@ def coupe_c(aria: str) -> str:
     """Coupe C-C avec la règle des hauteurs, la porte du cellier dessinée opaque et en transparence (option)."""
     cols = sorted([b for b in M.MEUBLES if b.role == "colonne"], key=lambda b: b.y0)
     def cellier(X):
-        return [cote_h(X(M.BAIE_Y0), X(M.BAIE_Y1), -M.H - 8, f"baie {f(M.BAIE_Y1 - M.BAIE_Y0)}"),
-                cote_h(X(M.BAIE_Y1 - M.PASSAGE_CELLIER), X(M.BAIE_Y1), -204 - 6, f"passage {f(M.PASSAGE_CELLIER)}")]
+        return [cote_h(X(M.BAIE_Y0), X(M.BAIE_Y1), -M.H - 8, f"passage {f(M.PASSAGE_CELLIER)}"),
+                cote_h(X(0), X(M.CLOISON_Y1), -M.H - 8, f"mur {f(M.CLOISON_Y1)}")]
 
     svg = coupe_svg(COUPE_C, "est", -20, 262, [(cols, 22)],
                     [M.SOCLE_COL, M.LV_PORTE_Z0, M.MO_Z0, M.MO_Z1, M.FRIGO_Z1, M.COL_Z1], -50, cellier,
-                    transparents=("cellier_pliante", "linteau_cellier"), aria=aria)
+                    transparents=(*M.PANNEAUX_PORTE, "linteau_cellier"), aria=aria)
     return regle(svg, -20, 262).replace("</svg>", reprise.marque_coupe() + "</svg>")
 
 
@@ -552,7 +509,7 @@ def hauteur_pt_svg(aria: str) -> str:
 # ------------------------------------------------------------------ électricité
 # position du symbole sur le plan quand elle diffère du boîtier (boîtiers groupés, au fond des meubles)
 POS_PLAN = {"P5": (15, 24), "P6": (15, 42), "P4": (55, 14), "P7": (372, M.JOUE_C2 + 15), "P8": (372, M.JOUE_C2 + 47),
-            "P9": (372, M.COL_Y0 + 15), "S2": (M.X_CLOISON - 5, 21)}
+            "P9": (372, M.COL_Y0 + 15)}
 
 
 def minus(nom):

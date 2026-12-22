@@ -1,7 +1,5 @@
-"""Aides SVG de la cuisine (pieces/cuisine/dessin.py) : mêmes sorties que dans les dessins de référence, et les pages
-porte du cellier et imprimable n'importent plus plan.py (supprimé à la bascule ; la page porte : test_cuisine_bascule)."""
-import json
-
+"""Aides SVG de la cuisine (pieces/cuisine/dessin.py) : mêmes sorties que dans les dessins de référence, et la page
+imprimable n'importe plus plan.py (supprimé à la bascule)."""
 from pieces.cuisine import dessin, modele
 from tests.cuisine_anciens import FIXTURES
 from tests.outils import RACINE
@@ -27,15 +25,11 @@ def test_aides_identiques():
     assert dessin.text(1, 2, "a<b") == '<text class="lbl" x="1" y="2" text-anchor="middle">a&lt;b</text>'
 
 
-def test_volumes_et_tango():
+def test_volumes():
     assert "".join(dessin.volumes_plan()) in _dessins()["plan"]
-    tab = json.loads((FIXTURES / "tableaux.json").read_text(encoding="utf-8"))
-    assert dessin.fiche_tango() == tab["tango"]
-    assert "notice commerciale Mantion Tango" in dessin.sources_tango()
     assert dessin.CSS.lstrip().startswith(":root") and dessin.RACINE == RACINE
 
 
-def test_porte_et_imprimable_n_importent_plus_plan():
+def test_imprimable_n_importe_plus_plan():
     # l'imprimable est une annexe du document depuis la tâche 10 (tests/test_cuisine_annexes.py)
-    for chemin in ("3d/v13/porte.py", "pieces/cuisine/amenagement/imprimable.py"):
-        assert "from plan import" not in (RACINE / chemin).read_text(encoding="utf-8")
+    assert "from plan import" not in (RACINE / "pieces/cuisine/amenagement/imprimable.py").read_text(encoding="utf-8")

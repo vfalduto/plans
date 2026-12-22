@@ -1,7 +1,7 @@
 """Vue Explication de la cuisine/aménagement : chapô et liens, cartes « Principe », hauteur du plan de travail, porte
-du cellier Tango, électricité, rendus, matériaux, contenu des rangements, capacité, repère.
+du cellier (porte_cellier.py), électricité, rendus, matériaux, contenu des rangements, capacité, repère.
 
-Textes et tableaux repris de l'ancien générateur 3d/v13/plan.py (`section_hauteur_pt`, `section_tango`, `tables_elec`,
+Textes et tableaux repris de l'ancien générateur 3d/v13/plan.py (`section_hauteur_pt`, `tables_elec`,
 `table_materiaux`, `table_contenu`, `section_capacite`), calculés depuis le modèle, avec ces écarts seulement : virgule
 à la place du point médian, plus de chasse fixe (`mono`), légende sous un tableau en `<p class="remarque">`, légende
 d'un dessin en texte alternatif, chaque tableau dans un `<div class="defile">`. L'ancien générateur est supprimé
@@ -13,8 +13,8 @@ from pathlib import Path
 
 from commun.blocs import figure_rendu, materiaux, note_source, principes, rendu, tete
 from pieces.cuisine import modele as M
-from pieces.cuisine.dessin import aire, f, fiche_tango, sources_tango, virg
-from pieces.cuisine.amenagement import legende
+from pieces.cuisine.dessin import aire, f, virg
+from pieces.cuisine.amenagement import legende, porte_cellier
 from pieces.cuisine.amenagement.dessins import hauteur_pt_svg, minus
 
 DEPUIS = "cuisine/amenagement/"
@@ -118,7 +118,7 @@ def details_capacite():
     return dict(
         implantation=f"{max(b.x1 for b in M.MEUBLES if b.role == 'plan') / 100:.2f} m, "
                      f"{v['modules'][0] + v['modules'][1]} meubles".replace(".", ","),
-        rayonnages=(f"nord {n[0]} cm, {n[1]} tablettes P{n[3]} de {n[2]}"
+        rayonnages=(f"nord {virg(n[0])} cm, {n[1]} tablettes P{n[3]} de {virg(n[2])}"
                     + (f" ; sud (mur du WC) {s[0]} cm, {s[1]} tablettes P{s[3]} de {s[2]}" if s else "")),
         ouverts=escape(v["autres"]))
 
@@ -224,34 +224,6 @@ def _hauteur_pt():
 """
 
 
-# ------------------------------------------------------------------ porte du cellier : Mantion Tango (V13.14)
-def _tango(depuis):
-    a, t = M.PLIANTE, M.TANGO
-    fiche = fiche_tango().replace('<table class="orga fiche">', '<table class="tango">', 1)
-    return f"""<h2>Porte du cellier, {t["nom"]}</h2>
-{_defile(fiche)}
-<p><b>Le principe.</b> Une porte pliante à deux vantaux, sans dormant ni cadre : toute la ferrure tient dans un rail en
-aluminium vissé sous le linteau. Le vantail nord tourne sur deux pivots (haut et bas) placés contre le bout du mur neuf ;
-le vantail sud lui est attaché par trois charnières sur chant et son bout libre est suspendu à une monture à roulements
-qui roule dans le rail. Fermée, la porte est dans l'épaisseur de la cloison, au nu côté cuisine (rail à x {virg(a["rail"])}).</p>
-<p><b>À l'ouverture.</b> On tire la poignée, au sud, côté C1 : le vantail nord pivote vers la cuisine, le vantail sud se
-plie contre lui et la monture glisse vers le nord. Ouverte, la porte forme un paquet de {virg(2 * a["ep"])} d'épaisseur,
-perpendiculaire à la baie, côté cuisine, qui dépasse de {virg(a["l"])} : il reste {virg(M.JEU_B6_PORTE)} jusqu'au plan
-de B{M.B_ETROIT}. Elle ne peut pas s'ouvrir vers le cellier : le paquet heurterait le rayonnage nord. Passage libre
-≈ {virg(M.PASSAGE_CELLIER)}.</p>
-<p><b>Pourquoi ce modèle.</b> Il est vendu « pour portes de séparation et portes de placard » : pas de rail au sol (le
-sol reste continu entre cuisine et cellier), panneaux de 16 à 40 mm et jusqu'à 40 kg, alors que les nôtres font 1,9 et
-≈ 9 kg. Sa géométrie est celle dessinée sur le plan : pivot au nord, paquet replié hors de la baie, côté cuisine.</p>
-<p><b>Pose.</b> Rail recoupé à la largeur de la baie et vissé sous le linteau (sous-face h 204) ; pivot bas vissé au sol
-contre le mur neuf ; panneaux découpés, charnières sur chant ; réglage en hauteur à la clé (jeu de 2 sous le rail, 1,1 au
-sol). En option, les charnières indexables 1504 PI tiennent la porte fermée et suppriment le jeu entre panneaux, mais
-changent les cotes de découpe (refaire le calcul avec SLIDESOFT).</p>
-<p><b>À vérifier avant de commander.</b> Le passage exact, que la notice ne donne pas ; l'unité du « 1,2 » de la formule
-de largeur (lu en mm ; en cm, chaque panneau perd 5 mm) ; la finition des panneaux et la poignée.</p>
-<p class="remarque">{sources_tango()}</p>
-"""
-
-
 # ------------------------------------------------------------------ électricité
 def _tables_elec():
     lum = {r: n for r, n, *_ in M.LUMIERES}
@@ -295,7 +267,8 @@ def _electricite():
 # ------------------------------------------------------------------ rendus, matériaux, rangements, capacité
 RENDUS_METHODE = ("Blender (Cycles) depuis le modèle de la version indiquée sous chaque image (rendus faits sur "
                   "demande) : 21 juin, 17 h, soleil réel par la fenêtre, suspension et LED allumées ; matériaux de la "
-                  "section Matériaux (teintes indicatives).")
+                  "section Matériaux (teintes indicatives). Ces images sont plus anciennes que le plan : elles montrent encore la porte "
+                  "pliante du cellier, un mur plus long et C1 à 60.")
 
 
 def _echantillon(e, depuis):
@@ -343,7 +316,7 @@ def explication(rendus: Path, depuis: str = DEPUIS) -> str:
     return (tete(CHAPO, _liens(depuis), figure_rendu(rendu(rendus, "", "iso_so"), alt))
             + principes(legende.cartes())
             + _hauteur_pt()
-            + _tango(depuis)
+            + porte_cellier.section()
             + _electricite()
             + f'<h2>Rendus</h2>\n<p class="remarque">{RENDUS_METHODE}</p>\n'
             + _materiaux(depuis)

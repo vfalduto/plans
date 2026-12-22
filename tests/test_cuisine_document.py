@@ -93,7 +93,7 @@ def test_traits_et_fiches_des_coupes():
     assert list(traits) == ["A", "B", "C", "elec"]
     fiches = {e.k: e.fiche for e in VUES["coupes"].elements}
     assert fiches == {"A": dessins.REGLE_LEGENDE, "B": "", "elec": "",
-                      "C": f"<p><b>{html.escape(reprise.texte())}</b></p>{dessins.REGLE_LEGENDE}"}
+                      "C": f"<p><b>{html.escape(reprise.texte())}</b></p><p><b>{html.escape(reprise.texte_porte())}</b></p>{dessins.REGLE_LEGENDE}"}
     assert vues.TRAITS == {"A": ((min(xs), dessins.COUPE_A), (max(xs), dessins.COUPE_A)),
                            "B": ((min(xs), dessins.COUPE_B), (max(xs), dessins.COUPE_B)),
                            "C": ((dessins.COUPE_C, min(ys)), (dessins.COUPE_C, max(ys))),
@@ -201,8 +201,8 @@ def test_tableau_de_contenu(construit):
         assert _texte(m.html) in lieu, m.titre
     for cle, (vue, k) in DESSINS.items():
         assert balises(_element(vue, k).scene, "svg")[0]["aria-label"] == _reference(cle), cle
-    (aria,) = re.findall(r'<svg[^>]*aria-label="([^"]*)"', VUES["explication"].elements[0].scene)
-    assert html.unescape(aria) == _norm(LEGENDES["hauteur-pt"])
+    arias = re.findall(r'<svg[^>]*aria-label="([^"]*)"', VUES["explication"].elements[0].scene)
+    assert _norm(LEGENDES["hauteur-pt"]) in map(html.unescape, arias)
     for cle in ("hauteur-pt-etude", "interrupteurs", "nfc", "rendus-methode", "materiaux", "contenu", "capacite"):
         assert _norm(LEGENDES[cle]) in explication, cle
     for cle, (vue, k) in RENDUS.items():
@@ -210,8 +210,8 @@ def test_tableau_de_contenu(construit):
     vus = {"plan", "hauteur-pt"} | set(DESSINS) | {f"rendu-{c}" for c in RENDUS} | {
         "hauteur-pt-etude", "interrupteurs", "nfc", "rendus-methode", "materiaux", "contenu", "capacite"}
     assert vus == set(LEGENDES) and len(LEGENDES) == 22
-    # tableaux : huit dans l'Explication, les changements dans l'historique
-    assert len(TABLEAUX) == 9
+    # tableaux : sept dans l'Explication, les changements dans l'historique
+    assert len(TABLEAUX) == 8
     for cle, table in TABLEAUX.items():
         if cle == "changements":
             continue
@@ -226,7 +226,7 @@ def test_tableau_de_contenu(construit):
 
 
 def test_classes_du_gabarit_absentes():
-    """Aucune classe de mise en page du site (commun/site.css) dans les scènes, fiches et lectures : la fiche Tango,
+    """Aucune classe de mise en page du site (commun/site.css) dans les scènes, fiches et lectures : l'ancienne fiche Tango,
     `<table class="fiche">`, devenait à 390 px le panneau du bas (`.fiche{position:absolute}`) et la page débordait."""
     tout = "".join(v.fiche + e.scene + e.fiche for v in VUES.values() for e in v.elements)
     classes = {c for m in re.findall(r'class="([^"]+)"', tout) for c in m.split()}

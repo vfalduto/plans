@@ -2,15 +2,10 @@
 suivent 3d/ancres.js. Ceux qui les confrontaient à l'ancien générateur (3d/v13/plan.py) et aux anciennes pages de la
 racine sont partis avec eux, à la bascule (tâche 11)."""
 import html
-import importlib.util
 import json
 import re
 
-from tests.cuisine_anciens import FIXTURES, ancien
-
-_spec = importlib.util.spec_from_file_location("extraire_cuisine", FIXTURES / "extraire.py")
-extraire = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(extraire)
+from tests.cuisine_anciens import FIXTURES
 
 
 def _texte(fragment):
@@ -20,10 +15,10 @@ def _texte(fragment):
 def test_reference_complete():
     leg = json.loads((FIXTURES / "legendes.json").read_text(encoding="utf-8"))
     tab = json.loads((FIXTURES / "tableaux.json").read_text(encoding="utf-8"))
-    assert len(leg) == 22 and len(tab) == 9
+    assert len(leg) == 22 and len(tab) == 8
     assert sorted(p.stem for p in (FIXTURES / "dessins").glob("*.svg")) == sorted(
         ["plan", "coupe-a", "hauteur-pt", "coupe-b", "coupe-c", "plan-elec", "elevation-elec"])
-    assert len(_texte(leg["plan"])) == 8871          # texte sans balises, entités décodées
+    assert len(_texte(leg["plan"])) == 8640          # texte sans balises, entités décodées
     assert tab["changements"].count("<tr") == 93     # en-tête + 92 changements
 
 
@@ -37,9 +32,7 @@ def test_ancres():
     assert any(i.endswith("-v11-49") for i in ids) and any(i.endswith("-v12-7") for i in ids)
 
 
-def test_modele_et_rendu_de_reference():
-    modele = ancien("modele")
-    assert json.loads((FIXTURES / "modele.json").read_text(encoding="utf-8")) == json.loads(extraire.donnees_modele(modele))
+def test_rendu_de_reference():
     rendu = json.loads((FIXTURES / "rendu.json").read_text(encoding="utf-8"))
     # rendu.json : relevé dans 3d/v13/rendu.py avant son déplacement (tâche 4) ; test_cuisine_piece y confronte les
     # caméras de pieces/cuisine/piece.py

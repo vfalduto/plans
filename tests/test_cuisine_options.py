@@ -4,7 +4,7 @@ montre le même dessin qu'avant les options (valeurs figées de la tâche 5)."""
 import re
 
 from commun import modele
-from pieces.cuisine import piece
+from pieces.cuisine import modele as M, piece
 from pieces.cuisine.amenagement import dessins, document, options
 from tests.cuisine_anciens import FIXTURES, sans_reprise
 
@@ -18,8 +18,8 @@ CODE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 def test_declarations():
     attendu = [("taille", "175", ["175", "180", "masquee"], "Visible sur les coupes A et C."),
                ("porte-entree", "fermee", ["fermee", "ouverte"], "Visible sur le plan. Rendus : fermée."),
-               ("porte-cellier", "mi-ouverte", ["fermee", "mi-ouverte", "ouverte"],
-                "Visible sur le plan. Rendus : ouverte ou fermée selon la vue."),
+               ("porte-cellier", "ouverte", ["fermee", "mi-ouverte", "ouverte"],
+                "Visible sur le plan et la coupe C. Images : encore l'ancienne porte pliante."),
                ("transparence", "oui", ["non", "oui"], "Visible sur la coupe C.")]
     assert [(o.id, o.defaut, [v.code for v in o.valeurs], o.portee) for o in DOC.options] == attendu
     for o in DOC.options:
@@ -31,12 +31,10 @@ def test_declarations():
 
 
 def test_rendue_selon_les_rendus():
-    """Une valeur est « rendue » quand une image la montre. La porte du cellier : fermée sous les caméras réglées
-    porte="fermee", repliée (ouverte) sous les autres (rendu.py, porte_cellier), jamais mi-ouverte ; la porte
-    d'entrée : toujours fermée."""
-    cellier = {"fermee" if c.reglages.get("porte") == "fermee" else "ouverte" for c in piece.CAMERAS}
-    assert cellier == {"fermee", "ouverte"}
-    assert {v.code for v in options.PORTE_CELLIER.valeurs if v.rendue} == cellier
+    """Une valeur est « rendue » quand une image la montre. La porte du cellier : aucune, les images montrent encore l'ancienne porte
+    pliante ; après de nouveaux rendus, fermée et ouverte (réglages des caméras). La porte d'entrée : toujours fermée."""
+    assert {c.reglages.get("porte", "ouverte") for c in piece.CAMERAS} == {"fermee", "ouverte"}
+    assert not [v.code for v in options.PORTE_CELLIER.valeurs if v.rendue]
     assert {v.code for v in options.PORTE_ENTREE.valeurs if v.rendue} == {"fermee"}
 
 
@@ -80,7 +78,7 @@ def _visible(svg, etat):
 
 
 def _reference(nom):
-    """Le dessin de la page d'origine dans ses états par défaut (règle 1,75 m, entrée fermée, cellier mi-ouvert, coupe C
+    """Le dessin de la page d'origine dans ses états par défaut (règle 1,75 m, entrée fermée, cellier ouvert, coupe C
     en transparence) : ce que son CSS cachait retiré, points médians remplacés, sans aria-label ni role."""
     svg = (FIXTURES / "dessins" / f"{nom}.svg").read_text(encoding="utf-8")
     for m in MEDIANS:
@@ -119,6 +117,8 @@ def test_chaque_etat_dessine():
     for jeton in ("porte-entree:fermee", "porte-entree:ouverte", "porte-cellier:fermee", "porte-cellier:mi-ouverte",
                   "porte-cellier:ouverte"):
         assert plan.count(f'data-si="{jeton}"') == 1, jeton
+        # la coupe C montre le même état : un groupe par porte
+        assert c.count(f'data-si="{jeton}"') == (len(M.PANNEAUX_PORTE) if jeton.startswith("porte-cellier") else 0), jeton
     for svg in (a, c):
         assert svg.count('data-si="taille:175"') == svg.count('data-si="taille:180"') == 1
         assert 'data-si="taille:masquee"' not in svg

@@ -14,7 +14,7 @@ MOBILES = {m.nom: m for m in E.mobiles()}
 
 def test_chaque_volume_a_un_nom_ecrit():
     """Un volume neuf du modèle réclame son nom dans elements.py (sinon il s'appellerait comme dans le code)."""
-    objets = [n for n, _ in volumes()] + [n for n, *_ in complements() if not n.startswith("ext_") and "pliante_replie" not in n]
+    objets = [n for n, _ in volumes()] + [n for n, *_ in complements() if not n.startswith("ext_")]
     sans = [n for n in objets if E.element(n)[0] == n.partition("__")[2].replace("_", " ").capitalize()
             and E.element(n)[0] not in {texte for _, texte, _ in E._REGLES}]
     assert sans == []
@@ -69,13 +69,12 @@ def test_frigo_et_portes_du_cote_de_leurs_charnieres():
     assert (round(x), round(y - h2.pivot[1])) == (h2.pivot[0], 60)
 
 
-def test_porte_pliante_repliee_comme_le_modele():
-    """Ouverte, elle tient dans l'emprise des deux vantaux repliés du rendu, à l'épaisseur près."""
-    replies = [b for n, *b in complements() if "pliante_replie" in n]
-    vantaux = [m for m in E.mobiles() if m.nom == "Porte du cellier"]
-    es = [_emprise(m) for m in vantaux]
-    assert min(e[0] for e in es) == pytest.approx(min(b[0] for b in replies), abs=2)
-    assert max(e[3] for e in es) == pytest.approx(max(b[3] for b in replies), abs=2)
+@pytest.mark.parametrize("t, etat", [(0, "fermee"), (1, "ouverte")])
+def test_portes_du_cellier_comme_le_plan(t, etat):
+    """Fermées puis ouvertes, les deux portes de la 3D sont où le plan les dessine (la première est portée par la seconde)."""
+    portes = [m for m in E.mobiles() if m.nom == "Porte du cellier"]
+    for m, y in zip(portes, M.PORTE_ETATS[etat], strict=True):
+        assert _emprise(m, t)[2:4] == pytest.approx([y, y + M.PORTE["l"]], abs=0.01)
 
 
 def test_ouvrir_n_ouvre_rien_qui_se_gene():
@@ -86,7 +85,8 @@ def test_ouvrir_n_ouvre_rien_qui_se_gene():
 
 
 def test_marque_et_couches():
-    (marque,) = MODELE["marques"]
-    assert marque["t"] == reprise.MARQUE and reprise.texte() in MODELE["fiches"][marque["n"]]
+    c1, porte = MODELE["marques"]
+    assert c1["t"] == reprise.MARQUE and reprise.texte() in MODELE["fiches"][c1["n"]]
+    assert porte["t"] == reprise.MARQUE_PORTE and reprise.texte_porte() in MODELE["fiches"][porte["n"]]
     assert all(reprise.texte() in f for n, f in MODELE["fiches"].items() if n.startswith("C1, "))
     assert {p["l"] for p in MODELE["planches"] if "l" in p} == {c["id"] for c in DONNEES["couches"]}

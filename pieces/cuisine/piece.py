@@ -17,8 +17,9 @@ POSITION = (-220, -262, 0)
 H, Bloc, Cyl, Pan, ENVELOPPE = modele.H, modele.Bloc, modele.Cyl, modele.Pan, modele.ENVELOPPE
 
 # Sol : contour de la cuisine de l'accueil (APPART) moins POSITION, du coin nord-ouest dans le sens des aiguilles d'une
-# montre. Les sommets tombent sur le nu des murs du modèle : cloison du cellier (x 327), mur ouest du WC (x 382),
-# décroché sud-est (x 341, y 240), mur sud (y 252) ; y 115 est la limite cuisine / cellier de l'accueil.
+# montre. Les sommets tombent sur le nu des murs du modèle : mur ouest du WC (x 382), décroché sud-est (x 341, y 240), mur sud
+# (y 252). La limite entre cuisine et cellier (x 327, y 115) est celle de l'accueil : elle date de l'ancienne cloison, à 3 du
+# petit mur et 4 de C1 dessinés depuis la V13.39 ; les deux surfaces réunies ne changent pas.
 SOL = [(0, 0), (327, 0), (327, 115), (382, 115), (382, 240), (341, 240), (341, 252), (0, 252)]
 # Cuisine et cellier réunis (APPART, cellier compris) : le mini-plan « Position » montre les deux, caméras du
 # cellier comprises
@@ -29,11 +30,12 @@ SURFACE = abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(SOL, SOL[1:] +
 
 # Ouvertures, sur le modèle de pieces/entree/piece.py : mur, ouverture (a → b le long du mur), face (coordonnée du nu
 # du mur côté cuisine), type. Porte de l'entrée : la baie du mur sud (x 228 → 306 ; l'entrée la note 8 → 87 dans son
-# repère, 1 cm d'écart laissé tel quel). Porte du cellier : la baie de la cloison du cellier.
+# repère, 1 cm d'écart laissé tel quel). Porte du cellier : de la fin du petit mur à C1.
 PORTES = [
     dict(nom="entree", piece="Entrée", mur="s", face=252, a=modele.ENTREE["x0"], b=modele.ENTREE["x1"],
          type="galandage"),
-    dict(nom="cellier", piece="Cellier", mur="e", face=320, a=modele.BAIE_Y0, b=modele.BAIE_Y1, type="pliante"),
+    dict(nom="cellier", piece="Cellier", mur="e", face=320, a=modele.BAIE_Y0, b=modele.BAIE_Y1,
+         type="coulissante"),
 ]
 
 # ------------------------------------------------------------------ caméras, communes aux documents

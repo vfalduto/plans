@@ -4,7 +4,9 @@ import re
 
 import pytest
 
+from pieces.cuisine import modele as M
 from pieces.cuisine.amenagement import dessins
+from pieces.cuisine.dessin import aire
 from tests.cuisine_anciens import FIXTURES
 
 ARIA = "Légende de l'appelant"
@@ -57,7 +59,7 @@ def test_sans_point_median():
     for nom, d in DESSINS.items():
         assert "·" not in d(), nom
     assert "·" not in dessins.REGLE_LEGENDE
-    assert "cellier, 1,44 m²" in dessins.plan_svg(ARIA)
+    assert f"cellier, {aire(M.CELLIER_SOL) / 1e4:.2f} m²".replace(".", ",") in dessins.plan_svg(ARIA)
     assert "L2, LED" in dessins.coupe_elec_nord(ARIA)
 
 

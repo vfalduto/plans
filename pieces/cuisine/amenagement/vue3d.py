@@ -154,7 +154,7 @@ def _planches():
         else:
             ajouter(objet, **_forme(nom, morceaux))
     for objet, *boite in complements():
-        if objet not in faits and not objet.startswith("ext_") and "pliante_replie" not in objet:
+        if objet not in faits and not objet.startswith("ext_"):
             ajouter(objet, b=[_r(v) for v in boite])
     # électricité : un cube au point du modèle
     for rep, x, y, z, *_ in M.PRISES:
@@ -191,9 +191,12 @@ def _fiches():
     for nom, bs in boites.items():
         e = dict(zip(("x0", "x1", "y0", "y1", "z0", "z1"), facades.get(nom) or _union(bs)))
         fiches[nom] = [cotes_meuble(e) + " cm", *contenus.get(nom, [])]
-    pliante = M.PLIANTE
-    fiches["Porte du cellier"][0] = (f"Deux vantaux de {cote(pliante['l'])} × {cote(pliante['z1'] - pliante['z0'])}, "
-                                     f"épaisseur {cote(pliante['ep'])} cm")
+    p = M.PORTE
+    fiches["Porte du cellier"] = [f"Deux portes de {cote(p['l'])} × {cote(p['h'])}, épaisseur {cote(p['ep'])} cm",
+                                  f"Ouverte, elle laisse {cote(M.PASSAGE_CELLIER)}. La première roule d'abord seule, puis entraîne la "
+                                  "seconde ; ici, elles partent ensemble.", reprise.texte_porte()]
+    fiches["Petit mur du cellier"].append(f"Avec la poche et la joue : {cote(M.EP_MUR_CELLIER)} d'épaisseur. "
+                                          f"Il finit au ras du plan de B6 et des étagères, à {cote(M.LIGNE_CELLIER)} du mur du fond.")
     for m in E.mobiles():
         bloc = next((b for b in M.MEUBLES if m.boites[0][0] == f"{b.role}__{b.nom}"), None)
         if bloc and getattr(bloc, "poignee", "") == "tiroir" and not m.axe:
@@ -250,11 +253,12 @@ def donnees() -> dict:
     chef = [rang[id(m.dans)] if m.dans else i for i, m in enumerate(mobiles)]
     genes = sorted({(chef[a], chef[b]) for a, b in E.conflits()})
     marque = dict(n="C1, caisson", t=reprise.MARQUE, p=[M.COL_X - 2, (c1.y0 + c1.y1) / 2, M.COL_Z1 - 14])
+    essai = dict(n="Porte du cellier", t=reprise.MARQUE_PORTE, p=[M.X_CLOISON - 2, (M.BAIE_Y0 + M.BAIE_Y1) / 2, M.H_LINTEAU + 12])
     planches = _planches()
     return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
                 couches=[dict(id=i, voile=v) for i, _, v in COUCHES],
                 modele=dict(planches=planches, mobiles=[_mobile(m, rang) for m in mobiles], genes=genes, fiches=_fiches(),
-                            marques=[marque]))
+                            marques=[marque, essai]))
 
 
 def vue() -> Vue:

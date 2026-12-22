@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.38"
+VERSION = "V13.39"
 H = 250  # hauteur sous plafond
 
 
@@ -98,55 +98,101 @@ ENVELOPPE = [
     Bloc("ardoise", "tableau_noir", 142, 223, 241.5, 242, 120, 200),
     Bloc("aimant", "zone_aimantee", 142, 223, 241.5, 242, 70, 118),
 ]
-# ------------------------------------------------------------------ cellier : cloison et porte
-# Un retour de cloison (x 320 → 327) garde le passage des réseaux, qui longent le mur nord à h 43–50 ; la baie va de
-# là au flanc nord de la première colonne, sous un linteau à h 204 (V13.4 : y 48 → 110, voir plus bas).
-# V11.40 : PORTE DE PLACARD PLIANTE à deux vantaux de 36 (2,5 d'épaisseur), posée sans dormant sur un rail haut côté
-# cuisine (x 318,5). Pivot contre le retour de cloison, au nord ; en s'ouvrant, les deux vantaux se replient l'un
-# contre l'autre et se rangent côté cuisine, perpendiculaires à la baie, devant le coffre des réseaux (x 282 → 318,5,
-# y 8 → 13). Côté cellier, ils heurteraient le rayonnage nord. Le vantail du pivot balaie un quart de cercle de 36
-# côté cuisine. Poignée au sud, côté C1 (V13.0).
-# V13.0 : C3 supprimée ; la porte descend de 45 vers le sud : le retour de cloison s'allonge d'autant (y 0 → 53, mur
-# neuf de 45) et la baie va jusqu'au flanc nord de C1 (y 120), soit 67 (6 de moins : C1 + C2 = 120 tiennent juste
-# entre la baie et le décroché du mur sud, y 240).
-PORTE_TITRE = "porte pliante sur ferrure Mantion Tango, 2 vantaux repliés au nord"
-DECALAGE_PORTE = 40                             # porte du cellier décalée vers le sud (V13.0 : 45 ; V13.4 : 40)
-CLOISON_Y1, MONTANT, _charnieres = 8 + DECALAGE_PORTE, 0, []          # plus de vantail battant
+# ------------------------------------------------------------------ cellier : petit mur et porte coulissante (V13.39)
+# Deux portes suspendues à un rail double glissent derrière un petit mur de 42 ; la première entraîne la seconde. Le mur est
+# un simple panneau de 1,8, sans cadre : ses tasseaux sont côté cuisine, cachés derrière les fileurs de B6 et de H5. Côté
+# cellier, une joue ferme la poche et porte les étagères. Le mur, le plan de B6 et les étagères s'arrêtent sur la même ligne.
+# Rien n'est construit. À essayer avant (voir amenagement/porte_cellier.py : découpe, montage, achats, essai).
+# (Avant : cloison de 7 longue de 48, porte pliante Mantion Tango.)
+X_CLOISON = 320                                 # nu ouest du petit mur : fin de la rangée nord
+LIGNE_CELLIER = 42                              # bout du mur, du plan de B6 et des étagères du cellier
+EP_PANNEAU = 1.8                                # mur, linteau, joue et portes : le même contreplaqué
+POCHE = 6.5                                     # vide entre le mur et la joue : la place du rail double (mesurée sur la notice)
+X_POCHE = X_CLOISON + EP_PANNEAU                # la poche : x 321,8 → 328,3
+X_JOUE = X_POCHE + POCHE
+X_CELLIER = round(X_JOUE + EP_PANNEAU, 1)       # nu côté cellier : x 330,1, soit 10,1 en tout
+EP_MUR_CELLIER = round(X_CELLIER - X_CLOISON, 1)
+CLOISON_Y1 = LIGNE_CELLIER
 C3_L = 0                                        # V13.0 : C3 (colonne tiroirs à l'anglaise) supprimée
-# V13.1 : fileur de 10 entre C2 et le mur sud (décroché, y 240) : la porte du frigo s'ouvre à 90° sans toucher le
-# fileur de l'entrée ; C1 et C2 remontent de 10, pris sur la baie (57, vantaux de 28, passage 50), le mur reste à 45
-# V13.4 : mur neuf réduit à 40 (retour de cloison y 0 → 48) : baie 62 (y 48 → 110), vantaux de 30,5, passage 55
-# V13.5 : fileur réduit à 5 (baie 67) ; ouverture du frigo calculée plus bas (FRIGO_ANGLES)
+# V13.1 : fileur entre C2 et le mur sud (décroché, y 240) : la porte du frigo s'ouvre à 90° sans toucher le fileur de
+# l'entrée ; réduit à 5 en V13.5 ; ouverture du frigo calculée plus bas (FRIGO_ANGLES)
 FILEUR_C2 = 5
-JOUE_C2 = 240 - FILEUR_C2 - 2 * 60              # face nord de la colonne la plus au nord (C1), y 110
-BAIE_Y0, BAIE_Y1 = CLOISON_Y1, JOUE_C2 - MONTANT
-# V13.7 : fermée, la porte est dans l'épaisseur de la cloison, au nu du mur côté cuisine (vantaux x 320 → 322,5)
-# V13.14 : modèle réel, ferrure Mantion TANGO40-120 (« système coulissant pliant pour portes de séparation et portes
-# de placard ») : 2 panneaux de 16 à 40 mm, 40 kg chacun, 750 de large au plus ; rail alu 33 × 27 vissé sous le
-# linteau, pivots haut et bas au nord, une monture à roulements au bout libre, pas de rail au sol. Notice : baie
-# B = 2 Lp + 1,2 + J (mm ; J = 4 pour 16 à 22 d'épaisseur), H = Hp + 64 (rail 33 + jeu 20, jeu au sol 11).
-# Panneaux de 19 (mélaminé ou plaqué chêne, à faire découper) : Lp = (670 − 1,2 − 4) / 2 ≈ 332, Hp = 2040 − 64 = 1976.
-DORMANT, EP_VANTAIL = 0, 1.9                    # pas de dormant
-X_PORTE = 320 + EP_VANTAIL / 2                  # rail de la porte pliante (axe des vantaux fermés), x 320,95
-TANGO = dict(ref="TANGO40-120", nom="Mantion Tango", rail=(3.3, 2.7), jeu_haut=2.0, jeu_bas=1.1, j=0.4, joint=0.12,
-             prix="≈ 110 € TTC (Bricozor, kit 2 panneaux)",
-             notice="https://cdn.chausson.fr/catalog-document/67dbd044-7a74-4311-8f35-f17acf5a8f4f/notice-20commerciale-20-"
-                    "20ensemble-20coulissant-20pour-20porte-20de-20placard-20tango-20-20mantion.pdf",
-             achat="https://www.bricozor.com/vantail-40-kg-portes-pliantes-meubles-interieur-serie-tango-kit-complet-mantion.html")
-_hl = 204                                      # sous-face du linteau
-PLIANTE = dict(rail=X_PORTE, y0=BAIE_Y0, y1=BAIE_Y1, l=round((BAIE_Y1 - BAIE_Y0 - TANGO["joint"] - TANGO["j"]) / 2, 1),
-               ep=EP_VANTAIL, z0=TANGO["jeu_bas"], z1=_hl - TANGO["rail"][0] - TANGO["jeu_haut"],
-               mi=60)   # état mi-ouvert : vantail du pivot tourné de 60° vers la cuisine
-ACCORDEON = None
-VANTAUX_L = [BAIE_Y1 - BAIE_Y0]
-CELLIER_VANTAUX = []
+C1_L, C2_L = 64, 60                             # V13.39 : C1 élargie de 4 vers le nord pour le lave-vaisselle
+COL_Y0, COL_Y1 = 240 - FILEUR_C2 - C2_L, 240    # face nord de C2 (y 175), fin du fileur
+JOUE_C2 = COL_Y0 - C1_L                         # face nord de la colonne la plus au nord (C1), y 111
+BAIE_Y0, BAIE_Y1 = CLOISON_Y1, JOUE_C2
+H_LINTEAU = 204                                 # sous-face du linteau, qui cache le rail
+# Les deux portes : « second » côté cuisine (il suit), « premier » côté cellier (on le tire). Fermées, elles se recouvrent
+# entre elles et derrière le mur ; ouvertes, elles sont dans la poche, au ras du mur.
+_jeu_c1 = 0.2                                   # joint contre C1, porte fermée
+PORTE = dict(l=39.5, h=204, ep=EP_PANNEAU, z0=0.9, x_second=X_POCHE + 0.47, x_premier=X_POCHE + 3.42, kg_m3=600)
+PORTE.update(
+    course=round((JOUE_C2 - _jeu_c1 - LIGNE_CELLIER) / 2, 2),        # chacune : le premier la fait seul, puis avec le second
+    range=LIGNE_CELLIER - PORTE["l"],                                # y du bord nord des portes rangées (cale 1,8 + patins 0,7)
+    kg=round(PORTE["l"] * PORTE["h"] * PORTE["ep"] * PORTE["kg_m3"] / 1e6, 1))
+PORTE["recouvrement"] = round(PORTE["l"] - PORTE["course"], 1)
+# y du bord nord de (second, premier) dans chaque état ; à moitié : le premier a roulé seul et va accrocher le second
+PORTE_ETATS = {"ouverte": (PORTE["range"], PORTE["range"]),
+               "mi-ouverte": (PORTE["range"] + PORTE["course"],) * 2,
+               "fermee": (PORTE["range"] + PORTE["course"], PORTE["range"] + 2 * PORTE["course"])}
+
+
+def passage_porte(etat):
+    """Ce qui reste ouvert entre les portes (ou le mur) et C1."""
+    return round(BAIE_Y1 - max(CLOISON_Y1, *(y + PORTE["l"] for y in PORTE_ETATS[etat])), 1)
+
+
+# tuyaux de l'évier : ils traversent le mur, la poche et la joue dans les premiers cm contre le mur du fond
+TROU_TUYAUX = dict(prof=6.7, z0=38, z1=54)      # ouvert vers le mur du fond
+ENCOCHE_PORTE = 4.2                             # la même hauteur, dans chaque porte (rangées à 2,5 du mur du fond)
+DOIGTS = dict(prof=8, z0=108, z1=122)           # découpe de la joue : attraper la porte rangée
+RAIL_Z0, CHEVRON_Z0, CHEVRON_H, CHEVRON_P = H_LINTEAU + 1, H_LINTEAU + 5, 7.5, 6.3
+TASSEAU = 4.4
+_ys2, _ys1 = PORTE_ETATS["fermee"]
+_zp = (PORTE["z0"], PORTE["z0"] + PORTE["h"])
+_t, _xt, _yf, _yp = TASSEAU, X_CLOISON - TASSEAU, 37.6, 34.6   # devant les fileurs (y 37,6) et derrière la plinthe (y 34,6)
 ENVELOPPE += [
-    Bloc("cloison", "cloison_cellier", 320, 327, 0, CLOISON_Y1, 0, H),
-    Bloc("linteau", "linteau_cellier", 320, 327, BAIE_Y0, BAIE_Y1, 204, H),
-    # porte pliante fermée (deux vantaux dans la baie) ; repliée, voir PLIANTE
-    Bloc("porte", "cellier_pliante", X_PORTE - EP_VANTAIL / 2, X_PORTE + EP_VANTAIL / 2, BAIE_Y0, BAIE_Y1, PLIANTE["z0"],
-         PLIANTE["z1"]),
+    Bloc("cloison", "cloison_cellier", X_CLOISON, X_POCHE, 0, CLOISON_Y1, 0, H_LINTEAU),
+    # un seul panneau au-dessus du mur et du passage ; le raccord, à 204, est derrière H5
+    Bloc("linteau", "linteau_cellier", X_CLOISON, X_POCHE, 0, BAIE_Y1, H_LINTEAU, H),
+    # la joue monte jusqu'en haut du rayonnage du cellier : elle remplace son montant ouest
+    Bloc("cloison", "joue_cellier", X_JOUE, X_CELLIER, 0.5, LIGNE_CELLIER, 0, 243),
+    Bloc("ossature", "cale_cellier", X_POCHE, X_JOUE, 0, 1.8, 0, H_LINTEAU),      # contre le mur du fond : l'arrêt des portes
+    Bloc("ossature", "chevron_cellier", X_POCHE, X_POCHE + CHEVRON_P, 0, BAIE_Y1, CHEVRON_Z0, CHEVRON_Z0 + CHEVRON_H),
+    Bloc("ossature", "tasseau_cellier_linteau", X_POCHE, X_POCHE + _t, 0, BAIE_Y1, H - _t, H),
+    *(Bloc("ossature", f"gousset_cellier_{k + 1}", X_POCHE, X_POCHE + CHEVRON_P, y, y + EP_PANNEAU, CHEVRON_Z0 + CHEVRON_H, H - _t)
+      for k, y in enumerate((2, 54, BAIE_Y1 - 4))),
+    # tasseaux côté cuisine, dans le vide de 10 derrière les fileurs : le mur se visse dessus depuis la poche
+    Bloc("ossature", "tasseau_cellier_sol", _xt, X_CLOISON, _t, _yp - 1.6, 0, _t),
+    Bloc("ossature", "tasseau_cellier_fond_bas", _xt, X_CLOISON, 0, _t, 0, TROU_TUYAUX["z0"]),
+    Bloc("ossature", "tasseau_cellier_fond_milieu", _xt, X_CLOISON, 0, _t, TROU_TUYAUX["z1"], 88),
+    Bloc("ossature", "tasseau_cellier_avant_bas", _xt, X_CLOISON, _yf - _t, _yf, 8, 88),
+    Bloc("ossature", "tasseau_cellier_fond_haut", _xt, X_CLOISON, 0, _t, 157, H),
+    Bloc("ossature", "tasseau_cellier_avant_haut", _xt, X_CLOISON, _yf - _t, _yf, 157, H),
+    Bloc("ossature", "tasseau_cellier_plafond", _xt, X_CLOISON, _t, _yf - _t, H - _t, H),
+    Bloc("rail", "rail_cellier", X_POCHE, X_POCHE + 5.4, 0.5, BAIE_Y1 - 0.5, RAIL_Z0, CHEVRON_Z0),
+    Bloc("porte", "cellier_second", PORTE["x_second"], PORTE["x_second"] + PORTE["ep"], _ys2, _ys2 + PORTE["l"], *_zp),
+    Bloc("porte", "cellier_premier", PORTE["x_premier"], PORTE["x_premier"] + PORTE["ep"], _ys1, _ys1 + PORTE["l"], *_zp),
 ]
+PANNEAUX_PORTE = ("cellier_second", "cellier_premier")
+# morceaux ôtés d'un panneau debout : nom -> [(côté « n » ou « s », profondeur, z0, z1)]
+_tuyaux = ("n", TROU_TUYAUX["prof"], TROU_TUYAUX["z0"], TROU_TUYAUX["z1"])
+ENCOCHES = {"cloison_cellier": [_tuyaux],
+            "joue_cellier": [("n", TROU_TUYAUX["prof"] - 0.5, *_tuyaux[2:]), ("s", DOIGTS["prof"], DOIGTS["z0"], DOIGTS["z1"])],
+            **{n: [("n", ENCOCHE_PORTE, *_tuyaux[2:])] for n in PANNEAUX_PORTE}}
+
+
+def tranches(b):
+    """Les boîtes d'un panneau à encoches, de bas en haut : (x0, x1, y0, y1, z0, z1)."""
+    encoches = ENCOCHES.get(b.nom, [])
+    zs = sorted({b.z0, b.z1, *(z for _, _, *h in encoches for z in h)})
+    res = []
+    for z0, z1 in zip(zs, zs[1:]):
+        ici = {c: p for c, p, a, h in encoches if a <= z0 and z1 <= h}
+        res.append((b.x0, b.x1, b.y0 + ici.get("n", 0), b.y1 - ici.get("s", 0), z0, z1))
+    return res
+
+
 # Ballon d'eau chaude existant Ø 50 dans la niche du cellier (h 90 → 210). (La variante ballon extra-plat au WC a été
 # retirée en V11.39.)
 PLAT = False
@@ -162,8 +208,9 @@ CLOISONS_DEPOSEES = [
     Bloc("depose", "cellier_placard", 335, 382, 100, 110, 0, H),
 ]
 # sol du cellier fermé (jusqu'au dos des portes, moins la chute, + niche du ballon x 434 → 484, y 44 → 100)
-CELLIER_SOL = [(327, 0), (434, 0), (434, 44), (484, 44), (484, 100), (382, 100), (382, JOUE_C2),
-               (325.5, JOUE_C2), (325.5, CLOISON_Y1), (327, CLOISON_Y1)]
+_dos = PORTE["x_premier"] + PORTE["ep"]
+CELLIER_SOL = [(X_CELLIER, 0), (434, 0), (434, 44), (484, 44), (484, 100), (382, 100), (382, JOUE_C2),
+               (_dos, JOUE_C2), (_dos, CLOISON_Y1), (X_CELLIER, CLOISON_Y1)]
 ZONES = []
 WC = [(392, 110), (484, 110), (484, 252), (392, 252)]
 FENETRE = dict(y0=58, y1=200, allege=106, linteau=215)
@@ -230,7 +277,6 @@ def meuble_haut_nord(nom, x0, largeur, contenu=("", "")):
 ECART_OUEST = 10
 LARGEURS_BAS = [20, 60, 60, 60, 60, 40]
 N_BAS, N_HAUTS = len(LARGEURS_BAS), 5
-X_CLOISON = 320                                 # nu ouest du retour de cloison du cellier : fin de la rangée nord
 B_ETROIT, P_ETROIT = 6, 37.6                    # B6 : METOD 36,6 + rail 1 (façade 2 : P39,6 ; V13.31, P38 avant)
 P_BAS = {B_ETROIT: P_ETROIT}
 _X_BAS = [ECART_OUEST + sum(LARGEURS_BAS[:i]) for i in range(N_BAS + 1)]   # bords des meubles bas
@@ -275,12 +321,14 @@ def sur_bas(n):
 # plan de travail 4, P63,5 (débord 1,5 devant les façades, V13.31 ; P62 avant), sur toute la rangée basse
 PT_Z1 = CAISSON_H + 4
 MEUBLES.append(Bloc("plan", "plan_nord", 0, sur_bas(B_EVIER)[1], 0, P_PLAN, CAISSON_H, PT_Z1))   # jusqu'au mur ouest
-# V13.0 : plan P42 au-dessus de B6 et de son fileur, jusqu'au retour de cloison (plan de mur à mur)
-P_PLAN_ETROIT = P_ETROIT + FACADE + DEBORD_PLAN   # 41,1
+# V13.0 : plan P42 au-dessus de B6 et de son fileur, jusqu'au petit mur du cellier (plan de mur à mur) ; V13.39 : au ras du
+# bout de ce mur (débord de 2,4 au lieu de 1,5)
+P_PLAN_ETROIT = LIGNE_CELLIER
 MEUBLES.append(Bloc("plan", "plan_b6", sur_bas(B_ETROIT)[0], X_CLOISON, 0, P_PLAN_ETROIT, CAISSON_H, PT_Z1))
 # fileur Canopée entre B6 et le retour de cloison (15 en V13.0, 10 en V13.2) (dans le plan des façades), socle prolongé dessous
 FILEUR_EST = X_CLOISON - sur_bas(B_ETROIT)[1]
-MEUBLES.append(Bloc("socle", "socle_fileur_est", sur_bas(B_ETROIT)[1], X_CLOISON, 0, P_ETROIT - 3, 0, SOCLE))
+# (la planche seule : derrière elle passe un tasseau du petit mur)
+MEUBLES.append(Bloc("socle", "socle_fileur_est", sur_bas(B_ETROIT)[1], X_CLOISON, P_ETROIT - 3 - 1.6, P_ETROIT - 3, 0, SOCLE))
 MEUBLES.append(Bloc("joue", "fileur_est", sur_bas(B_ETROIT)[1], X_CLOISON, P_ETROIT, P_ETROIT + FACADE, SOCLE, CAISSON_H))
 # fileur Canopée de 25 entre B1 et le mur ouest (dans le plan des façades), socle prolongé dessous
 MEUBLES.append(Bloc("socle", "socle_fileur_ouest", 0, ECART_OUEST, 0, P_CAISSON - 3, 0, SOCLE))
@@ -318,7 +366,7 @@ equiper(B_ETROIT, "placard")   # V13.8 : porte au lieu de 3 tiroirs
 # Pose type IKEA METOD : pas de vide technique (1 cm de jeu derrière les caissons). Le LV est repiqué sur l'évier
 # (vidange sur le siphon, robinet d'arrêt dans B4) : aucun tuyau derrière sa niche. À l'est de l'évier (V11.35, plus de
 # B5), les tuyaux passent dans un coffre bas couleur des murs (P8, h 0 → 55) contre le mur nord jusqu'à la cloison,
-# puis dans le retour de cloison de 8 au nord de la porte du cellier.
+# puis ils traversent le petit mur, la poche de la porte et la joue, au ras du mur du fond (TROU_TUYAUX).
 # Tout longe les murs, en partie basse. Alimentation EF/EC (à 3 des murs) : de la nourrice sous le ballon, le long du
 # retour sud du mur nord de l'alcôve (y 44), puis de sa face ouest (x 434), puis du mur nord jusqu'à l'évier.
 # Évacuation (à 4 du mur nord dans la cuisine, à 12 des murs au-delà de la nourrice) : le long du mur nord, de la face ouest et du retour sud de
@@ -350,8 +398,8 @@ ZONE_TECH = 30
 # V13.8 : machine à café (expresso automatique, environ 24 × 36 × h 36) sur le plan de B6, contre la crédence ; 26 de
 # dégagement sous H5
 # V13.20 : crédence en retour sur le mur ouest (y 0 → 58, jusqu'à la fenêtre) et sur la face ouest du retour de
-# cloison du cellier, à l'est de la machine à café (y 0 → 42, profondeur du plan de B6) ; même hauteur (plan → hauts)
-CREDENCE_RETOURS = dict(ouest=58, est=P_PLAN_ETROIT)   # V13.31 : est 42 → 41,1
+# cloison du cellier (V13.39 : le petit mur), à l'est de la machine à café, sur la profondeur du plan de B6 ; même hauteur
+CREDENCE_RETOURS = dict(ouest=58, est=P_PLAN_ETROIT)
 CAFE = dict(x0=sur_bas(B_ETROIT)[0] + 8, x1=sur_bas(B_ETROIT)[0] + 32, y0=3, y1=39, h=36)
 MEUBLES.append(Bloc("cafetiere", "machine_cafe", CAFE["x0"], CAFE["x1"], CAFE["y0"], CAFE["y1"], PT_Z1, PT_Z1 + CAFE["h"]))
 # V13.0 : plus de coffre des réseaux : B6 et son fileur les recouvrent jusqu'au retour de cloison (fond de B6 découpé)
@@ -401,7 +449,7 @@ FRIGO_Z1 = SOCLE_COL + 178  # niche du réfrigérateur intégrable (178), h 8 �
 # V13.0 : C3 supprimée, C1 et C2 descendent jusqu'au décroché : C1 y 120 → 180, C2 y 180 → 240
 # V13.1 : fileur de 10 au sud de C2 : C1 y 110 → 170, C2 y 170 → 230, fileur y 230 → 240
 # V13.5 : fileur de 5 : C1 y 115 → 175, C2 y 175 → 235, fileur y 235 → 240
-COL_Y0, COL_Y1 = JOUE_C2 + 60, 240
+# V13.39 : C1 y 111 → 175 (64), C2 et le fileur ne bougent pas (JOUE_C2, COL_Y0, COL_Y1 : en tête, avec la porte)
 
 
 _COLONNES_CONTENU = {("c1", "tiroir_1"): "LV, torchons, sacs", ("c1", "lv"): "lave-vaisselle intégré",
@@ -435,12 +483,12 @@ LV = dict(ref="Bosch SMV4EVX36F", nom="Série 4 Serenity Silence Plus", h=81.5, 
 # façade du LV de 72 (le maximum moins 0,5) sous le micro-ondes ; les 10 de plinthe de l'appareil (niche h 56 → 66)
 # sont cachés par la façade du tiroir, qui monte de 56 à 66 devant eux
 LV_PORTE_Z0 = MO_Z0 - 72
-EP_METOD = 1.8   # panneau d'un caisson IKEA METOD (déduit) : une colonne de 60 n'a que 56,4 dedans
-colonne_est("c1", JOUE_C2, 60, [
+EP_METOD = 1.8   # panneau d'un caisson IKEA METOD (déduit) : une colonne de 60 n'a que 56,4 dedans ; C1, à 64, en a 60,4
+colonne_est("c1", JOUE_C2, C1_L, [
     ("facade_col", "tiroir_1", SOCLE_COL, LV_PORTE_Z0), ("facade_col", "lv", LV_PORTE_Z0, MO_Z0), ("micro_onde", "micro_onde", MO_Z0, MO_Z1),
     ("facade_col", "porte_haute", MO_Z1, COL_Z1)], "C1 LV + MO")
 # C2 : réfrigérateur intégrable (niche 178), porte de rangement au-dessus
-colonne_est("c2", COL_Y0, 60, [
+colonne_est("c2", COL_Y0, C2_L, [
     ("facade_col", "frigo", SOCLE_COL, FRIGO_Z1), ("facade_col", "porte_haute", FRIGO_Z1, COL_Z1)], "C2 frigo")
 # V13.0 : C3 (colonne de 39 à tiroirs à l'anglaise) supprimée ; son contenu passe dans B6 et H5, les bocaux et vases au
 # cellier.
@@ -552,13 +600,15 @@ CHAISE = dict(l=42, p=42)
 EP = 2  # épaisseur des tablettes et montants
 
 
-def rayonnage(nom, x0, x1, y0, y1, zs, montants_en_x=True, z1=RAYON_Z1, contenus=(), arrondi=0):
+def rayonnage(nom, x0, x1, y0, y1, zs, montants_en_x=True, z1=RAYON_Z1, contenus=(), arrondi=0, premier=True):
     """Montants toute hauteur aux deux bouts + tablettes aux hauteurs zs (dessus de tablette = z + EP).
-    arrondi : tablettes arrondies à l'angle (x0, y1), montant de ce bout raccourci d'autant."""
+    arrondi : tablettes arrondies à l'angle (x0, y1), montant de ce bout raccourci d'autant. premier=False : pas de montant
+    au bout ouest, une paroi en tient lieu."""
     if montants_en_x:
-        MEUBLES.append(Bloc("montant", f"montant_{nom}_1", x0, x0 + EP, y0, y1 - arrondi, 0, z1))
+        if premier:
+            MEUBLES.append(Bloc("montant", f"montant_{nom}_1", x0, x0 + EP, y0, y1 - arrondi, 0, z1))
         MEUBLES.append(Bloc("montant", f"montant_{nom}_2", x1 - EP, x1, y0, y1, 0, z1))
-        xi0, xi1, yi0, yi1 = x0 + EP, x1 - EP, y0, y1
+        xi0, xi1, yi0, yi1 = x0 + (EP if premier else 0), x1 - EP, y0, y1
     else:
         MEUBLES.append(Bloc("montant", f"montant_{nom}_1", x0, x1, y0, y0 + EP, 0, z1))
         MEUBLES.append(Bloc("montant", f"montant_{nom}_2", x0, x1, y1 - EP, y1, 0, z1))
@@ -587,13 +637,14 @@ for k, (xc, tete) in enumerate(BALAIS):
 
 # V13.22 : entretien (rien depuis le retrait du rayonnage sud en V13.6). Étagère P15 sur consoles contre le mur nord du
 # WC (y 85 → 100, x 382 → 434), deux tablettes à h 170 et 195 au-dessus de la tête haute des balais (h 160) : produits
-# ménagers, à part de la nourriture ; seau dans l'angle sud-est du cellier, contre C1 et le mur du WC.
+# ménagers, à part de la nourriture. V13.39 : le seau quitte l'angle sud-est, où C1 élargie arrive ; il va sous la première
+# tablette du rayonnage nord, à l'ouest, contre la joue de la porte : le passage reste libre.
 ENTRETIEN = dict(x0=382, x1=434, y0=100 - 15, y1=100, zs=[170, 195],
                  contenus=["produits ménagers, gants", "recharges, chiffons, sacs d'aspirateur"])
 for k, (z, c) in enumerate(zip(ENTRETIEN["zs"], ENTRETIEN["contenus"])):
     MEUBLES.append(Bloc("etagere", f"etag_entretien_{k + 1}", ENTRETIEN["x0"], ENTRETIEN["x1"], ENTRETIEN["y0"],
                         ENTRETIEN["y1"], z, z + 2, contenu=c))
-SEAU = Cyl("seau", "seau", 367, 100, 14, 0, 30)    # x 353 → 381, y 86 → 114
+SEAU = Cyl("seau", "seau", X_CELLIER + 14.2, 26, 14, 0, 30)    # sous les tuyaux (h 41)
 MEUBLES.append(SEAU)
 
 # Rayonnage toute hauteur P40 contre le mur nord, jusqu'au mur de l'alcôve (x 434) : 6 tablettes, la première à h 60
@@ -603,17 +654,19 @@ MEUBLES.append(SEAU)
 # V11.41 : rayonnage raccourci de 40 côté entrée (il part de x 367, toujours arrondi) ; les balais prennent la place
 # V13.0 : prolongé jusqu'au retour de cloison (x 327), allongé de 40 : son bout ouest est contre le mur (y 0 → 48),
 # l'arrondi n'a plus d'angle à adoucir
-_nord_x0 = 327
+# V13.39 : il part de la joue de la porte, qui remplace son montant ouest, et passe de 40 à 42 de profondeur : même ligne que
+# le petit mur et que le plan de B6
+_nord_x0 = X_CELLIER
 # Contenu de chaque tablette (de bas en haut) et du sol sous la première tablette.
-RAYON_NORD = dict(x0=_nord_x0, x1=434, y0=0, y1=40, zs=[60, 96, 132, 168, 204, 238],
-                  contenus=["packs d'eau, bouteilles, lait", "conserves, bocaux, sauces",
+RAYON_NORD = dict(x0=_nord_x0, x1=434, y0=0, y1=LIGNE_CELLIER, zs=[60, 96, 132, 168, 204, 238],
+                  contenus=["packs d'eau, lait, pommes de terre, oignons", "conserves, bocaux, sauces",
                             "réserves : pâtes, riz, farine, sucre", "biscuits, apéritif",
                             "papier, petit électroménager rare (raclette, gaufrier)", ""],
-                  sol="pommes de terre, oignons (à l'ouest), aspirateur couché (à l'est)")
+                  sol="seau (à l'ouest), aspirateur couché (à l'est)")
 # V11.37 : angle côté entrée arrondi (R 30) : on ne se cogne pas en entrant ; V13.0 : contre le mur, plus d'arrondi
 ARRONDI_NORD = 0
-L_NORD = rayonnage("nord", RAYON_NORD["x0"], RAYON_NORD["x1"], RAYON_NORD["y0"], RAYON_NORD["y1"], RAYON_NORD["zs"],
-                   contenus=RAYON_NORD["contenus"], arrondi=ARRONDI_NORD)
+L_NORD = round(rayonnage("nord", RAYON_NORD["x0"], RAYON_NORD["x1"], RAYON_NORD["y0"], RAYON_NORD["y1"], RAYON_NORD["zs"],
+                   contenus=RAYON_NORD["contenus"], arrondi=ARRONDI_NORD, premier=False), 1)
 # V11.36 : second rayonnage toute hauteur contre le mur nord du WC (y 100), de C3 (x 382) au retour de l'alcôve
 # (x 434), mêmes hauteurs de tablettes ; V11.39 : réduit à P19 pour affleurer le flanc nord de C3 (y 81), ce qui laisse
 # 41 (y 40 → 81) entre les deux rayonnages pour atteindre la niche
@@ -623,43 +676,24 @@ L_NORD = rayonnage("nord", RAYON_NORD["x0"], RAYON_NORD["x1"], RAYON_NORD["y0"],
 # vases ; seau et produits d'entretien au sol) reste à replacer
 RAYON_SUD, L_SUD = None, 0
 
-MEUBLES.append(Bloc("tech", "coffre_technique", 418, 434, 40, 62, 0, ZONE_TECH))
+MEUBLES.append(Bloc("tech", "coffre_technique", 418, 434, LIGNE_CELLIER, 62, 0, ZONE_TECH))
 
 # V13.8 : aspirateur dans l'angle sud-est du cellier (contre le flanc de C1, à quelques cm du mur du WC et des tuyaux
 # du LV qui y descendent à x 378) ; prise P12 au-dessus des tuyaux.
 # V13.9 : traîneau avec sac type Rowenta Silence Force (RO6841EA : 47,7 × 27,3 × h 26,1).
 # V13.10 : rangé sous la première tablette du rayonnage nord (h 60), au bout est, couché (h 26 : sous les tuyaux qui
 # longent le mur à h 41 → 50 et à l'ouest de leur descente à x 422) ; tube et brosse posés au sol devant et à côté
-ASPI = dict(x0=356, x1=420, y0=8, y1=39)
+ASPI = dict(x0=360, x1=420, y0=8, y1=39)          # V13.39 : 356 → 360, le seau est à côté
 MEUBLES += [
     Bloc("aspirateur", "aspirateur_bloc", ASPI["x1"] - 47.7, ASPI["x1"], ASPI["y0"], ASPI["y0"] + 27.3, 0, 26.1),
-    Bloc("aspirateur", "aspirateur_tube", ASPI["x1"] - 62, ASPI["x1"] - 2, ASPI["y1"] - 3.5, ASPI["y1"], 0, 3.5),
+    Bloc("aspirateur", "aspirateur_tube", ASPI["x1"] - 61, ASPI["x1"] - 1, ASPI["y1"] - 3.5, ASPI["y1"], 0, 3.5),
     Bloc("aspirateur", "aspirateur_brosse", ASPI["x0"], ASPI["x0"] + 7, ASPI["y1"] - 26, ASPI["y1"], 0, 6),
 ]
 
-# ------------------------------------------------------------------ porte du cellier : angle d'ouverture
-# Chaque vantail tourne de sa position fermée vers l'est (cellier) ou l'ouest (cuisine) ; il s'arrête 3° avant le
-# premier obstacle à sa portée, sinon à 90°.
-_DX = 1
-_obstacles = [((382, 100), "le coin du mur nord du WC"), ((RAYON_NORD["x0"], RAYON_NORD["y1"]), "le rayonnage du mur nord")]
-for v in CELLIER_VANTAUX:
-    (hx, hy), (fx, fy), w = v["h"], v["ferme"], v["w"]
-    sens = 1 if fy > hy else -1                  # 1 : le vantail pend vers le sud depuis sa charnière
-    # la face côté cellier mène la rotation : ce qui y est accroché (saillie) touche l'obstacle plus tôt
-    contacts = [(math.degrees(math.atan2((px - hx) * _DX, (py - hy) * sens)
-                              - math.asin(min(1, v["saillie"] / math.dist((hx, hy), (px, py))))) - 3, nom)
-                for (px, py), nom in _obstacles
-                if math.dist((hx, hy), (px, py)) <= w + 1 and (px - hx) * _DX > 0 and (py - hy) * sens > 0]
-    v["angle"], v["butee"] = min([(90, "")] + contacts)
-    a = math.radians(v["angle"])
-    v["ouvert"] = (hx + _DX * w * math.sin(a), hy + sens * w * math.cos(a))
-# passage libre : baie moins les deux vantaux repliés et leur ferrure (≈ 2 : jeu au pivot, charnières) ; à confirmer
-# avec le logiciel SLIDESOFT de Mantion
-PASSAGE_CELLIER = round(PLIANTE["y1"] - PLIANTE["y0"] - 2 * PLIANTE["ep"] - 2)
+# ------------------------------------------------------------------ passages vers le cellier
+PASSAGE_CELLIER = passage_porte("ouverte")      # 69 : les portes rangées sont au ras du mur
 # accès à la porte depuis la cuisine : du coin du plan de B5 (P63,5) à l'angle nord-ouest de C1
 ACCES_CELLIER = math.dist((sur_bas(B_EVIER)[1], P_PLAN), (COL_X, JOUE_C2))
-# devant la porte, entre le plan de B6 (P42) et les vantaux repliés (y 48)
-JEU_B6_PORTE = BAIE_Y0 - P_PLAN_ETROIT
 # passages dans le cellier : entre le rayonnage nord (P40) et le flanc de C1, et entre le rayonnage nord et les balais
 # (V13.6 : contre le mur du WC), vers la niche
 PASSAGE_ENTREE = JOUE_C2 - RAYON_NORD["y1"]
@@ -670,7 +704,7 @@ PASSAGE_BALAIS = Y_BALAIS - 6 - RAYON_NORD["y1"]
 _pl = sur_bas(B_PLAQUE)
 OUVERTURES = [
     # LV en hauteur (C1) : la porte abattue avance de la hauteur de sa façade (72), charnière au nu du caisson (V13.32)
-    ("abattant", "LV", (COL_X + FACADE - (MO_Z0 - LV_PORTE_Z0), COL_X, JOUE_C2, JOUE_C2 + 60)),
+    ("abattant", "LV", (COL_X + FACADE - (MO_Z0 - LV_PORTE_Z0), COL_X, JOUE_C2, COL_Y0)),
     ("abattant", "four", (_pl[0], _pl[1], P_CAISSON + FACADE, P_CAISSON + FACADE + 52)),   # four sous la plaque
     # frigo : charnières au sud (côté C1), la porte se rabat vers le sud, on accède par le nord (côté évier)
     ("battant", "frigo", ((COL_X, COL_Y0 + 60), (COL_X, COL_Y0), (COL_X - 60, COL_Y0 + 60))),
@@ -717,7 +751,7 @@ PLAN_SEGMENTS = [(a, b) for a, b in zip(_bords[::2], _bords[1::2])]       # plan
 _tiroirs = [b for b in MEUBLES if b.role in ("facade", "facade_col") and b.poignee == "tiroir"
             and not b.nom.startswith("tiroir_banquette")]
 CAPACITE = dict(
-    v11=dict(lin_bas=sum(LARGEURS_BAS), lin_hauts=sum(LARGEURS_HAUTS), lin_col=2 * 60 + C3_L,
+    v11=dict(lin_bas=sum(LARGEURS_BAS), lin_hauts=sum(LARGEURS_HAUTS), lin_col=C1_L + C2_L + C3_L,
              modules=(N_BAS, N_HAUTS, 2), tiroirs=len(_tiroirs), plan=PLAN_SEGMENTS, prof_plan=P_PLAN,
              cellier=(RAYON_NORD["x1"] - RAYON_NORD["x0"], len(RAYON_NORD["zs"]), L_NORD, RAYON_NORD["y1"]),
              cellier_sud=None,   # V13.6 : rayonnage sud retiré
@@ -746,7 +780,7 @@ VOLUMES = dict(
                           litres(LARGEURS_BAS[B_PLAQUE - 1], P_CAISSON, 12),
                           litres(LARGEURS_BAS[B_TIROIRS_2 - 1], P_CAISSON, CAISSON_H - SOCLE),
                           litres(sum(LARGEURS_HAUTS[1:]), P_HAUT, HAUT_Z1 - HAUT_Z0),   # H1 : hotte, hors volume
-                          litres(60, P_CAISSON, (LV_Z0 - SOCLE_COL) + (COL_Z1 - MO_Z1)), litres(60, P_CAISSON, COL_Z1 - FRIGO_Z1),
+                          litres(C1_L, P_CAISSON, (LV_Z0 - SOCLE_COL) + (COL_Z1 - MO_Z1)), litres(C2_L, P_CAISSON, COL_Z1 - FRIGO_Z1),
                           2 * litres(40, 40, 30)]),
              cellier=litres(L_NORD, RAYON_NORD["y1"], RAYON_Z1 - RAYON_NORD["zs"][0])),
     p9a=dict(cuisine=sum([litres(40, 58, 72), litres(60, 58, 46), litres(80, 58, 72), litres(140, 33, 90),
@@ -763,7 +797,7 @@ CONTENU = [
      "four, moules, saladiers (40 : le lourd en bas, à portée du four)"),
     ("B5, sous l'évier", "1 tiroir découpé autour du siphon : tri en 3 bacs (ordures, emballages, verre) ; bac "
      "avant : liquide vaisselle, éponges, brosse, produit évier"),
-    ("B6, P39,6, contre la porte du cellier", "placard, une étagère (les tuyaux passent dans le fond) : café et thé en "
+    ("B6, P39,6, contre le petit mur du cellier", "placard, une étagère (les tuyaux passent dans le fond) : café et thé en "
      "réserve, filtres, détartrant ; machine à café posée dessus"),
     ("Étagères à gauche de H1", ", ".join(ETAGERES_MUR["contenus"])),
     ("H1, au-dessus de la plaque", "porte basse : hotte intégrée (groupe filtrant), filtres de rechange ; porte "
@@ -784,7 +818,7 @@ CONTENU = [
     ("Cellier, étagère P15 au-dessus des balais, h 170", "produits ménagers : multi-usage, sols, vitres, anticalcaire, "
      "javel ; gants (à part de la nourriture)"),
     ("Cellier, même étagère, h 195", "recharges, chiffons microfibre, sacs d'aspirateur"),
-    ("Cellier, angle sud-est au sol", "seau, serpillière ou balai à franges, essoreur"),
+    ("Cellier, sous la 1re tablette, à l'ouest", "seau, serpillière, essoreur"),
     ("Salle de bains", "produits WC et salle de bains (restent dans la salle de bains)"),
     ("Cellier nord, sous la 1re tablette, à l'est", "aspirateur traîneau avec sac (type Rowenta Silence Force), "
      "couché, tube et brosse au sol devant lui"),
@@ -803,18 +837,21 @@ MATERIAUX = [
      ("#EFE9DC",)),
     ("Plinthes (socles des meubles bas et des colonnes, pied du mur de la fenêtre et du doublage de l'entrée)", "Couleur des murs", "Même blanc que les murs.", ("#EFE9DC",)),
     ("Fileurs", "Canopée aux deux bouts de la rangée basse, chêne miel au bout des hauts, couleur des murs au sud de C2",
-     f"Fileurs de {ECART_OUEST} entre B1 et le mur ouest et entre B6 et le retour de cloison du cellier (plan de travail "
-     f"de mur à mur) ; fileur de {X_CLOISON - FIN_HAUTS} en chêne entre H5 et le même retour ; fileur de 10 entre C2 et le montant du "
+     f"Fileurs de {ECART_OUEST} entre B1 et le mur ouest et entre B6 et le petit mur du cellier (plan de travail "
+     f"de mur à mur) ; fileur de {X_CLOISON - FIN_HAUTS} en chêne entre H5 et le même mur ; fileur de 10 entre C2 et le montant du "
      "galandage (mur sud), qui ferme la poche de l'angle ; fileur chêne de " + str(FILEUR_C2) + " entre C2 et le mur sud (la porte du "
      "frigo s'ouvre à 90° sans toucher le fileur de l'entrée).", ("#3C524C", "#A8743F", "#EFE9DC")),
     ("Colonnes C1, C2 et meubles hauts H1 → H5", "Chêne miel, Plum Living", "Façades, joues et fileurs.", ("#A8743F",)),
     ("Meubles bas B1 → B6", "Laque Canopée, Plum Living",
      "Vert profond (nuancier Plum Living), posé sur caissons type IKEA METOD.", ("#3C524C",)),
     ("Crédence", "Zellige greige", "Carreaux 10 × 10 émaillés à la main, h 92 → 155, sur toute la rangée, en retour sur le mur ouest (jusqu'à la "
-     "fenêtre) et sur le retour de cloison du cellier, à l'est de la machine à café.",
+     "fenêtre) et sur le petit mur du cellier, à l'est de la machine à café. Sur ce mur, un panneau de bois qui bouge un peu : colle "
+     "et joint souples, ou un simple panneau peint, plus sûr (à choisir).",
      ("#C6BCAC", "#B9AE9D", "#A99D8B")),
     ("Plan de travail", "Effet béton blanc-gris", "Matière à définir (compact, céramique, quartz…) ; elle décide du "
      "type d'évier possible (sous plan ou à encastrer).", ("#D6D4CE", "#BDBBB5")),
+    ("Petit mur, joue et portes du cellier", "Contreplaqué de 1,8 peint, couleur des murs", "Les deux faces et les chants peints de "
+     "la même façon, pour que les portes ne se voilent pas.", ("#EFE9DC",)),
     ("Évier et robinetterie", "Inox brossé", "Bac et mitigeur.", ("#C9C9C7",)),
     ("Poignées des façades bois (C1, C2, H1 → H5)", "Profilé toute longueur en chêne miel",
      "Même matière que la façade : sur toute la largeur des tiroirs, sur toute la hauteur des portes.", ("#A8743F", "#8A5A2B")),
@@ -852,9 +889,9 @@ INTERRUPTEURS = [
      "(le fileur fait 10 de large) ; le câble descend du plafond dans la poche fermée par le fileur",
      [("haut", "L1", "simple allumage"), ("milieu", "L2", "va-et-vient avec S2"),
       ("bas", "L3", "poussoir du variateur, avec S3")]),
-    ("S2", "Bout du plan", X_CLOISON, 21, 110,
-     "retour de cloison au nord de la porte du cellier (face ouest, x 320), au-dessus du plan de B6, à 19 du plan : "
-     "plaque verticale 2 postes (V13.4 : il ne reste que 6 de mur entre le plan et la baie)",
+    ("S2", "Bout du plan", X_CLOISON - 6, 0, 110,
+     "mur du fond, à droite de la machine à café, au bout du plan de B6 : plaque verticale 2 postes (V13.39 : le petit mur, "
+     "trop mince et devant la porte rangée, ne peut plus recevoir de boîtier)",
      [("haut", "L2", "va-et-vient avec S1"),
       ("bas", "L4", "simple allumage, à voyant : on voit la lumière restée allumée porte fermée")]),
     ("S3", "Banquette", 54, Y_MUR_SUD, 105,
@@ -870,8 +907,8 @@ PRISES = [
     ("P4", 55, 0, 225, 1, "autres", "hotte", "dans H1, au-dessus du groupe filtrant"),
     ("P5", 15, 0, 30, 1, "four", "four (sous la plaque)", "dans B1, au fond, sous les paniers"),
     ("P6", 15, 0, 60, 1, "plaque", "induction (sortie de câble 32 A)", "dans B1, au fond"),
-    ("P7", COL_DOS, JOUE_C2 + 30, 40, 1, "lv", "lave-vaisselle", "dans C1, derrière le tiroir bas"),
-    ("P8", COL_DOS, JOUE_C2 + 30, 205, 1, "plan", "micro-ondes", "dans C1, derrière la porte haute"),
+    ("P7", COL_DOS, JOUE_C2 + C1_L / 2, 40, 1, "lv", "lave-vaisselle", "dans C1, derrière le tiroir bas"),
+    ("P8", COL_DOS, JOUE_C2 + C1_L / 2, 205, 1, "plan", "micro-ondes", "dans C1, derrière la porte haute"),
     ("P9", COL_DOS, COL_Y0 + 30, 210, 1, "frigo", "réfrigérateur", "dans C2, derrière la porte haute"),
     ("P10", ETAGERE_BANQ["x1"] - 17, Y_MUR_SUD, 175, 1, "autres", "enceinte audio",
      "mur sud, derrière l'enceinte posée sur l'étagère"),
@@ -945,6 +982,13 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.39", "22/12/2026",
+     "Entrée du cellier : deux portes coulissantes, la première entraîne la seconde, derrière un petit mur de 42 qui finit au "
+     "ras du plan de B6 et des étagères. Passage de 69 au lieu de 61. Le mur, la poche et la joue font 10,1 d'épaisseur en "
+     "tout. C1 passe à 64 pour le lave-vaisselle ; C2 ne bouge pas. Le seau va sous les étagères, l'interrupteur S2 sur le "
+     "mur du fond. Plan de B6 : 42 ; étagères du cellier : 42 de profondeur, 1,1 de moins en longueur. Découpe, montage, achats "
+     "et essai dans l'Explication. À essayer avant de construire. Les images datent de la V13.33 et montrent l'ancienne porte "
+     "pliante."),
     ("V13.38", "22/12/2026",
      "Ancienne maquette 3D retirée : ses adresses mènent à l'onglet 3D."),
     ("V13.37", "22/12/2026",

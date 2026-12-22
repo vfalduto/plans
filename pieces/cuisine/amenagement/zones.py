@@ -46,7 +46,8 @@ MEUBLES_PLAN = tuple(
         ("balais", "Balais", r"(crochet|manche|tete)_balai_\d+", "C", "no"),
         ("seau", "Seau", r"seau", "C", "no"),
         ("aspirateur", "Aspirateur", r"aspirateur_\w+", "C", "no"),
-        ("porte-cellier", "Porte du cellier", r"cellier_pliante", "C", "no"),
+        ("mur-cellier", "Petit mur du cellier et poche de la porte", r"(cloison|joue)_cellier", "C", "no"),
+        ("porte-cellier", "Porte du cellier", r"cellier_(premier|second)", "C", "no"),
         ("porte-entree", "Porte d'entrée", r"entree_vantail", "B", "no"),
         ("tableau-noir", "Tableau noir et zone aimantée", r"tableau_noir|zone_aimantee", "B", "no"),
     ])
@@ -56,6 +57,9 @@ MEUBLES_PLAN = tuple(
 # garde les cotes du meuble entier
 _MURAUX = {**{i: "n" for i, _ in _HAUTS}, "etageres": "n", "etagere-banquette": "s"}
 
+# Objets posés au sol sous le rayonnage du cellier : leur zone n'est que leur moitié avant, pour que le rayonnage reste touchable
+_DESSOUS = {"seau": "s", "aspirateur": "s"}
+
 # Lignes de CONTENU des meubles sans étiquette, par début de libellé ; celles des caissons commencent par leur code
 # (« B3, … », « C2 »)
 _CONTENU_DE = {
@@ -64,7 +68,7 @@ _CONTENU_DE = {
     "rayonnage-nord": ("Cellier nord, sol", "Cellier nord, tablette"),
     "entretien": ("Cellier, étagère", "Cellier, même étagère"),
     "balais": ("Cellier, mur du WC",),
-    "seau": ("Cellier, angle sud-est",),
+    "seau": ("Cellier, sous la",),
     "aspirateur": ("Cellier nord, sous la",),
 }
 
@@ -78,9 +82,9 @@ def emprise(motif: str) -> dict:
 
 
 def rectangle(id_: str, e: Mapping) -> tuple[float, float, float, float]:
-    """Le rectangle touchable d'un meuble (x0, y0, x1, y1) : son emprise, ou sa bande murale (_MURAUX)."""
+    """Le rectangle touchable d'un meuble (x0, y0, x1, y1) : son emprise, sa bande murale (_MURAUX) ou sa moitié avant (_DESSOUS)."""
     x0, y0, x1, y1 = e["x0"], e["y0"], e["x1"], e["y1"]
-    mur = _MURAUX.get(id_)
+    mur = (_MURAUX | _DESSOUS).get(id_)
     if mur == "n":
         y1 = (y0 + y1) / 2
     elif mur == "s":
@@ -101,7 +105,8 @@ def zones(textes: Mapping[str, str]) -> list[Zone]:
     sortie = []
     for id_, titre, motif, coupe, iso in MEUBLES_PLAN:
         e = emprise(motif)
-        a_reprendre = f"<b>{escape(reprise.texte())}</b>" if id_ == reprise.ID else ""
+        dit = {reprise.ID: reprise.texte, reprise.ID_PORTE: reprise.texte_porte, "mur-cellier": reprise.texte_porte}.get(id_)
+        a_reprendre = f"<b>{escape(dit())}</b>" if dit else ""
         morceaux = [a_reprendre, textes.get(id_, "")] + [f"{escape(m)} : {escape(c)}" for m, c in _lignes_contenu(id_, titre)]
         sortie.append(Zone(id_, titre, rectangle(id_, e), cotes_meuble(e),
                            "<br>".join(t for t in morceaux if t), coupe, iso))

@@ -59,7 +59,7 @@ def _boite(b):
 def _volumes():
     """(objet, élément, boîte) de tout ce qui est dans la pièce, murs compris."""
     res = [(f"{b.role}__{b.nom}", _boite(b)) for b in (*M.ENVELOPPE, *M.MEUBLES, M.BALLON)]
-    res += [(n, tuple(c)) for n, *c in complements() if not n.startswith("ext_") and "pliante_replie" not in n]
+    res += [(n, tuple(c)) for n, *c in complements() if not n.startswith("ext_")]
     return [(n, E.element(n)[0], b) for n, b in res]
 
 
@@ -85,7 +85,8 @@ def appareils():
     (l0, l1), (h0, h1), (p0, p1) = lv["niche_l"], lv["niche_h"], lv["porte"]
     plinthe = M.LV_PORTE_Z0 - M.LV_Z0
     res = [_seuil(l0 <= dedans <= l1, "bloquant", f"Lave-vaisselle dans C1 : {virg(dedans)} de large, il en faut {virg(l0)}",
-                  reprise.texte(), BOSCH_FICHE, BOSCH_PAGE),
+                  f"C1 fait {virg(c1.y1 - c1.y0)}, panneaux de {virg(M.EP_METOD)} compris. La niche acceptée va jusqu'à {virg(l1)}.",
+                  BOSCH_FICHE, BOSCH_PAGE),
            _seuil(h0 <= haut <= h1 and fond >= lv["niche_p"], "bloquant", "Lave-vaisselle : hauteur et profondeur de la niche",
                   f"Hauteur {virg(haut)} pour {virg(h0)} à {virg(h1)} ; profondeur {virg(fond)} jusqu'aux tuyaux pour "
                   f"{virg(lv['niche_p'])}.", BOSCH_FICHE, BOSCH_PAGE),
@@ -96,7 +97,7 @@ def appareils():
     if haut - h0 < 2 * M.EP_METOD:
         res.append(Alerte("verifier", "Lave-vaisselle : le support n'est pas dessiné",
                           f"La niche a {virg(haut - h0)} de plus que le minimum. La tablette qui porte l'appareil et celle du "
-                          "micro-ondes ne sont pas comptées : leur épaisseur doit être prise ailleurs que dans la niche.",
+                          "micro-ondes ne sont pas comptées : leur épaisseur doit être prise ailleurs que dans la niche. " + reprise.texte(),
                           (BOSCH_FICHE,)))
     res.append(Alerte("verifier", "Lave-vaisselle : le bas de sa porte peut toucher la façade du tiroir",
                       f"Sur le schéma de Bosch, la plinthe est en retrait de 10 ; ici, la façade du tiroir dessous est dans le même "
@@ -220,6 +221,32 @@ def passages():
     return res
 
 
+# ------------------------------------------------------------------ porte coulissante du cellier
+def porte_cellier():
+    p, joue = M.PORTE, _bloc("joue_cellier")
+    ms = E.mobiles()
+    genes = sorted({ms[b if ms[a].nom == "Porte du cellier" else a].nom for a, b in E.conflits() if "Porte du cellier" in (ms[a].nom, ms[b].nom)})
+    essayees = [n for n in ("C1, lave-vaisselle", "C2, réfrigérateur", "B6, porte", "H5, porte basse", "H5, porte haute") if n not in genes]
+    res = [Alerte("verifier", "Porte du cellier : à essayer avant de construire", reprise.texte_porte()),
+           _seuil(M.PASSAGE_CELLIER == M.BAIE_Y1 - M.BAIE_Y0, "bloquant", f"Porte du cellier ouverte : {virg(M.PASSAGE_CELLIER)} libres",
+                  "Rangées, les deux portes ne dépassent pas du petit mur."),
+           _seuil(not genes, "conseil", "Rien ne gêne la porte du cellier" if not genes else "Porte du cellier : des ouvertures la gênent",
+                  "Elle glisse aussi avec chacun d'eux ouvert : " + " ; ".join(map(_minuscule, essayees)) + "." if not genes else
+                  "Se gêne avec : " + ", ".join(map(_minuscule, genes)) + ".")]
+    ligne = {M.CLOISON_Y1, M.P_PLAN_ETROIT, M.RAYON_NORD["y1"], joue.y1}
+    res.append(_seuil(len(ligne) == 1, "conseil", f"Mur, plan de B6 et étagères finissent à {virg(M.LIGNE_CELLIER)}",
+                      "Aucun rebord entre eux." if len(ligne) == 1 else "Fins : " + ", ".join(virg(v) for v in sorted(ligne)) + "."))
+    # tuyaux de l'évier : dans l'épaisseur du mur, ils doivent tenir dans le trou, et dans l'encoche des portes rangées
+    fond = min(M.TROU_TUYAUX["prof"], p["range"] + M.ENCOCHE_PORTE)
+    jeux = [min(fond - (y + r), z - r - M.TROU_TUYAUX["z0"], M.TROU_TUYAUX["z1"] - (z + r))
+            for _, _, pts, z, r in M.RESEAUX for (xa, ya), (xb, y) in zip(pts, pts[1:])
+            if ya == y and min(xa, xb) < M.X_CLOISON and max(xa, xb) > M.X_CELLIER]
+    res.append(_seuil(jeux and min(jeux) >= 0.5, "bloquant", f"Tuyaux dans la poche : {virg(min(jeux))} de jeu au plus juste",
+                      f"{len(jeux)} tuyaux longent le mur du fond et passent dans l'encoche des portes. Aucun raccord à cet endroit : une fuite "
+                      "s'y verrait tard."))
+    return res
+
+
 # ------------------------------------------------------------------ plan de travail
 def plan_de_travail():
     plaque, evier = _role("plaque"), _role("evier")
@@ -295,20 +322,22 @@ def cotes():
     c("Panneau d'un caisson METOD", M.EP_METOD, "supposée", "Déduit ; il donne la largeur intérieure de C1.")
     c("Hauteur sous plafond", M.H, "supposée", "Le modèle ne dit pas si elle a été mesurée. À mesurer en plusieurs points avant de "
       "commander colonnes et fileurs.", critique=True)
-    c("Porte du cellier ouverte, passage", M.PASSAGE_CELLIER, "supposée", "Compte 2 pour les ferrures. À confirmer avec le "
-      "logiciel de Mantion.", critique=True)
+    c("Mur du fond → C1", M.BAIE_Y1, "supposée", "À mesurer en bas, au milieu et en haut avant de couper le mur et les portes du cellier.",
+      critique=True)
+    c("Poche de la porte du cellier", M.POCHE, "supposée", "Mesurée sur le dessin de la notice du rail double : à vérifier pièce en main.",
+      critique=True)
     c("Tiroirs, course", E.COURSE_TIROIR, "supposée", "Les coulisses achetées décideront.", critique=True)
     c("Réfrigérateur, hauteur de niche", M.FRIGO_Z1 - M.SOCLE_COL, "supposée", "Modèle pas choisi.", critique=True)
     c("Micro-ondes, hauteur de niche", M.MO_Z1 - M.MO_Z0, "supposée", "Modèle pas choisi.", critique=True)
     c("Plan de travail, hauteur", M.PT_Z1, "choisie", f"Choix en attente ; {virg(M.PT_RECO)} à l'étude.")
-    c("Mur neuf du cellier", M.CLOISON_Y1, "choisie", "Pas encore construit.")
+    c("Petit mur du cellier, longueur", M.CLOISON_Y1, "choisie", "Pas encore construit.")
     return c
 
 
 def alertes():
     supposees = [Alerte("verifier", f"{c.nom} : {virg(c.valeur)}, supposé", c.detail) for c in cotes()
                  if c.critique and c.origine == "supposée"]
-    toutes = (appareils() + ouvertures() + alertes_chevauchements() + passages() + plan_de_travail() + hauteurs() + prises()
+    toutes = (appareils() + ouvertures() + alertes_chevauchements() + passages() + porte_cellier() + plan_de_travail() + hauteurs() + prises()
               + air() + supposees)
     return sorted(toutes, key=lambda a: list(NIVEAUX).index(a.niveau))
 

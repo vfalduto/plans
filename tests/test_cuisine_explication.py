@@ -42,8 +42,8 @@ def test_tableaux_repris(cle):
 
 def test_tableaux_comptes():
     lignes = {k: len(re.findall(r"<tr", v.split("<tbody>")[1])) for k, v in TABLEAUX.items()}
-    assert (lignes["materiaux"], lignes["contenu"], lignes["capacite"]) == (16, 27, 17)
-    assert PAGE.count("<table") == 8
+    assert (lignes["materiaux"], lignes["contenu"], lignes["capacite"]) == (17, 27, 17)
+    assert PAGE.count("<table") == 9
     assert "Salle de bains" in TEXTE
 
 
@@ -57,14 +57,14 @@ def test_legendes_reprises(cle):
 
 
 def test_hauteur_pt_aria():
-    (aria,) = re.findall(r'<svg[^>]*aria-label="([^"]*)"', PAGE)
-    assert html.unescape(aria) == _norm(LEGENDES["hauteur-pt"])
+    arias = re.findall(r'<svg[^>]*aria-label="([^"]*)"', PAGE)
+    assert len(arias) == 5 and html.unescape(arias[0]) == _norm(LEGENDES["hauteur-pt"])   # puis les quatre dessins de la porte
     assert _norm(LEGENDES["hauteur-pt"]) not in TEXTE   # texte alternatif, pas à l'écran
 
 
 def test_ordre_et_titres():
     titres = re.findall(r"<h2>(.*?)</h2>", PAGE)
-    assert titres == ["Principe", "Hauteur du plan de travail (étude)", "Porte du cellier, Mantion Tango",
+    assert titres == ["Principe", "Hauteur du plan de travail (étude)", "Porte du cellier",
                       "Électricité", "Rendus", "Matériaux", "Contenu des rangements",
                       f"Capacité : V11.34 → {VERSION} et proposition 9 A"]
     assert re.findall(r"<h3>([^<]*)</h3>", PAGE.split("<h2>Électricité</h2>")[1].split("<h2>")[0]) == [

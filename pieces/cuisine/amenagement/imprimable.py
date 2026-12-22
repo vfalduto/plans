@@ -57,7 +57,7 @@ def piece_vide():
     en = M.ENTREE
     o.append(text((en["x0"] + en["x1"]) / 2, 271, "entrée", "lbls"))
     o.append(text(sum(en["poche"]) / 2, 238, "galandage", "lblx"))
-    o.append(text(M.PLIANTE["rail"] - 4, (M.PLIANTE["y0"] + M.PLIANTE["y1"]) / 2, "porte cellier", "lblx", "end"))
+    o.append(text(M.X_CLOISON - 4, (M.BAIE_Y0 + M.BAIE_Y1) / 2, "portes coulissantes", "lblx", "end"))
     bl = M.BALLON
     o.append(f'<circle class="ballon" cx="{f(bl.cx)}" cy="{f(bl.cy)}" r="{f(bl.r)}"/>')
     o.append(text(bl.cx, bl.cy - 6, "ballon (h 90)", "lblx"))
@@ -67,12 +67,14 @@ def piece_vide():
     fe = M.FENETRE
     o.append(cote_h(0, 434, -40))
     o.append(cote_h(en["x0"], en["x1"], 282, f'baie {f(en["x1"] - en["x0"])}'))
-    o.append(cote_h(0, 320, -24, "320 (cloison du cellier)"))
+    o.append(cote_h(0, 320, -24, "320 (petit mur du cellier)"))
     o.append(cote_v(0, fe["y0"], -26))
     o.append(cote_v(fe["y0"], fe["y1"], -26, f'fenêtre {f(fe["y1"] - fe["y0"])}'))
     o.append(cote_v(fe["y1"], 252, -26))
     o.append(cote_v(0, 252, -36))
     o.append(cote_v(M.JOUE_C2, 240, 300, f"{240 - M.JOUE_C2}"))
+    o.append(cote_v(0, M.CLOISON_Y1, 316))
+    o.append(cote_h(M.X_CLOISON, M.X_CELLIER, 52, virg(M.EP_MUR_CELLIER)))
     o.append('<g transform="translate(485 -34)"><path class="nord" d="M0 -9 L5 4 L0 1 L-5 4 Z"/>'
              + text(0, 13, "N", "lblb") + "</g>")
     return "".join(o)
@@ -92,7 +94,7 @@ def meubles():
     for k, b in enumerate(bas):
         plan = next(p for p in plans if p.x0 <= b.x0 < p.x1)
         x0 = plan.x0 if k == 0 else b.x0     # B1 porte le fileur du mur ouest
-        x1 = plan.x1 if k == len(bas) - 1 else b.x1   # B6 porte le fileur du retour de cloison (V13.0)
+        x1 = plan.x1 if k == len(bas) - 1 else b.x1   # B6 porte le fileur du petit mur (V13.0)
         nom, _, equip = b.etiq.partition(" ")
         sous = [s for s in dedans(("plaque", "cuve", "egouttoir"), x0, x1, 0, plan.y1)]
         if any(s.role == "plaque" for s in sous):
@@ -253,7 +255,7 @@ def page(depuis: str = DEPUIS) -> str:
     decoupe = svg(-ECART, -ECART, w, hp, corps + echelle(0, hp - 20), "Meubles à découper, 1:20")
     pied = ("Imprimer en A4 paysage à 100 % (taille réelle, sans ajustement à la page) ; la barre d'échelle doit "
             "mesurer 5 cm. ")
-    attention = f' <b class="reprise">{escape(reprise.texte())}</b>'
+    attention = f' <b class="reprise">{escape(reprise.texte())} {escape(reprise.texte_porte())}</b>'
     return f"""<!doctype html>
 <html lang="fr">
 <head>
@@ -274,7 +276,7 @@ def page(depuis: str = DEPUIS) -> str:
 {feuille("Cuisine meublée", sous, meublee,
          pied + "Meubles hauts en tireté (au-dessus des meubles bas) ; zone grisée : WC ; tireté vertical : limite parquet / ciment." + attention)}
 {feuille("Pièce vide", sous, vide,
-         pied + "Murs en noir, cloisons neuves hachurées (doublage du galandage, retour de cloison du cellier), "
+         pied + "Murs en noir, cloisons neuves hachurées (doublage du galandage, petit mur du cellier et joue de sa poche), "
          "fenêtre et porte du cellier fermées. Poser les meubles découpés de la feuille 3." + attention)}
 {feuille("Meubles à découper", sous, decoupe,
          pied + "Découper au trait plein. Meubles bas avec leur plan de travail (P63,5), colonnes avec façade (P62), "

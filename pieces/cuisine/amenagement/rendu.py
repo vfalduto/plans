@@ -284,26 +284,13 @@ def pieds_vera(sc, mats):
 
 
 def porte_cellier(sc, ouverte):
-    """Porte du cellier ouverte à son angle (charnière, sens et angle donnés par le modèle), ou fermée.
-    Porte pliante : vantaux dans la baie (fermée) ou repliés côté cuisine (ouverte)."""
-    if M.PLIANTE:
-        for o in sc.objects:
-            if o.name.startswith("porte__cellier_pliante"):
-                o.hide_render = ouverte
-            if o.name.startswith("porte__pliante_replie"):
-                o.hide_render = not ouverte
-        return
-    v = M.CELLIER_VANTAUX[0]
-    (hx, hy), (fx, fy), (ox, oy) = v["h"], v["ferme"], v["ouvert"]
-    a0 = math.atan2(-(fy - hy), fx - hx)            # repère Blender : Y = -y
-    a1 = math.atan2(-(oy - hy), ox - hx)
-    pivot = R.p(hx, hy, 0)
-    rot = Matrix.Translation(pivot) @ Matrix.Rotation(a1 - a0 if ouverte else 0, 4, "Z") @ Matrix.Translation(-pivot)
-    for o in sc.objects:
-        if re.match(r"(porte__cellier_vantail|paumelle__)", o.name):
-            if "ferme" not in o:
-                o["ferme"] = [list(r) for r in o.matrix_world]
-            o.matrix_world = rot @ Matrix(o["ferme"])
+    """Portes coulissantes du cellier, fermées (comme dans les volumes) ou rangées dans la poche (places données par le modèle)."""
+    for nom, ferme, range_ in zip(M.PANNEAUX_PORTE, M.PORTE_ETATS["fermee"], M.PORTE_ETATS["ouverte"]):
+        o = sc.objects[f"porte__{nom}"]
+        if "ferme" not in o:
+            o["ferme"] = [list(r) for r in o.matrix_world]
+        glisse = R.p(0, range_ - ferme if ouverte else 0, 0) - R.p(0, 0, 0)
+        o.matrix_world = Matrix.Translation(glisse) @ Matrix(o["ferme"])
 
 
 # ------------------------------------------------------------------ scène

@@ -23,7 +23,7 @@ def _blocs(motif):
 def test_ids_stables():
     attendus = ([f"b{i}" for i in range(1, 7)] + [f"h{i}" for i in range(1, 6)]
                 + ["c1", "c2", "etageres", "banquette", "table", "chaise", "etagere-banquette", "rayonnage-nord",
-                   "entretien", "balais", "seau", "aspirateur", "porte-cellier", "porte-entree", "tableau-noir"])
+                   "entretien", "balais", "seau", "aspirateur", "mur-cellier", "porte-cellier", "porte-entree", "tableau-noir"])
     assert IDS == attendus
     assert len(set(IDS)) == len(IDS)
     for i in IDS:
@@ -43,13 +43,14 @@ def test_zone_confrontee_a_son_meuble(id_):
     assert Z.emprise(motif) == union
     z = next(z for z in Z.zones({}) if z.id == id_)
     x0, y0, x1, y1 = union["x0"], union["y0"], union["x1"], union["y1"]
-    # un meuble accroché au-dessus d'un autre : la moitié côté mur (nord ou sud) ; les autres : l'emprise entière
-    attendu = {"n": (x0, y0, x1, (y0 + y1) / 2), "s": (x0, (y0 + y1) / 2, x1, y1)}.get(MURAUX.get(id_), (x0, y0, x1, y1))
+    # un meuble accroché au-dessus d'un autre : la moitié côté mur (nord ou sud) ; un objet dessous, la moitié avant ; les autres : l'emprise entière
+    attendu = {"n": (x0, y0, x1, (y0 + y1) / 2), "s": (x0, (y0 + y1) / 2, x1, y1)}.get((MURAUX | DESSOUS).get(id_), (x0, y0, x1, y1))
     assert z.emprise == attendu
     assert z.cotes == cotes_meuble(union)
 
 
 MURAUX = {**{f"h{i}": "n" for i in range(1, 6)}, "etageres": "n", "etagere-banquette": "s"}
+DESSOUS = {"seau": "s", "aspirateur": "s"}      # au sol sous le rayonnage du cellier : la moitié avant, le rayonnage reste touchable
 
 
 def test_muraux_au_mur():

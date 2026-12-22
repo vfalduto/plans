@@ -94,6 +94,8 @@ def _volume(b, cuves):
                        b.z0, b.z1)
     if b.role == "cuve":                    # parois et fond de 0,5
         return _creuse(b, (b.x0 + 0.5, b.x1 - 0.5, b.y0 + 0.5, b.y1 - 0.5), b.z0 + 0.5)
+    if b.nom in M.ENCOCHES:                 # panneau à encoches (petit mur du cellier, joue, portes) : une boîte par tranche
+        return [m for x0, x1, y0, y1, z0, z1 in M.tranches(b) for m in _prisme(_polygone(_rectangle(x0, x1, y0, y1)), z0, z1)]
     if b.role in ("plan", "evier", "caisson"):   # percés à l'emprise du bac (jeu 0,6 : pas de faces confondues)
         for c in cuves:
             if c.x0 < b.x1 and c.x1 > b.x0 and c.y0 < b.y1 and c.y1 > b.y0 and c.z0 < b.z1:
@@ -118,7 +120,7 @@ def volumes():
 
 def complements():
     """Ce que MEUBLES ne porte pas, tiré de ses cotes : [(« rôle__nom », x0, x1, y0, y1, z0, z1)], des boîtes dans le
-    repère du modèle. Plafond, crédence, fenêtre, porte du cellier repliée, extérieur (« ext_ »), coussins, poignées."""
+    repère du modèle. Plafond, crédence, fenêtre, extérieur (« ext_ »), coussins, poignées."""
     res = []
     boite = lambda *b: res.append(b)  # noqa: E731
     # plafond, sol du WC (vu en isométrie)
@@ -126,7 +128,7 @@ def complements():
     boite("sol_wc__wc", 392, 484, 110, 252, -2, 0)
     # crédence zellige entre le plan et les hauts, sur toute la rangée
     boite("credence__credence", 0, M.X_CLOISON, 0, 0.4, M.PT_Z1 + 0.05, M.HAUT_Z0 - 0.05)
-    # V13.20 : en retour sur le mur ouest (jusqu'au tableau de la fenêtre) et sur le retour de cloison du cellier, à
+    # V13.20 : en retour sur le mur ouest (jusqu'au tableau de la fenêtre) et sur le petit mur du cellier, à
     # l'est de la machine à café (jusqu'au bord du plan de B6)
     boite("credence__credence_ouest", 0, 0.4, 0.4, M.CREDENCE_RETOURS["ouest"], M.PT_Z1 + 0.05, M.HAUT_Z0 - 0.05)
     boite("credence__credence_est", M.X_CLOISON - 0.4, M.X_CLOISON, 0.4, M.CREDENCE_RETOURS["est"], M.PT_Z1 + 0.05,
@@ -140,12 +142,6 @@ def complements():
                                       (y1 - 4, y1, z0, z1), (ym - 2.5, ym + 2.5, z0, z1)]):
         boite(f"alu__fenetre_{k}", -13, -8, a, b, c, d)
     boite("alu__appui", -13, 1, y0, y1, z0 - 1.5, z0)
-    # porte pliante du cellier repliée (montrée quand la porte est ouverte) : deux vantaux côte à côte, côté cuisine
-    if M.PLIANTE:
-        a = M.PLIANTE
-        for k in range(2):
-            boite(f"porte__pliante_replie_{k}", a["rail"] - a["l"], a["rail"], a["y0"] + k * (a["ep"] + 0.2),
-                  a["y0"] + k * (a["ep"] + 0.2) + a["ep"], a["z0"], a["z1"])
     # extérieur (comme la variante A) : cuisine au 2e étage, rue à -560, immeuble en face à 12 m, mêmes fenêtres
     sol, fx = -560, -1200
     boite("ext_sol__rue", -2400, -20, -1600, 2000, sol - 2, sol)

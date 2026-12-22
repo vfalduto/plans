@@ -16,7 +16,7 @@ from commun.modele import Element, Vue
 from pieces.cuisine import modele as M
 from pieces.cuisine import piece
 from pieces.cuisine.amenagement import controles, dessins, explication, legende, reprise, vue3d, zones
-from pieces.cuisine.dessin import f
+from pieces.cuisine.dessin import f, virg
 
 RENDUS_SITE = Path(__file__).resolve().parents[3] / "site" / "cuisine" / "amenagement" / "rendus"
 LIEU = Lieu(piece.SOL_ET_CELLIER, piece.PORTES, "Position dans la cuisine")
@@ -80,10 +80,10 @@ def legende_coupe_b() -> str:
 
 
 def legende_coupe_c() -> str:
-    return (f"Coupe à x {dessins.COUPE_C}, regard vers l'est : le nord est à gauche. Au fond, la cloison du cellier (x "
-            f"320 → 327), et dans son prolongement la porte du cellier fermée ({M.PORTE_TITRE}), dessinée en "
-            "transparence (tireté) avec son dormant et son linteau (bouton au-dessus de la coupe : transparente ou "
-            "normale), pour montrer le fond du cellier : le ballon. Puis, contre le mur du WC (x "
+    return (f"Coupe à x {dessins.COUPE_C}, regard vers l'est : le nord est à gauche. Au fond, le petit mur du cellier (x "
+            f"{f(M.X_CLOISON)} → {virg(M.X_CELLIER)} avec la poche et la joue) et ses tasseaux derrière les fileurs, puis les deux portes "
+            "coulissantes et leur linteau, dessinés en transparence (tireté ; options : fermée, à moitié ou ouverte, opaque ou en "
+            "transparence), pour montrer le fond du cellier : le ballon. Puis, contre le mur du WC (x "
             f"{f(M.X_MUR_EST)}), les colonnes P{M.P_CAISSON + M.FACADE}, pieds et plinthe {M.SOCLE_COL}, armoires "
             f"METOD {M.COL_Z1 - M.SOCLE_COL}, dessus à {M.COL_Z1} (les meubles hauts finissent à {M.HAUT_Z1}), fileur "
             f"de {M.H - M.COL_Z1} jusqu'au plafond : <b>C2</b> réfrigérateur intégrable (niche 178, porte h "
@@ -123,7 +123,7 @@ def _vue_coupes() -> Vue:
     # les pastilles de la règle des hauteurs (coupes A et C) : dans la fiche de l'élément
     # et, pour la coupe C, ce qui reste à retravailler sur C1
     fiches = {"A": dessins.REGLE_LEGENDE,
-              "C": f"<p><b>{escape(reprise.texte())}</b></p>{dessins.REGLE_LEGENDE}"}
+              "C": f"<p><b>{escape(reprise.texte())}</b></p><p><b>{escape(reprise.texte_porte())}</b></p>{dessins.REGLE_LEGENDE}"}
     elements = [dataclasses.replace(e, fiche=fiches.get(e.k, e.fiche)) for e in vue.elements]
     return dataclasses.replace(vue, elements=elements)
 
