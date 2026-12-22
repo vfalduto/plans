@@ -87,4 +87,5 @@ def test_basculement_et_poids():
 def test_aucune_cheville_conseillee():
     for v in V:
         textes = " ".join(a.titre + a.detail for a in C.alertes(v))
-        assert "Aucune cheville n'est proposée" in textes and "charge admise" not in textes
+        # « charge admise inconnue » (pieds de la console) n'annonce aucune charge
+        assert "Aucune cheville n'est proposée" in textes and "charge admise" not in textes.replace("charge admise inconnue", "")
