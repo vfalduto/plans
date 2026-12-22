@@ -1,0 +1,107 @@
+"""Les meubles de l'entrée : un fichier chacun dans meubles/, posé dans le couloir par pieces/entree/pose.py."""
+import subprocess
+import sys
+
+import pytest
+
+from commun.meuble import chiffrage
+from commun.meuble_controles import controler
+from meubles import banc_chaussures, banc_entree, console_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
+from pieces.entree.amenagement import document, victor
+from pieces.entree.pose import Pose
+from tests.outils import RACINE
+
+V = ("principale", "pax-couloir")
+MEUBLES = {   # nom : (fiche, pose, volumes des dessins, façades)
+    "banc": (banc_entree.fiche(), banc_entree.POSE, banc_entree.CORPS, []),
+    "chaussures": (meuble_chaussures.fiche(), meuble_chaussures.POSE, meuble_chaussures.CORPS, meuble_chaussures.FACADES),
+    "banc à chaussures": (banc_chaussures.fiche(), banc_chaussures.POSE, banc_chaussures.SOCLES + banc_chaussures.CORPS,
+                          banc_chaussures.FACADES),
+    "console": (console_entree.fiche(), console_entree.POSE, console_entree.CORPS, console_entree.CORPS[-1:]),
+    **{f"haut {v}": (meuble_haut_entree.fiche(v), meuble_haut_entree.REGLAGES[v]["pose"], *meuble_haut_entree.blocs(v)) for v in V},
+    **{f"penderie {v}": (penderie_pax.fiche(v), penderie_pax.REGLAGES[v]["pose"], *penderie_pax.blocs(v)) for v in V},
+}
+
+
+def _boite(b):
+    return (b.x0, b.x1, b.y0, b.y1, b.z0, b.z1)
+
+
+def _union(boites):
+    return tuple(f(b[i] for b in boites) for i, f in enumerate((min, max) * 3))
+
+
+def test_pose_quatre_murs():
+    # 10 de profond, de 20 à 30 le long du mur, contre chacun des murs
+    boite = ((0, 10), (20, 30), (0, 5))
+    assert Pose("x", 100, 0, 1).boite(*boite) == (120, 130, 0, 10, 0, 5)        # mur nord
+    assert Pose("x", 100, 208, -1).boite(*boite) == (120, 130, 198, 208, 0, 5)  # mur sud
+    assert Pose("y", 100, 0, 1).boite(*boite) == (0, 10, 120, 130, 0, 5)        # mur ouest
+    assert Pose("y", 100, 110, -1).boite(*boite) == (100, 110, 120, 130, 0, 5)  # mur est
+
+
+@pytest.mark.parametrize("nom", MEUBLES)
+def test_fiche_et_dessins_decrivent_le_meme_meuble(nom):
+    m, pose, corps, facades = MEUBLES[nom]
+    pieces = [pose.boite(*p.bornes) for p in m.planches]
+    assert _union(pieces) == pytest.approx(_union([_boite(b) for b in corps + facades]))
+    # chaque façade dessinée est la porte, le tiroir ou l'abattant de la fiche
+    mobiles = sorted(pose.boite(*p.bornes) for p in m.planches if p.mobile)
+    assert [pytest.approx(b) for b in mobiles] == sorted(_boite(b) for b in facades)
+
+
+@pytest.mark.parametrize("nom", MEUBLES)
+def test_fiche_sans_debit_ni_achat_invente(nom):
+    m, *_ = MEUBLES[nom]
+    ch = chiffrage(m)
+    assert (ch["ps"], ch["lignes"], ch["total"]) == ([], [], 0)
+    assert "plan de fabrication" in m.etat or m.nature == "modifié"
+    assert not [a.titre for a in controler(m) if a.niveau == "bloquant"]
+
+
+def test_manques_dits():
+    for module in (banc_entree, meuble_chaussures, banc_chaussures, console_entree, meuble_haut_entree, penderie_pax):
+        assert module.MANQUE and all(isinstance(t, str) for t in module.MANQUE), module.__name__
+
+
+def test_les_versions_lisent_les_fiches():
+    for M, corps in ((document, [*meuble_chaussures.CORPS, *banc_entree.CORPS]), (victor, [*banc_chaussures.CORPS, *console_entree.CORPS])):
+        assert all(b in M.MEUBLES for b in corps)
+    assert document.PENDERIE["y0"] == 170 and victor.PENDERIE["x0"] == 73
+
+
+_ESSAI = """
+import sys
+sys.path.insert(0, ".")
+import pathlib, types
+nom, avant, apres = sys.argv[1:4]
+source = pathlib.Path("meubles", nom + ".py").read_text()
+assert source.count(avant) == 1, avant
+import meubles
+module = types.ModuleType("meubles." + nom)
+sys.modules["meubles." + nom] = module
+setattr(meubles, nom, module)
+exec(compile(source.replace(avant, apres), nom, "exec"), module.__dict__)
+from pieces.entree.amenagement import vues
+for v in ("principale", "pax-couloir"):
+    M, D = vues.VARIANTES[v]
+    print(v, M.CHAUSSURES["z1"], M.MEUBLE_HAUT["y1"], M.MEUBLE_HAUT["x1"], M.PENDERIE["z1"], M.MEUBLE_HAUT["z1"],
+          hash(D.plan_svg(M)) != 0, len(D.coupe_b(M)))
+"""
+
+
+def _essai(*args):
+    r = subprocess.run([sys.executable, "-c", _ESSAI, *args], cwd=RACINE, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    return [ligne.split() for ligne in r.stdout.splitlines()]
+
+
+def test_une_cote_changee_suit_partout():
+    # le meuble à chaussures raccourci : le meuble haut de la principale suit, l'autre version ne bouge pas
+    rien = _essai("meuble_chaussures", 'COTES("Longueur", 121', 'COTES("Longueur", 121')
+    court = _essai("meuble_chaussures", 'COTES("Longueur", 121', 'COTES("Longueur", 111')
+    assert (rien[0][2], court[0][2]) == ("291", "281")
+    assert rien[1] == court[1]
+    # la plinthe de la penderie, dans les deux versions : le haut du caisson et le meuble haut montent ensemble
+    haute = _essai("penderie_pax", "SOCLE, RETRAIT = 8, 4", "SOCLE, RETRAIT = 10, 4")
+    assert [ligne[4:6] for ligne in rien] == [["244", "244"]] * 2 and [ligne[4:6] for ligne in haute] == [["246", "246"]] * 2
