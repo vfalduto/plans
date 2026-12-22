@@ -1,14 +1,20 @@
-# Chambre-bureau, aménagement : chambre d'amis (lit de 140) et bureau, variante B de variantes.py (V2). La pièce est
-# dans ../piece.py.
+# Chambre-bureau, aménagement : bureau et chambre d'amis, proposition P1 de rangements.py (V3). La pièce est dans ../piece.py, la
+# place des meubles dans p1.py, les meubles dans meubles/*_bureau.py.
 #
 # Ce fichier ne contient que des données. Toute modification se fait ici, jamais dans le HTML.
 
 from commun.modele import Annexe, Changement, Document, Variante
 from pieces.bureau.amenagement import dessin, mesures, rangements, variantes
 
-VERSION = "V2.5"
+VERSION = "V3"
 
 CHANGEMENTS = [
+    ("V3", "22/12/2026", "Le plan passe à la proposition P1, sans travaux : bureau au mur nord, armoire de 75 × 35 près de l'entrée, lit "
+     "coffre au mur sud avancé de 15 pour une tête de lit-tablette, valise dans le décroché. Quatre élévations, avec des hauteurs "
+     "supposées. L'explication donne les dégagements calculés et leurs solutions : 50 devant l'armoire quand la porte passe, 52,4 "
+     "entre la chaise reculée et la porte ouverte. Une fiche par meuble, qui dit ce qui manque. Pages Rangements et Propositions : "
+     "tous les chiffres sont recalculés depuis le relevé du 20/11/2026, et P1 est marquée choisie. Page Mesures : ne déborde plus "
+     "sur téléphone."),
     ("V2.5", "22/12/2026", "Recul de la chaise : 75 partout pour la variante B. Les textes des pages Propositions et "
      "Rangements disaient encore 60, un reste du plan du logement ; avec les mesures relevées sur place, la chaise "
      "reculée de 75 s'arrête 2 cm avant la porte ouverte."),
@@ -47,7 +53,7 @@ def _document():
     changements = tuple(Changement(*c) for c in CHANGEMENTS)
     return Document(piece="bureau", id="amenagement", nom="Aménagement", type="amenagement",
                     variantes=(Variante("", "Principale", VERSION, changements),),
-                    generer=vues.vues, css=dessin.CSS + variantes.MEUBLES_CSS,
+                    generer=vues.vues, css=dessin.CSS + variantes.MEUBLES_CSS + rangements.MEUBLES_CSS,
                     annexes=(Annexe("variantes.html", variantes.page), Annexe("rangements.html", rangements.page),
                              Annexe("mesures.html", mesures.page)))
 

@@ -67,7 +67,7 @@ h2{font-size:20px;margin:18px 0 6px}
 .chapo{max-width:780px}
 .alerte{border-left:4px solid var(--tri);background:var(--panel);padding:8px 12px;max-width:780px}
 .deux{display:grid;grid-template-columns:minmax(320px,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:860px){.deux{grid-template-columns:1fr}}
+@media (max-width:860px){.deux{grid-template-columns:minmax(0,1fr)}}
 .carte{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
 .carte svg{width:100%;height:auto;display:block}
 .plan-carte{position:sticky;top:8px}

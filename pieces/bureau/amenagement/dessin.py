@@ -1,7 +1,6 @@
-"""Dessin de la chambre-bureau : plan des murs vu de dessus (sans meubles), légende et styles.
+"""Dessin de la chambre-bureau : plan des murs vu de dessus, légende et styles. Les meubles arrivent en argument.
 
-Repère de pieces/bureau/piece.py. Les cotes sont celles du plan du logement, écrites avec leur décimale ; seuls les
-murs, la porte, la fenêtre et le décroché sont dessinés.
+Repère de pieces/bureau/piece.py. Les cotes sont celles du relevé du 20/11/2026, écrites avec leur décimale.
 """
 from html import escape
 
@@ -10,7 +9,7 @@ from pieces.bureau import piece as M
 
 
 def _n(v):
-    """Cote du plan du logement : « 209,1 », « 83 »."""
+    """Une cote, au millimètre : « 225,4 », « 85 »."""
     v = round(v, 1)
     return f"{v:g}".replace(".", ",")
 
@@ -85,9 +84,9 @@ def plan_svg(aria, meubles="", zones=""):
     L, P, EP, de, po, fe = M.L, M.P, M.EP, M.DECROCHE, M.PORTE, M.FENETRE
     o = enveloppe()
     o.append(meubles)
-    # nom et surface, au milieu de la pièce
-    o.append(_texte(L / 2 + 5, 186, M.NOM, "lbl"))
-    o.append(_texte(L / 2 + 5, 197, f'{M.SURFACE:.1f} m²'.replace(".", ","), "lbls muted"))
+    # nom et surface, à gauche des trajets
+    o.append(_texte(48, 188, M.NOM, "lbl"))
+    o.append(_texte(48, 199, f'{M.SURFACE:.1f} m²'.replace(".", ","), "lbls muted"))
     # cotes : nord, couloir (est), façade (ouest), décroché, sud
     o.append(_cote((0, -22), (L, -22)))
     for y0, y1 in ((0, po["a"]), (po["a"], po["b"]), (po["b"], P)):
@@ -101,8 +100,7 @@ def plan_svg(aria, meubles="", zones=""):
     o.append(_cote((de["x"] + 10, de["y0"]), (de["x"] + 10, de["y1"]), (de["x"] + 17, (de["y0"] + de["y1"]) / 2)))
     o.append(_cote((de["x_sud"] + 10, de["y1"]), (de["x_sud"] + 10, P), (de["x_sud"] + 17, (de["y1"] + P) / 2)))
     o.append(_cote((de["x_sud"], P + EP["s"] + 12), (L, P + EP["s"] + 12)))
-    xp, yp = de["x"] / 2, de["y0"] + 45
-    o.append(_texte(xp, yp, "décroché", "lblx muted", extra=rot(xp, yp)))
+    o.append(_texte(de["x"] / 2, de["y0"] + 19.5, "décroché", "lblx muted"))
     role = "group" if zones else "img"
     return (f'<svg class="plan" viewBox="-130 -80 460 520" role="{role}" aria-label="{escape(aria)}">'
             f'{_defs()}{"".join(o)}{zones}</svg>')
@@ -114,17 +112,14 @@ def legende():
              ('<rect x="0" y="0" width="26" height="14" class="doorzone"/>', "Débattement de porte"),
              ('<rect x="0" y="0" width="26" height="14" class="mat"/>', "Lit"),
              ('<rect x="0" y="0" width="26" height="14" class="cab"/>', "Bureau"),
+             ('<rect x="0" y="0" width="26" height="14" class="armoire"/>', "Armoire"),
+             ('<rect x="0" y="0" width="26" height="14" class="shelf"/>', "Tête de lit-tablette"),
              ('<rect x="0" y="0" width="26" height="14" class="ghost"/>', "Chaise reculée"),
              ('<path d="M2 7 L24 7" class="pass"/>', "Passage (cm)"),
-             ('<path d="M2 7 L24 7" class="dim"/>', "Cotes relevées le 20/11/2026 (cm)")]
+             ('<path d="M2 7 L24 7" class="pass trajet"/>', "Trajets depuis la porte"),
+             ('<path d="M2 7 L24 7" class="dim"/>', "Cotes relevées le 20/11/2026, porte supposée (cm)")]
     return ('<div class="legend">' + "".join(f'<span><svg viewBox="0 0 26 14">{s}</svg>{t}</span>' for s, t in items)
             + "</div>")
-
-
-ALT = ("Plan vu de dessus, 1 unité = 1 cm, nord en haut. On entre par le couloir à l'est ; la porte s'ouvre dans la "
-       "pièce, paumelles au sud. Le lit de 140 × 190 est en long contre le mur sud, tête à l'est ; le bureau de "
-       "130 × 75 est sous la fenêtre du mur ouest, la chaise face à la fenêtre. Le milieu de la pièce reste libre ; "
-       "le décroché du mur ouest fait un coin au pied du lit.")
 
 
 # Styles du dessin (repris de la chambre ; le reste de la page vient de commun/site.css).
@@ -149,5 +144,10 @@ CSS = """
 .lbls{font-size:7px}
 .lblx{font-size:6px}
 .muted{fill:var(--muted)}
+.floorl{stroke:var(--ink);stroke-width:2}
+.el-ceil{stroke:var(--muted);stroke-width:.8;stroke-dasharray:6 4}
+.bgwall{fill:var(--line);fill-opacity:.35;stroke:none}
+.filet{fill:none;stroke:var(--ink);stroke-width:.8}
+.dark{fill:var(--ink)}
 .sec{stroke:var(--tri);stroke-opacity:.35;stroke-width:.9;stroke-dasharray:10 3 2 3;fill:none}
 """
