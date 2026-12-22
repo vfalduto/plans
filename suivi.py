@@ -84,7 +84,7 @@ SUIVI = Suivi(
         Etat("Salon, étagères", "salon/etageres/", "Bloquées par le choix de l'accroche."),
         Etat("Salon, enfilade", "salon/enfilade/", "Prête. Un tiroir d'essai avant de fabriquer les trois."),
         Etat("Chambre", "chambre/amenagement/", "3D et contrôles faits. Aucun plan de fabrication : les choix passent d'abord."),
-        Etat("Chambre-bureau", "bureau/amenagement/", "Rangements P1 choisis. Plan, 3D et contrôles en cours."),
+        Etat("Chambre-bureau", "bureau/amenagement/", "Plan P1, 3D et contrôles prêts. Restent des mesures à prendre : porte, plafond, fenêtre, bureau, prises."),
     ),
     verifier=(
         (SALLE_DE_BAIN, "Hauteur du plafond, avant de couper le meuble haut : 250 dans les plans, 254,5 relevé au salon."),
