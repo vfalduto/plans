@@ -298,3 +298,14 @@ def test_modele_3d_porte_les_memes_boites():
     assert [(p["n"], p["b"]) for p in modele["planches"]] == [(p.nom, [v for axe in p.bornes for v in axe]) for p in m.planches]
     assert [x["n"] for x in modele["mobiles"]] == ["porte", "tiroir"]
     assert "€ </script>" not in e.scene
+
+
+def test_biais_coulissante_et_bac_dans_la_3d():
+    m = petit(planches=[Planche("Panneau", "panneau", "", (4, 24), (13, 14.8), (0, 30), "z", "caisson", "C", angle=45),
+                        Planche("Porte", "porte", "", (30, 31), (0, 32), (0, 20), "z", "caisson", "C", mobile="porte"),
+                        Planche("Bac", "bac", "", (2, 28), (34, 50), (1, 12), matiere="noir", mobile="bac")],
+              mobiles=[Coulissante("porte", 28), Tiroir("bac", 30, derriere="porte")])
+    scene = vue_3d(m, "Petit").elements[0].scene
+    modele = json.loads(re.search(r"<script[^>]*>(.*?)</script>", scene, re.S).group(1))["modele"]
+    assert modele["planches"][0]["a"] == 45 and "a" not in modele["planches"][1]
+    assert modele["mobiles"] == [{"n": "porte", "course": [0, 28]}, {"n": "bac", "course": 30, "apres": 0}]
