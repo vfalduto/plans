@@ -46,6 +46,8 @@ def _modele(m, prix):
     for d, x in zip(mobiles, m.mobiles):
         if getattr(x, "derriere", ""):
             d["apres"] = rang[x.derriere]                  # la porte à ouvrir d'abord
+        if isinstance(x, Porte) and x.angle < 90:
+            d["angle"] = x.sens * x.angle                  # une porte arrêtée avant 90° ne s'ouvre pas plus loin
     return dict(prix=prix, planches=planches, mobiles=mobiles, genes=[[rang[a], rang[b]] for a, b in conflits(m)])
 
 

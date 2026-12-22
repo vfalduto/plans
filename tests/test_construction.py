@@ -298,6 +298,7 @@ def test_seulement_rafraichit_le_menu(tmp_path):
 
 def test_documents_declares(construit):
     """Propriétés de site.py vraies à chaque étape de la migration, quelles que soient les pages déjà migrées."""
+    from meubles import banc_entree
     from pieces.entree.amenagement import document
 
     module = charger_site()
@@ -305,7 +306,7 @@ def test_documents_declares(construit):
     assert [p.id for p in site.pieces] == ["cuisine", "sdb", "entree", "salon", "chambre", "bureau"]
     # l'entrée est migrée (tâche 16) : son document, à sa place dans le menu
     (entree,) = [p for p in site.pieces if p.id == "entree"]
-    assert entree.documents == (document.DOCUMENT,)
+    assert entree.documents == (document.DOCUMENT, banc_entree.DOCUMENT)
     # chaque document se construit : ses pages et son historique, sans lien mort (les rendus/ viennent des recettes
     # de rendu, pas de la construction)
     for doc in _documents(site):
@@ -331,7 +332,7 @@ def test_documents_declares(construit):
 
 
 # documents nés sans ancienne page (« <piece>/<document> ») : dispensés d'une Redirection
-SANS_ANCIENNE_PAGE = {"bureau/amenagement"}
+SANS_ANCIENNE_PAGE = {"bureau/amenagement", "entree/banc-entree"}
 
 
 def _modules_documents():

@@ -5,6 +5,7 @@
 # Lancé par `just rendu entree/amenagement` (cache des empreintes : commun/rendu_cache.py) et `just rendu-apercu entree/amenagement`.
 # Caméras : celles de piece.CAMERAS ; la silhouette de chacune vient de HUMAINS (module de la variante), la position
 # des silhouettes de POSITIONS_HUMAINS (à défaut, POSITIONS_HUMAINS_DEFAUT ci-dessous).
+# Une constante de plus lue ici dans M s'ajoute à volumes_rendu() du module (tests/test_entree_rendu.py le vérifie).
 # Produit <sortie>/entree-<variante>-<caméra>.png et entree-<variante>-<caméra>-masque.png, avec <sortie> = 3d/sortie
 # (ENTREE_SORTIE=<dossier> pour un autre, ENTREE_APERCU=1 pour 800 x 600).
 #
@@ -46,8 +47,10 @@ VUES_DEMANDEES = [a for a in R.args if not a.isdigit()]
 
 # Couleur des surfaces India : par défaut « neutre » (gris, recoloré dans la page par le sélecteur Plum Living, avec un
 # masque rendu à part : voir galerie() de plan.py) ; ENTREE_INDIA=#RRGGBB fait un rendu Cycles avec la vraie teinte,
-# sans masque (pour comparer).
-INDIA_MODE = os.environ.get("ENTREE_INDIA", "neutre")
+# sans masque (pour comparer). L'aperçu prend les vraies teintes d'origine : il ne sert pas à la page, et ses huit
+# calques (six masques, deux veinages) prenaient plus de temps que l'image ; ENTREE_INDIA=neutre les rend quand même.
+INDIA_MODE = os.environ.get("ENTREE_INDIA") or (M.INDIA["couleur"] if APERCU else "neutre")
+LEGER = APERCU and INDIA_MODE != "neutre"   # aperçu rapide : silhouette à facettes, moins de rebonds de lumière
 NEUTRE = "#C8C8C8"            # gris des surfaces India dans le rendu neutre
 INDIA_MATS = ("s_india", "s_india_l")
 INDIA_COULEUR = NEUTRE if INDIA_MODE == "neutre" else INDIA_MODE
@@ -90,7 +93,6 @@ R.MATS.update({
     "s_coupe":   ("#D9D4CA", 0.95, {}),                       # tranche des cloisons coupées
     "s_chene":   ("#A8743F", 0.5, CHENE),
     "s_chene_v": ("#A8743F", 0.5, dict(CHENE, sens="v")),
-    "s_blanc":   (M.MUR_COULEUR, 0.45, {"laque": True}),      # laque blanche, couleur des murs
     "s_pax":     (PAX_COULEUR, 0.45, {"laque": True, "uv": "v"}),   # penderie PAX (gris neutre recoloré dans la page) ; uv : pour le veinage
     "s_plinthe": (PLINTHE_COULEUR, 0.6, {"laque": True}),   # plinthes (gris neutre recoloré dans la page)
     "s_miroir":  ("#F2F4F5", 0.02, {"metal": True}),
@@ -221,21 +223,6 @@ def prisme(nom, pts, z0, z1, key, chanfrein=True):
     return o
 
 
-def contour_arrondi(x0, x1, y0, y1, r, coins="no", n=16):
-    """Contour vu de dessus, coins ouest nommés dans `coins` (« no », « so ») en quart de cercle de rayon r (sens des
-    aiguilles du plan)."""
-    pts = [(x1, y1)]
-    if "so" in coins:   # de (x0 + r, y1) à (x0, y1 - r)
-        pts += [(x0 + r - r * math.sin(math.pi / 2 * k / n), y1 - r + r * math.cos(math.pi / 2 * k / n)) for k in range(n + 1)]
-    else:
-        pts.append((x0, y1))
-    if "no" in coins:   # de (x0, y0 + r) à (x0 + r, y0)
-        pts += [(x0 + r - r * math.cos(math.pi / 2 * k / n), y0 + r - r * math.sin(math.pi / 2 * k / n)) for k in range(n + 1)]
-    else:
-        pts.append((x0, y0))
-    return pts + [(x1, y0)]
-
-
 def rect_arrondi(y0, y1, z0, z1, r, n=8):
     """Contour (y, z) d'un rectangle à coins arrondis de rayon r."""
     pts = []
@@ -317,79 +304,14 @@ def humain(cle, x, y):
         bm.free()
         o.visible_shadow = False
         o["humain"] = cle
-        sub = o.modifiers.new("lisse", "SUBSURF")
-        sub.levels = sub.render_levels = 1
+        if not LEGER:   # 4 s de calcul par lancement : l'aperçu garde les facettes
+            sub = o.modifiers.new("lisse", "SUBSURF")
+            sub.levels = sub.render_levels = 1
 
 
 # ------------------------------------------------------------------ scène
 def nom_de(b):
     return f"{b.role}__{b.nom}__{b.mur or '-'}"
-
-
-def poignees_v4():
-    """Poignées de la V4 : abattants du meuble à chaussures, portes de la penderie, portes du meuble haut (V4.12 : barres
-    verticales de part et d'autre du joint, en bas des portes)."""
-    c = M.CHAUSSURES
-    if "rangs" in c:          # abattants (avant V4.17)
-        for k, (y0, y1) in enumerate(c["modules"]):
-            ym = (y0 + y1) / 2
-            for z in c["rangs"][1:]:
-                boite(f"poignee__abattant_{k}_{z}__-", c["x0"] - 1.2, c["x0"], ym - 6, ym + 6, z - 8, z - 7, "noir")
-    else:                     # V4.17 : deux portes, barres verticales en haut, de part et d'autre du joint
-        yj = c["portes"][0][1]
-        zh = c["tiroir"][0] if "tiroir" in c else c["z1"]   # V4.20 : haut des portes, sous le tiroir
-        for dy in (-5, 4):
-            boite(f"poignee__chaussures_{dy}__-", c["x0"] - 1.5, c["x0"], yj + dy, yj + dy + 1, zh - 15, zh - 3,
-                  "noir")
-        if "tiroir" in c:       # barre horizontale au milieu de la façade du tiroir
-            zt = (c["tiroir"][0] + c["tiroir"][1]) / 2
-            boite("poignee__tiroir__-", c["x0"] - 1.5, c["x0"], yj - 8, yj + 8, zt - 0.5, zt + 0.5, "noir")
-    pe = M.PENDERIE
-    xm = pe["x0"] + pe["portes"][0] if "portes" in pe else (pe["x0"] + pe["x1"]) / 2   # joint des portes
-    for dx in (-6, 5):
-        boite(f"poignee__penderie_{dx}__-", xm + dx, xm + dx + 1, pe["y0"] - 1.5, pe["y0"], 116, 140, "noir")
-    mh = M.MEUBLE_HAUT
-    yj = mh["portes"][0][1]
-    for dy in (-5, 4):
-        boite(f"poignee__mh_{dy}__-", mh["x0"] - 1.5, mh["x0"], yj + dy, yj + dy + 1, mh["z0"] + 3, mh["z0"] + 15, "noir")
-
-
-def _dans_sol(x, y):
-    """Le point (x, y) est-il dans le sol du couloir (piece.SOL) ? Lancer de rayon."""
-    dedans, pts = False, piece.SOL
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
-        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
-            dedans = not dedans
-    return dedans
-
-
-def plinthes_murales():
-    """Plinthes le long de chaque mur du couloir (côtés de piece.SOL), arrêtées aux ouvertures des portes ; prolongées
-    de leur épaisseur à chaque bout de mur (angle saillant fermé, angle rentrant caché dans le mur voisin). Chacune
-    porte la lettre de son mur : elle disparaît avec lui dans les vues en coupe."""
-    h, ep = piece.PLINTHE_MUR["h"], piece.PLINTHE_MUR["ep"]
-    pts = piece.SOL
-    for k, ((xa, ya), (xb, yb)) in enumerate(zip(pts, pts[1:] + pts[:1])):
-        horiz = ya == yb
-        c = ya if horiz else xa                                   # coordonnée du nu du mur
-        u0, u1 = sorted((xa, xb) if horiz else (ya, yb))          # étendue le long du mur
-        # côté du couloir : +1 si le couloir est vers les y (ou x) croissants
-        sens = 1 if (_dans_sol((u0 + u1) / 2, c + 1) if horiz else _dans_sol(c + 1, (u0 + u1) / 2)) else -1
-        mur = ("n" if sens > 0 else "s") if horiz else ("o" if sens > 0 else "e")
-        trous = sorted((p["a"], p["b"]) for p in piece.PORTES if p["mur"] == mur and p["face"] == c)
-        morceaux, debut = [], u0 - ep
-        for a, b in trous:
-            if b <= u0 or a >= u1:
-                continue
-            morceaux.append((debut, a))
-            debut = b
-        morceaux.append((debut, u1 + ep))
-        for j, (a, b) in enumerate(morceaux):
-            if b - a < 0.5:
-                continue
-            d0, d1 = sorted((c, c + sens * ep))
-            box = (a, b, d0, d1) if horiz else (d0, d1, a, b)
-            boite(f"plinthe_mur__{k}_{j}__{mur}", *box, 0, h, "s_plinthe")
 
 
 def portes_poignees():
@@ -420,10 +342,10 @@ def build_scene():
     for b in piece.ENVELOPPE + M.MEUBLES:
         nom = nom_de(b)
         if b.role == "angle":                      # quart de cercle plein en chêne (le plateau couvre le haut)
-            prisme(nom, contour_arrondi(b.x0, b.x1, b.y0, b.y1, b.arrondi, b.coins), b.z0, b.z1, "s_chene")
+            prisme(nom, piece.contour_arrondi(b.x0, b.x1, b.y0, b.y1, b.arrondi, b.coins), b.z0, b.z1, "s_chene")
             continue
         if b.arrondi and b.role in ("plateau", "caisson", "socle"):   # volume plein à coins ouest arrondis
-            prisme(nom, contour_arrondi(b.x0, b.x1, b.y0, b.y1, b.arrondi, b.coins), b.z0, b.z1, ROLES[b.role])
+            prisme(nom, piece.contour_arrondi(b.x0, b.x1, b.y0, b.y1, b.arrondi, b.coins), b.z0, b.z1, ROLES[b.role])
             continue
         if b.role == "applique":
             boite(nom + "_platine", 108, 110, b.y0 + 2, b.y1 - 2, b.z0, b.z1, "noir")
@@ -458,14 +380,11 @@ def build_scene():
         boite(nom, b.x0, b.x1, b.y0, b.y1, b.z0, b.z1, key,
               chanfrein=b.role not in ("mur", "linteau", "miroir"))
 
-    # poignées : abattants (barre sous le chant haut), portes de la penderie (barres verticales), portes (béquilles)
-    if hasattr(M, "POIGNEES"):                 # variante : poignées décrites par le modèle
-        for nom, *bb in M.POIGNEES:
-            boite(f"poignee__{nom}__-", *bb, "noir")
-    else:
-        poignees_v4()
+    for nom, *bb in M.POIGNEES:                # celles des meubles, décrites dans leurs fiches (meubles/)
+        boite(f"poignee__{nom}__-", *bb, "noir")
     portes_poignees()
-    plinthes_murales()
+    for repere, mur, bb in piece.plinthes_murales():
+        boite(f"plinthe_mur__{repere}__{mur}", *bb, "s_plinthe")
 
     deco(sc)
     positions = getattr(M, "POSITIONS_HUMAINS", POSITIONS_HUMAINS_DEFAUT)   # une variante place ses silhouettes
@@ -473,6 +392,10 @@ def build_scene():
         humain(cle, *positions[cle])
     sc.render.engine = "CYCLES"
     R.reglages_cycles(sc)
+    if LEGER:
+        cy = sc.cycles
+        cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transmission_bounces = 4, 3, 2, 2
+        cy.denoising_prefilter = "FAST"
     sc.render.resolution_x, sc.render.resolution_y = (800, 600) if APERCU else (1600, 1200)
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = "AgX - Base Contrast"

@@ -1,17 +1,21 @@
 # Entrée, variante principale : l'aménagement (meubles, finitions, changements). La pièce est dans ../piece.py.
 #
-# Ce fichier ne contient que des données : il est lu par les générateurs de l'entrée. Toute modification se fait ici,
-# jamais dans le HTML.
+# Ce fichier ne contient que des données : il est lu par les générateurs de l'entrée. Les meubles sont décrits chacun dans son
+# fichier (meubles/) ; ici, les murs peints, les petits objets (miroir, patères, cadres) et la porte d'entrée. Toute
+# modification se fait là, jamais dans le HTML.
 #
 # Cotes en cm : x vers l'est depuis le mur ouest du couloir, y vers le sud depuis son mur nord, z depuis le sol fini.
 
 from commun.modele import Changement, Document, Option, Valeur, Variante
 from commun.rendu_cache import CacheRendu
+from dataclasses import replace
 import math
+import sys
 
+from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, PRISE_FIBRE, SOL, SURFACE  # noqa: F401
 
-VERSION = "V4.23"
+VERSION = "V4.27"
 
 # Empreinte des rendus (just rendu entree/amenagement) : la pièce puis le module de la variante, le code de rendu de l'entrée puis
 # celui de 3d/. Noms et ordre entrent dans l'empreinte : les changer refait tous les rendus.
@@ -33,111 +37,21 @@ FIGEES_ANCIENNES = (("V3.3", "archives/entree-amenagement-v3.3.html"), ("V2", "a
 # (dessiné au milieu du banc, 60 × 80, bas à 95).
 TABLEAU = dict(x0=110, x1=170, z0=95, z1=175)
 
-# ------------------------------------------------------------------ ① banc sous le tableau électrique
-# Posé, pas fixé dans la zone du tableau ; dessous ouvert ; on s'y assoit pour se chausser, face au meuble à chaussures.
-BANC = dict(x0=92, x1=187, y0=0, y1=38, z1=45, ep=3)
-
-# ------------------------------------------------------------------ ② meuble à chaussures, branche d'entrée
-# Contre la cloison de la salle de bain (x 110), 25 de profondeur pour garder 85 de passage.
-# V4.9 : le module côté porte d'entrée est retiré ; il reste un module de 83 (y 208 → 291), trois abattants
-# superposés (≈ 6 paires par abattant), monté à 120 (plateau vide-poche à 123). Il est arrondi aux deux bouts : au
-# nord l'angle à étagères ouvertes jusqu'au nu de la penderie (y 170), au sud un quart de cercle de rayon 25, ouvert
-# lui aussi (y 291 → 316). La prise fibre (PRISE_FIBRE, à 26 du sol) est derrière le bas du module, côté nord : pas de
-# dos dans le compartiment du bas, un passe-câble dans la joue nord vers l'étagère basse de l'angle (box à l'air libre).
-# V4.10 : l'arrondi sud est retiré (le meuble s'arrête net au bout du module, y 291 : la porte d'entrée s'ouvre au-delà
-# de 90°, voir OUVERTURE) ; plinthe de 8 en retrait de 4 sous tout le meuble, comme le banc de la version Victor
-# (peinte comme le mur : le meuble flotte) ; abattants au-dessus, hauteur totale toujours 120. L'angle devient un
-# volume plein en chêne (quart de cercle R 12, de la plinthe au plateau, comme le meuble de Victor) : plus d'étagères
-# ouvertes ; la box fibre va dans le compartiment du bas, avec la prise, derrière l'abattant.
-# V4.17 : à 25 de profondeur, un abattant ne prend qu'une rangée (≈ 3 paires sur 79, d'après les GULLABERG et STÄLL
-# d'IKEA) : les abattants sont remplacés par deux portes battantes, comme le meuble haut, et 5 tablettes (6 niveaux) ;
-# chaussures posées en long, la paire côte à côte dans les 22 de profondeur intérieure, 2 à 3 paires par niveau, bottines
-# en bas. L'angle n'est plus plein : c'est une colonne technique fermée par une porte de 26 (partie droite de la face
-# ouest, ouverture par poussoir), pour la box fibre et, à terme, les box domotique ; passe-câble dans la joue sud vers
-# la prise fibre, aération par la plinthe en retrait et sous le plateau.
-# Dictionnaire : y0 → y1 l'emprise entière (arrondis compris), ya → yb le caisson à portes.
-NU_PENDERIE = 170   # nu nord de la penderie PAX (V4.7) : caisson 35,5 + porte 1,6 + jeu ≈ 38 depuis la face nord de la SDB
-# V4.20 : un tiroir au-dessus des deux portes, sur toute la largeur du module (z 102 → 120, ≈ 14 utiles : clés, gants,
-# masques) ; la tablette du haut (102) devient la traverse sous le tiroir, il reste 4 tablettes (5 niveaux).
-# V4.23 : la colonne technique monte dans le meuble haut ; en bas, portes et tiroir partent de la fin de l'arrondi
-# (ya 182 au lieu de 208 : module de 109 au lieu de 83) et la partie technique se réduit à un coffre fermé autour de la
-# prise fibre, sous la première tablette, derrière la porte nord (y 204 → 224, z 8 → 34, toute la profondeur : environ
-# un cinquième de l'ancienne colonne). Le câble monte vers la box (emplacement à décider : coffre, plateau ou meuble
-# haut ; piste du client pour le meuble haut : à travers la PAX, voisine de la colonne technique).
-CHAUSSURES = dict(x0=85, x1=110, y0=NU_PENDERIE, ya=NU_PENDERIE + 12, yb=291, y1=291, z1=120, facade=2,
-                  plateau=3, socle=8, retrait=4, tablettes=(34, 51, 68, 85), tiroir=(102, 120), ep_tablette=1.8)
-CHAUSSURES["coffre"] = dict(y0=204, y1=224, z0=CHAUSSURES["socle"], z1=CHAUSSURES["tablettes"][0])
-CHAUSSURES["modules"] = [(CHAUSSURES["ya"], CHAUSSURES["yb"])]
-_yc = (CHAUSSURES["ya"] + CHAUSSURES["yb"]) / 2
-CHAUSSURES["portes"] = [(CHAUSSURES["ya"], _yc), (_yc, CHAUSSURES["yb"])]
-# V4.15 : le compte des paires prend aussi le bas de la PAX : deux étagères à chaussures KOMPLEMENT 75 × 35, 3 paires
-# chacune d'après la fiche IKEA (relevée le 17/11/2026).
-PAIRES_MEUBLE = 16     # V4.17 : 5 niveaux de 2 à 3 paires en long + 2 paires de bottines en bas (au lieu de 18 annoncées) ;
-                       # V4.20 : un niveau de moins sous le tiroir (14 → 12) ; V4.23 : module de 109, 4 niveaux de 3 à 4
-                       # paires + 2 paires de bottines à côté du coffre de la prise fibre (12 → 16)
+# ------------------------------------------------------------------ les meubles : un fichier chacun, dans meubles/
+# Ces noms sont ceux que lisent le plan, les coupes et les textes ; leurs valeurs viennent des fiches.
+BANC = banc_entree.BANC                                          # ① banc sous le tableau électrique
+CHAUSSURES, ANGLE = meuble_chaussures.CHAUSSURES, meuble_chaussures.ANGLE    # ② meuble à chaussures, branche d'entrée
+MEUBLE_HAUT = meuble_haut_entree.emprise("principale")           # au-dessus du meuble à chaussures
+PENDERIE = penderie_pax.emprise("principale")                    # ③ penderie IKEA PAX
+NU_PENDERIE = PENDERIE["y0"]                                     # nu nord de ses portes : la peinture India commence là
+IKEA, PORTES_PAX = penderie_pax.IKEA["principale"], penderie_pax.PORTES_PAX
+# Paires de chaussures : le meuble, et deux étagères KOMPLEMENT en bas de la PAX, 3 paires chacune (fiche IKEA, 17/11/2026)
+PAIRES_MEUBLE = meuble_chaussures.PAIRES
 PAIRES_PAX = 2 * 3
 PAIRES = PAIRES_MEUBLE + PAIRES_PAX
-
-# ------------------------------------------------------------------ angle arrondi du meuble à chaussures (bout nord)
-# Quart de cercle plein (V4.10 : rayon réduit de 25 à 12), posé sur la plinthe (8) : pas d'arête dans le passage.
-# V4.23 : en bas, l'angle n'est plus que l'arrondi plein (y 170 → 182) ; la colonne technique passe au meuble haut.
-ANGLE = dict(x0=CHAUSSURES["x0"], x1=CHAUSSURES["x1"], y0=NU_PENDERIE, y1=CHAUSSURES["ya"], r=12)
-
-# ------------------------------------------------------------------ meuble haut au-dessus du meuble à chaussures (V4.12)
-# Même forme que le meuble à chaussures, vu de dessus (x 85 → 110, y 170 → 291, angle plein au coin R 12) : l'angle
-# reste un volume plein en chêne, le module de 83 est un caisson fermé par deux portes de placard battantes (au lieu
-# d'abattants), de 180 (57 au-dessus du plateau vide-poche) au plafond (V4.16 : à 244, fileur au-dessus). Rien à voir avec l'ancien meuble haut en travers
-# de l'entrée, retiré à la V4.11.
-MEUBLE_HAUT = dict(x0=CHAUSSURES["x0"], x1=CHAUSSURES["x1"], y0=CHAUSSURES["y0"], ya=208,
-                   yb=CHAUSSURES["yb"], y1=CHAUSSURES["y1"], z0=180, z1=H, facade=CHAUSSURES["facade"], r=ANGLE["r"])
-_ym = (MEUBLE_HAUT["ya"] + MEUBLE_HAUT["yb"]) / 2
-MEUBLE_HAUT["portes"] = [(MEUBLE_HAUT["ya"], _ym), (_ym, MEUBLE_HAUT["yb"])]
-# V4.23 : colonne technique (box internet, futures box domotique) dans l'angle du meuble haut, après l'arrondi plein :
-# porte de 26 à poussoir (y 182 → 208), comme celle qu'avait le meuble bas.
-MEUBLE_HAUT["tech"] = (MEUBLE_HAUT["y0"] + MEUBLE_HAUT["r"], MEUBLE_HAUT["ya"])
-
-# ------------------------------------------------------------------ ③ penderie IKEA PAX (V4.7)
-# Contre la face nord de la salle de bain, à partir de la cloison (x 110) : caisson PAX 75 × 35 × 236 (cotes réelles
-# 74,8 × 35,5 × 236,4, pieds réglables), le seul qui tienne dans les 84 (un 100 mangerait l'huisserie de la salle de
-# bain à x 200) ; 9 libres à l'est. Portes FORSAND blanc 50 + 25 (règle IKEA pour un caisson de 75), charnières
-# KOMPLEMENT à fermeture silencieuse fournies avec les portes. Intérieur KOMPLEMENT pour 35 de profondeur : tringle
-# 75 × 35 (cadre à deux barres d'avant en arrière, cintres de face, ≈ 5 manteaux par barre, 12 kg), deux tablettes
-# au-dessus, deux étagères à chaussures en bas, lampe LED à détecteur sur pile sous la tablette. Bandeau blanc de 14
-# du caisson (236) au plafond. Montage debout possible dès 237 de hauteur sous plafond (fiche IKEA).
-# caisson : profondeur du caisson PAX (35 sur la fiche IKEA), celle des cotes ; l'emprise (38) compte la porte et le jeu.
-# V4.10 : posée sur une plinthe de 8 en retrait de 4, comme le meuble à chaussures (même hauteur, même teinte) : caisson
-# de 8 à 244, bandeau de 6 au-dessus ; hauteurs intérieures (tringle, tablettes, étagères) depuis le sol fini.
-# V4.11 : plinthe continue avec celle de l'angle du meuble à chaussures : pas de retrait à l'ouest (elle bute contre la
-# plinthe de l'angle, à x 110) et nu avant aligné sur elle (4 en retrait des portes, y 174) ; avant, le flanc India de la
-# penderie se voyait entre les deux plinthes.
-PENDERIE = dict(x0=110, x1=185, y0=NU_PENDERIE, y1=208, h=236, socle=8, retrait=4, facade=2, portes=(50, 25),
-                barres=(129, 166), manteaux=10, caisson=35)
-# V4.22 : portes FORSAND (229,4) descendues jusqu'à la plinthe (jeu de 0,2) au lieu d'être centrées sur le caisson : plus
-# de bande de caisson sous les portes ; au-dessus, 6,4 de caisson puis le bandeau, de la même teinte.
-PENDERIE.update(z1=PENDERIE["socle"] + PENDERIE["h"], porte_z=(PENDERIE["socle"] + 0.2, PENDERIE["socle"] + 0.2 + 229.4),
-                tringle=PENDERIE["socle"] + 195, etageres=(PENDERIE["socle"] + 200, PENDERIE["socle"] + 218),
-                chaussures=(PENDERIE["socle"] + 10, PENDERIE["socle"] + 32))
-# V4.16 : le meuble haut s'arrête au haut du caisson PAX (244), comme la penderie ; au-dessus, un fileur de chêne
-# jusqu'au plafond, d'aplomb avec les portes comme le bandeau de la PAX, sur la même forme (angle R 12).
-MEUBLE_HAUT.update(z1=PENDERIE["z1"], fileur=(PENDERIE["z1"], H))
-IKEA = [   # IKEA France, fiches produit relevées le 13/11/2026, blanc
-    ("PAX caisson d'armoire 75 × 35 × 236", "604.582.27", 1, 80),
-    ("FORSAND porte avec charnières 50 × 229", "692.443.12", 1, 55),
-    ("FORSAND porte avec charnières 25 × 229", "292.794.74", 1, 50),
-    ("KOMPLEMENT tringle à habits 75 × 35", "804.464.55", 1, 12),
-    ("KOMPLEMENT tablette 75 × 35", "702.779.95", 2, 11),
-    ("KOMPLEMENT étagère à chaussures 75 × 35", "802.572.61", 2, 15),
-    ("KÖLVATTEN éclairage LED à détecteur, sur pile, 50 cm", "205.689.87", 1, 14.99),
-]
-# Portes possibles pour ce caisson (prix de la porte avec ses charnières) : FORSAND blanc 50 + 25 = 105 € ;
-# ÅHEIM miroir 25 à la place de la FORSAND 25 (80 €) ; FARDAL brillant blanc 105 + 75 ; Plum Living : deux portes
-# 37 × 236 en laque mate (232 € pièce, toutes teintes dont India) + 2 × 4 charnières KOMPLEMENT (16 € les 4).
-PORTES_PAX = [
-    ("FORSAND blanc 50 + 25 (retenu)", 105),
-    ("FORSAND 50 + ÅHEIM miroir 25", 135),
-    ("FARDAL brillant blanc 50 + 25", 180),
-    ("Plum Living 2 × 37 laque mate (India possible)", 496),
-]
+_haut, _haut_facades = meuble_haut_entree.blocs("principale")
+_penderie, _penderie_facades = penderie_pax.blocs("principale")
+POIGNEES = [*meuble_chaussures.POIGNEES, *penderie_pax.poignees("principale"), *meuble_haut_entree.poignees("principale")]
 
 # ------------------------------------------------------------------ mur de la salle de bain, côté porte d'entrée
 # V4.2 : quatre patères en bois au sud (chevilles de chêne), à 180
@@ -166,35 +80,7 @@ INDIA = dict(nom="India de Plum Living (Beige 11)", couleur="#F5D58C", y0=NU_PEN
 
 MEUBLES = [
     Bloc("tableau", "tableau", TABLEAU["x0"], TABLEAU["x1"], -1, 0.5, TABLEAU["z0"], TABLEAU["z1"], "tableau", mur="n"),
-    Bloc("banc", "banc_plateau", BANC["x0"], BANC["x1"], BANC["y0"], BANC["y1"], BANC["z1"] - BANC["ep"], BANC["z1"], "① banc"),
-    Bloc("banc", "banc_joue_o", BANC["x0"], BANC["x0"] + BANC["ep"], BANC["y0"], BANC["y1"], 0, BANC["z1"] - BANC["ep"]),
-    Bloc("banc", "banc_joue_e", BANC["x1"] - BANC["ep"], BANC["x1"], BANC["y0"], BANC["y1"], 0, BANC["z1"] - BANC["ep"]),
-    Bloc("banc", "banc_traverse", BANC["x0"] + BANC["ep"], BANC["x1"] - BANC["ep"], BANC["y0"], BANC["y0"] + 2, 30, BANC["z1"] - BANC["ep"]),
-    Bloc("socle", "chaussures_socle", CHAUSSURES["x0"] + CHAUSSURES["retrait"], CHAUSSURES["x1"], CHAUSSURES["ya"],
-         CHAUSSURES["yb"] - CHAUSSURES["retrait"], 0, CHAUSSURES["socle"]),
-    Bloc("socle", "chaussures_socle_angle", CHAUSSURES["x0"] + CHAUSSURES["retrait"], CHAUSSURES["x1"],
-         ANGLE["y0"] + CHAUSSURES["retrait"], CHAUSSURES["ya"], 0, CHAUSSURES["socle"],
-         arrondi=ANGLE["r"] - CHAUSSURES["retrait"]),
-    Bloc("angle", "angle", ANGLE["x0"], ANGLE["x1"], ANGLE["y0"], ANGLE["y1"], CHAUSSURES["socle"], CHAUSSURES["z1"],
-         arrondi=ANGLE["r"]),
-    Bloc("caisson", "chaussures", CHAUSSURES["x0"] + CHAUSSURES["facade"], CHAUSSURES["x1"], CHAUSSURES["ya"],
-         CHAUSSURES["yb"], CHAUSSURES["socle"], CHAUSSURES["z1"], "② chaussures"),
-    Bloc("plateau", "vide_poche", CHAUSSURES["x0"], CHAUSSURES["x1"], CHAUSSURES["y0"], CHAUSSURES["y1"], CHAUSSURES["z1"],
-         CHAUSSURES["z1"] + CHAUSSURES["plateau"], arrondi=ANGLE["r"]),
-    # meuble haut (V4.12) : angle plein, caisson ; ses portes avec les façades, plus bas
-    Bloc("caisson", "mh_technique", MEUBLE_HAUT["x0"] + MEUBLE_HAUT["facade"], MEUBLE_HAUT["x1"], MEUBLE_HAUT["tech"][0],
-         MEUBLE_HAUT["tech"][1], MEUBLE_HAUT["z0"], MEUBLE_HAUT["z1"]),
-    Bloc("angle", "mh_angle", MEUBLE_HAUT["x0"], MEUBLE_HAUT["x1"], MEUBLE_HAUT["y0"], MEUBLE_HAUT["tech"][0], MEUBLE_HAUT["z0"],
-         MEUBLE_HAUT["z1"], arrondi=MEUBLE_HAUT["r"]),
-    Bloc("caisson", "mh_caisson", MEUBLE_HAUT["x0"] + MEUBLE_HAUT["facade"], MEUBLE_HAUT["x1"], MEUBLE_HAUT["ya"],
-         MEUBLE_HAUT["yb"], MEUBLE_HAUT["z0"], MEUBLE_HAUT["z1"], "meuble haut"),
-    Bloc("caisson", "mh_fileur", MEUBLE_HAUT["x0"], MEUBLE_HAUT["x1"], MEUBLE_HAUT["y0"], MEUBLE_HAUT["y1"],
-         *MEUBLE_HAUT["fileur"], arrondi=MEUBLE_HAUT["r"]),
-    Bloc("socle", "penderie_socle", PENDERIE["x0"], PENDERIE["x1"] - PENDERIE["retrait"],
-         PENDERIE["y0"] + PENDERIE["retrait"], PENDERIE["y1"], 0, PENDERIE["socle"]),
-    Bloc("tall", "penderie", PENDERIE["x0"], PENDERIE["x1"], PENDERIE["y0"] + PENDERIE["facade"], PENDERIE["y1"],
-         PENDERIE["socle"], PENDERIE["z1"], "③ penderie PAX"),
-    Bloc("tall", "bandeau", PENDERIE["x0"], PENDERIE["x1"], PENDERIE["y0"], PENDERIE["y1"], PENDERIE["z1"], H),
+    *banc_entree.CORPS, *meuble_chaussures.CORPS, *_haut, *_penderie,
     Bloc("miroir", "miroir", 0, 0.6, MIROIR["y0"], MIROIR["y1"], MIROIR["z0"], MIROIR["z1"], mur="o"),
     Bloc("applique", "applique", 104, 110, APPLIQUE["y"] - 6, APPLIQUE["y"] + 6, APPLIQUE["z"] - 6, APPLIQUE["z"] + 6, mur="e"),
 ] + [Bloc("patere", f"patere_{k}", 110 - PATERE["saillie"], 110, y - PATERE["d"] / 2, y + PATERE["d"] / 2,
@@ -243,21 +129,8 @@ MEUBLES += [
     Bloc("india_l", "india_penderie", PENDERIE["x0"] - 0.3, PENDERIE["x0"], PENDERIE["y0"], PENDERIE["y1"], PENDERIE["socle"], H),
 ] + EMBRASURE_ENTREE
 
-# façades : portes du meuble à chaussures (V4.17) et de la colonne technique, portes de la penderie
-for k, (y0, y1) in enumerate(CHAUSSURES["portes"]):
-    MEUBLES.append(Bloc("facade", f"chaussures_porte_{k}", CHAUSSURES["x0"], CHAUSSURES["x0"] + CHAUSSURES["facade"],
-                        y0 + 0.2, y1 - 0.2, CHAUSSURES["socle"] + 0.2, CHAUSSURES["tiroir"][0] - 0.2))
-MEUBLES.append(Bloc("facade", "chaussures_tiroir", CHAUSSURES["x0"], CHAUSSURES["x0"] + CHAUSSURES["facade"],
-                    CHAUSSURES["ya"] + 0.2, CHAUSSURES["yb"] - 0.2, CHAUSSURES["tiroir"][0] + 0.2, CHAUSSURES["z1"] - 0.2))
-MEUBLES.append(Bloc("facade", "mh_porte_tech", MEUBLE_HAUT["x0"], MEUBLE_HAUT["x0"] + MEUBLE_HAUT["facade"],
-                    MEUBLE_HAUT["tech"][0] + 0.2, MEUBLE_HAUT["tech"][1] - 0.2, MEUBLE_HAUT["z0"] + 0.2, MEUBLE_HAUT["z1"] - 0.2))
-for k, (y0, y1) in enumerate(MEUBLE_HAUT["portes"]):     # portes de placard du meuble haut, face à l'ouest
-    MEUBLES.append(Bloc("facade", f"mh_porte_{k}", MEUBLE_HAUT["x0"], MEUBLE_HAUT["x0"] + MEUBLE_HAUT["facade"],
-                        y0 + 0.2, y1 - 0.2, MEUBLE_HAUT["z0"] + 0.2, MEUBLE_HAUT["z1"] - 0.2))
-_xm = PENDERIE["x0"] + PENDERIE["portes"][0]          # joint des portes de 50 (ouest) et 25 (est)
-for k, (x0, x1) in enumerate(((PENDERIE["x0"], _xm), (_xm, PENDERIE["x1"]))):
-    MEUBLES.append(Bloc("facade_p", f"porte_penderie_{k}", x0 + 0.2, x1 - 0.2, PENDERIE["y0"],
-                        PENDERIE["y0"] + PENDERIE["facade"], *PENDERIE["porte_z"]))
+# façades, après les murs peints : portes et tiroirs des meubles
+MEUBLES += [*meuble_chaussures.FACADES, *_haut_facades, *_penderie_facades]
 
 # ------------------------------------------------------------------ déco (variante décorée de la vue du banc, V4.4)
 # Emprises seulement ; rendu.py y place des modèles (plante, bol, vase, paniers, livres) ou des volumes simples.
@@ -328,10 +201,10 @@ def _points(poly, pas=0.25):
     return r
 
 
-def _obstacles(z0, z1):
+def _obstacles(z0, z1, meubles):
     """Emprises au sol (nom, x0, x1, y0, y1) de ce qui occupe la tranche de hauteur z0 → z1 dans la branche d'entrée."""
     r = [("cloison de la salle de bain", 110, 200, 208, 374)]
-    r += [(b.nom, b.x0, b.x1, b.y0, b.y1) for b in MEUBLES
+    r += [(b.nom, b.x0, b.x1, b.y0, b.y1) for b in meubles
           if b.z0 < z1 and b.z1 > z0 and b.y1 > 208 and b.role not in ("india", "india_l", "india_plafond")]
     return r
 
@@ -348,27 +221,25 @@ def _distance(poly, x0, x1, y0, y1):
     return min(math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) for x, y in _points(poly))
 
 
-def ouverture():
-    """Angle d'ouverture maximal (au demi-degré) et ce qui l'arrête ; jeu entre la béquille et le meuble à 90°."""
-    obst_v = _obstacles(0, VANTAIL["h"])
-    obst_b = _obstacles(BEQUILLE["z"] - 2, BEQUILLE["z"] + 2)
-    phi = 90.0
-    while True:
+def ouverture(meubles=MEUBLES, c=CHAUSSURES):
+    """Angle d'ouverture maximal (au demi-degré) et ce qui l'arrête, avec les `meubles` d'une version ; jeu entre la
+    béquille et le meuble `c` (le plus proche de la porte) à 90°."""
+    obst_v = _obstacles(0, VANTAIL["h"], meubles)
+    obst_b = _obstacles(BEQUILLE["z"] - 2, BEQUILLE["z"] + 2, meubles)
+    phi = 0.0
+    while phi < 180:
         nom = _contact(vantail(phi + 0.5), obst_v) or _contact(bequille(phi + 0.5), obst_b)
         if nom:
             break
         phi += 0.5
-    c = CHAUSSURES
-    jeu = _distance(bequille(90), c["x0"], c["x1"], c["y0"], c["y1"])
-    return dict(max=phi, obstacle=nom, jeu_meuble=jeu,
-                jeu_vantail=_distance(vantail(90), c["x0"], c["x1"], c["y0"], c["y1"]))
+    return dict(max=phi, obstacle=nom, jeu_meuble=_distance(bequille(90), c["x0"], c["x1"], c["y0"], c["y1"]),
+                jeu_vantail=_distance(vantail(90), c["x0"], c["x1"], c["y0"], c["y1"]),
+                cause="le vantail touche la première patère" if nom.startswith("patere")
+                else "la béquille touche la cloison" if nom.startswith("cloison") else f"contact : {nom}",
+                butoir=5 * math.floor((phi - 3) / 5))                 # butoir de sol quelques degrés avant le contact
 
 
 OUVERTURE = ouverture()
-OUVERTURE["cause"] = ("le vantail touche la première patère" if OUVERTURE["obstacle"].startswith("patere")
-                      else "la béquille touche la cloison" if OUVERTURE["obstacle"].startswith("cloison")
-                      else f"contact : {OUVERTURE['obstacle']}")
-OUVERTURE["butoir"] = 5 * math.floor((OUVERTURE["max"] - 3) / 5)      # butoir de sol quelques degrés avant le contact
 
 # V4.11 : texture tirée de la photo du carrelage en place (client, 17/11/2026) : un carreau entier, éclairage aplani
 # (tache de soleil et ombre retirées), retourné en miroir d'un carreau à l'autre ; taille des carreaux non relevée.
@@ -398,6 +269,15 @@ RENDUS = [("iso_so", "Isométrique depuis le sud-ouest : banc sous le tableau, m
           ("banc", "Assis sur le banc, vers la porte d'entrée : penderie, entrée en India")]
 
 CHANGEMENTS = [
+    ("V4.27", "22/12/2026", "Banc : plan de fabrication complet, sur sa propre page. Plateau du meuble à chaussures et banc en chêne de 2,6 au lieu de 3, hauteurs "
+     "totales inchangées. Explication : trois bois à choisir pour le meuble à chaussures et le meuble haut, avec leurs prix, et la conception qui vaut pour les trois "
+     "(tiroir, prise fibre, plinthes, fixation au mur, bout arrondi). Les plinthes des murs passent derrière les socles. Les images datent d'avant."),
+    ("V4.26", "22/12/2026", "Onglet Contrôles : porte d'entrée, ouvertures, passages, prise fibre, interphone, basculement, meuble haut "
+     "et cotes à mesurer. Changer une teinte ne périme plus les images. Explication : la distance entre le banc et la penderie, qui manquait, est écrite. 3D : la porte d'entrée s'ouvre du bon côté."),
+    ("V4.25", "22/12/2026", "Onglet 3D : la pièce à tourner, portes, tiroirs et abattants à ouvrir, murs effacés devant. Il suit "
+     "les teintes et les bois de « Personnaliser »."),
+    ("V4.24", "22/12/2026", "Un fichier par meuble : banc, meuble à chaussures, meuble haut et penderie PAX sont décrits une "
+     "seule fois, avec l'origine de chaque cote. Aucun meuble ne change."),
     ("V4.23", "30/11/2026", "Colonne technique (box internet et domotique, porte de 26 à poussoir) déplacée dans l'angle "
      "du meuble haut. Meuble à chaussures : portes et tiroir partent dès la fin de l'arrondi (module de 109 au lieu "
      "de 83, portes de 54,5) ; la partie technique du bas se réduit à un coffre fermé autour de la prise fibre, sous la "
@@ -517,6 +397,19 @@ CHANGEMENTS = [
      "à chaussures 160 × 25 avec miroir le long de la salle de bain, banc 82 × 38 avec patères face au nord. Plan et "
      "trois élévations."),
 ]
+
+
+# ------------------------------------------------------------------ ce qui périme les images
+def rendu_de(module, *noms):
+    """Les constantes que rendu.py lit dans `module`, sans les noms écrits sur les coupes."""
+    return {n: [replace(b, etiq="") for b in v] if n in ("MEUBLES", "DECO") else v
+            for n, v in ((n, getattr(module, n)) for n in noms)}
+
+
+def volumes_rendu():
+    """Ce qui entre dans l'empreinte des images (commun/rendu_cache.py). Les teintes que la page recolore (murs, penderie,
+    bois, plinthes, coussin) n'y sont pas : les images sont rendues en gris, changer une couleur n'en refait aucune."""
+    return rendu_de(sys.modules[__name__], "MEUBLES", "POIGNEES", "MIROIR", "APPLIQUE", "CARRELAGE", "HUMAINS", "DECO")
 
 
 # ------------------------------------------------------------------ le document déclaré (tâche 13)

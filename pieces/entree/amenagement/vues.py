@@ -8,13 +8,15 @@ reprend le texte de `contenu()` des anciens 3d/entree/plan.py et plan_victor.py,
 from html import escape
 from pathlib import Path
 
-from commun.blocs import (Achat, Carte, Coupe, Lieu, SectionAchats, Zone, a_verifier, achats, chiffres, cotes_meuble,
+from commun.blocs import (Achat, Carte, Coupe, Lieu, SectionAchats, Zone, a_verifier, achats, chiffres, cotes_meuble, euros,
                           figure_rendu, materiaux, nombre, note_source, points_iso, principes, rendu, tete,
                           total_achats, vue_camera, vue_coupes, vue_iso, vue_lecture, vue_plan, zones_svg)
 from commun.dessin import virg
 from commun.modele import Vue
+from meubles import banc_entree, meuble_chaussures, meuble_haut_entree
+from meubles.meuble_chaussures import prix_bois
 from pieces.entree import piece
-from pieces.entree.amenagement import dessin_principale, dessin_victor, document, victor
+from pieces.entree.amenagement import controles, dessin_principale, dessin_victor, document, victor, vue3d
 
 # (module de variante, module de dessin)
 VARIANTES = {"principale": (document, dessin_principale), "pax-couloir": (victor, dessin_victor)}   # module victor.py : ancien nom de la variante
@@ -100,6 +102,26 @@ def _vue_camera(variante, M):
 
 
 # ------------------------------------------------------------------ Explication
+def _a_fabriquer():
+    """Le bois à choisir et la conception des meubles à fabriquer, version principale (meubles/)."""
+    points = lambda c: '<ul class="liste">' + "".join(f"<li><span><b>{_e(t)}</b><br>{x}</span></li>" for t, x in c) + "</ul>"  # noqa: E731
+    plan = banc_entree.PANNEAUX["PT26"]
+    choix = "".join(
+        f'<li><span><b>{_e(o["nom"])} : {euros(prix_bois(o))}</b>{" (conseillé)" if o.get("conseil") else ""}<br><b>Aspect.</b> {_e(o["aspect"])}'
+        f'<br><b>Points faibles.</b> {_e(o["faible"])}<br><small>' + " ; ".join(f"{n} {_e(q)}, {euros(p)} pièce" for n, q, p in o["panneaux"])
+        + "</small></span></li>" for o in meuble_chaussures.BOIS)
+    return (
+        "<h2>Bois du meuble à chaussures et du meuble haut : à choisir</h2>"
+        f'<ul class="liste">{choix}</ul>'
+        f'<p class="remarque">Prix des panneaux des deux meubles, lus dans des résultats de recherche le {meuble_chaussures.RELEVE}, pas sur les fiches ni en magasin. '
+        f'Ne sont pas comptés : dos, charnières, coulisses ou compas, colle, huile, visserie et fixations au mur. Nombre de panneaux estimé à la main, à confirmer au '
+        f'débit. Le plateau vient du plan de chêne du banc ({euros(plan["prix"])}), compté avec le banc.</p>'
+        "<h2>Banc sous le tableau</h2>"
+        f'<p>Plan de fabrication complet, en chêne de {virg(banc_entree.EP)} : <a href="../banc-entree/">la page du banc</a>, découpe, montage, achats et contrôles.</p>'
+        "<h2>Meuble à chaussures : ce qui vaut pour les trois bois</h2>" + points(meuble_chaussures.CONCEPTION)
+        + "<h2>Meuble haut : ce qui vaut pour les trois bois</h2>" + points(meuble_haut_entree.CONCEPTION))
+
+
 def _cartes(M, D):
     """Cartes « Principe » ; celles qui ont un meuble sur le plan lient vers sa première zone (son rang)."""
     zones = {}
@@ -216,7 +238,7 @@ def _explication_principale(M, D):
         f"<b>Hauteur sous plafond</b> : {M.H}, reprise de la salle de bain ; le salon a été relevé à 254,5.",
         f'<b>Passage du salon</b> : {M.PORTES[2]["b"] - M.PORTES[2]["a"]} de large sur ce relevé, 82 sur le relevé du '
         "salon (V4.12) : à remesurer."]
-    return _article(M, D, "principale", chapo, stats, achats, matieres, verifier,
+    return _article(M, D, "principale", chapo, stats, _a_fabriquer() + achats, matieres, verifier,
                     "Dimensions : pieces/entree/amenagement/document.py.")
 
 
@@ -271,7 +293,7 @@ def _explication_victor(M, D):
          f'Banc à chaussures {c["x1"] - c["x0"]} × {b["y1"] - b["y0"]}, un niveau d\'abattants, coussin, jusqu\'au PAX ; '
          "une étagère flottante et un meuble haut de même forme au-dessus"),
         ("Angle", f'Bout plein en chêne du meuble à chaussures, coin R {document.ANGLE["r"]}, sur plinthe', f'Bout plein en chêne, coin R {b["r"]}, sur plinthe'),
-        ("Cloison de la salle de bain, après le coin", f'Meuble à chaussures {pc["y1"] - pc["y0"]} × {pc["x1"] - pc["x0"]}, haut de {pc["z1"] + pc["plateau"]}, '
+        ("Cloison de la salle de bain, après le coin", f'Meuble à chaussures {pc["y1"] - pc["y0"]} × {pc["x1"] - pc["x0"]}, haut de {pc["haut"]}, '
          f'{len(pc["portes"])} portes et un tiroir',
          f'Penderie IKEA PAX {lp} × {pp} × {pe["h"]} sur plinthe, bandeau jusqu\'au plafond'),
         ("Meuble haut", f'Au-dessus du meuble à chaussures, de {ph["z0"]} à {ph["z1"]} + fileur, {len(ph["portes"])} portes de placard et '
@@ -299,6 +321,8 @@ def vues(variante: str) -> dict[str, Vue]:
         "plan": _vue_plan(M, D),
         "coupes": _vue_coupes(M, D),
         "iso": _vue_iso(variante, M),
+        "3d": vue3d.vue(variante),
         "camera": _vue_camera(variante, M),
         "explication": _vue_explication(variante, M, D),
+        "controles": controles.vue(variante),
     }

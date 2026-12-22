@@ -137,7 +137,7 @@ def plan_svg(M, aria="Plan de l'entrée aménagée", zones=""):
     o.append(arrondi_svg(c["x0"] + rt, c["x1"], c["y0"] + rt, c["y1"] - rt, an["r"] - rt, "no", "plinthe").replace("<path ", '<path fill="none" ', 1))
     o.append(f'<line class="app" x1="{c["x0"]}" y1="{c["ya"]}" x2="{c["x1"]}" y2="{c["ya"]}"/>')
     ym = (c["ya"] + c["yb"]) / 2
-    o.append(text(97.5, ym, f'② Chaussures, h {c["z1"]}', "lbls", extra=rot(97.5, ym)))
+    o.append(text(97.5, ym, f'② Chaussures, h {c["haut"]}', "lbls", extra=rot(97.5, ym)))
     pf = M.PRISE_FIBRE
     o.append(rect(pf["x"] - 2, pf["y0"], pf["x"], pf["y1"], "tech"))
     o.append(text(127, (pf["y0"] + pf["y1"]) / 2 + 2, f'← prise fibre à {pf["axe"]} du sol, derrière le meuble', "lblx muted", "start"))
@@ -288,14 +288,14 @@ def coupe_b(M, aria=None):
              cote_h(c["y0"], c["y1"], 22, f'meuble {c["y1"] - c["y0"]}'),
              text((M.PATERES[0] + M.PATERES[-1]) / 2, -M.PATERE["z"] - 6, f'4 patères en bois h {M.PATERE["z"]}', "lblx muted"),
              text(M.APPLIQUE["y"] + 10, -M.APPLIQUE["z"] + 2, "applique", "lblx muted", "start"),
-             text((c["y0"] + c["y1"]) / 2, -c["z1"] - 6, f'plateau vide-poche h {c["z1"] + c["plateau"]}', "lblx muted"),
+             text((c["y0"] + c["y1"]) / 2, -c["z1"] - 6, f'plateau vide-poche h {c["haut"]}', "lblx muted"),
              text((c["y0"] + c["y1"]) / 2, -M.MEUBLE_HAUT["z0"] + 6, "2 portes de placard", "lblx muted"),
              rect(pf["y0"], -pf["z1"], pf["y1"], -pf["z0"], "tech"),
              text(pf["y1"] + 3, -pf["z1"] - 2, f'prise fibre h {pf["axe"]}, dans son coffre', "lblx", "start"),
              text(c["yb"] + 3, -2, f'plinthe {c["socle"]}, retrait {c["retrait"]}', "lblx muted", "start")]
         return r
 
-    return coupe_svg(M, COUPE_B, "est", -20, 394, [c["socle"], M.BANC["z1"], c["z1"], M.MEUBLE_HAUT["z0"], M.MEUBLE_HAUT["z1"]],   # patères aussi à 180
+    return coupe_svg(M, COUPE_B, "est", -20, 394, [c["socle"], M.BANC["z1"], c["haut"], M.MEUBLE_HAUT["z0"], M.MEUBLE_HAUT["z1"]],   # patères aussi à 180
                      extra=cotes, aria=aria)
 
 
@@ -318,7 +318,7 @@ def coupe_c(M, aria=None):
         r += portes_vues(M, X, "s")
         return r
 
-    return coupe_svg(M, COUPE_C, "sud", -20, 374, [M.CHAUSSURES["z1"], pe["tringle"], pe["etageres"][0], pe["z1"]], extra=cotes, aria=aria)
+    return coupe_svg(M, COUPE_C, "sud", -20, 374, [M.CHAUSSURES["haut"], pe["tringle"], pe["etageres"][0], pe["z1"]], extra=cotes, aria=aria)
 
 
 
@@ -432,7 +432,7 @@ def legendes(M):
         "B": (f"Coupe à x {COUPE_B}, regard vers l'est : le nord est à gauche. Le banc au fond à gauche, puis le flanc de "
               f"la penderie, l'angle arrondi plein, le meuble à chaussures (un module de "
               f"{c['yb'] - c['ya']} à deux portes sous un tiroir, tablettes en tireté, sur une plinthe de {c['socle']}), sous un plateau "
-              f"vide-poche à {c['z1'] + c['plateau']} ; la prise fibre dans son coffre, au bas du module côté nord. Puis le sol libre sous "
+              f"vide-poche à {c['haut']} ; la prise fibre dans son coffre, au bas du module côté nord. Puis le sol libre sous "
               f"les quatre patères en bois et leur applique. Au-dessus du meuble, de {M.MEUBLE_HAUT['z0']} à {M.MEUBLE_HAUT['z1']} puis un fileur jusqu'au plafond, le meuble "
               f"haut de même forme, à deux portes de placard. En jaune, la peinture India de l'entrée. Coupées : la porte coulissante de la cuisine à gauche, la "
               f"porte d'entrée à droite."),
@@ -462,15 +462,15 @@ def principes(M):
         ("② Meuble à chaussures dans la branche d'entrée",
          f'Le long de la cloison de la salle de bain, {lc} cm de long angle compris et {pc} de profondeur seulement '
          f'pour garder {c["x0"]} cm de passage. Un module de {c["yb"] - c["ya"]} fermé par deux portes battantes sous un tiroir '
-         f'de toute la largeur ({c["tiroir"][1] - c["tiroir"][0]} de haut : clés, gants, masques), avec '
+         f'de toute la largeur ({virg(c["tiroir"][1] - c["tiroir"][0])} de haut : clés, gants, masques), avec '
          f'{len(c["tablettes"])} tablettes réglables : les chaussures y sont posées en long, la paire côte à côte dans '
          f'les 22 de profondeur, 3 à 4 paires par niveau et les bottines en bas (environ {M.PAIRES_MEUBLE} paires ; des '
-         f'abattants n\'en prendraient qu\'une rangée à cette profondeur), {c["z1"]} de haut, plateau vide-poche à {c["z1"] + c["plateau"]} pour les clés, sur une '
+         f'abattants n\'en prendraient qu\'une rangée à cette profondeur), {c["haut"]} de haut, plateau vide-poche compris, sur une '
          f'plinthe de {c["socle"]} en retrait de {c["retrait"]} peinte comme le mur : le meuble flotte. L\'angle arrondi, '
-         'au nord, est plein ; portes et tiroir partent juste après lui. Au sud, le meuble s\'arrête net pour laisser la porte d\'entrée s\'ouvrir : '
+         'au nord, est fermé ; portes et tiroir partent juste après lui. Au sud, le meuble s\'arrête net pour laisser la porte d\'entrée s\'ouvrir : '
          f'à 90°, sa béquille passe à {M.OUVERTURE["jeu_meuble"]:.0f} cm du bout du meuble, et la porte va jusqu\'à '
          f'{M.OUVERTURE["max"]:.0f}°, où {M.OUVERTURE["cause"]} (butoir de sol à {M.OUVERTURE["butoir"]}°). Au-dessus, '
-         f'de {M.MEUBLE_HAUT["z0"]} ({M.MEUBLE_HAUT["z0"] - c["z1"] - c["plateau"]} au-dessus du plateau) à {M.MEUBLE_HAUT["z1"]}, '
+         f'de {M.MEUBLE_HAUT["z0"]} ({M.MEUBLE_HAUT["z0"] - c["haut"]} au-dessus du plateau) à {M.MEUBLE_HAUT["z1"]}, '
          'aligné sur le caisson de la PAX et surmonté d\'un fileur jusqu\'au plafond comme elle, un '
          'meuble haut de la même forme, fermé par deux portes de placard battantes (bonnets, gants, sacs) ; après '
          f'son arrondi plein, une colonne technique de {M.MEUBLE_HAUT["tech"][1] - M.MEUBLE_HAUT["tech"][0]} '
@@ -488,8 +488,8 @@ def principes(M):
          f'pas en travers : la tringle KOMPLEMENT de ce caisson a deux barres d\'avant en arrière, cintres de face '
          f'(environ {pe["manteaux"]} manteaux) ; deux tablettes au-dessus (bonnets, sacs), deux étagères à chaussures '
          f'dessous ({M.PAIRES_PAX} paires, 3 par étagère d\'après IKEA), une lampe à détecteur qui s\'allume à l\'ouverture. Le meuble à chaussures se prolonge jusqu\'au nu '
-         f'de la penderie et s\'y termine par un quart de cercle de rayon {an["r"]}, à {c["z1"]} de haut, '
-         'en chêne comme le meuble (la colonne technique) : pas d\'arête dans le passage. {banc_pend} cm restent entre le banc '
+         f'de la penderie et s\'y termine par un quart de cercle de rayon {an["r"]}, à {virg(c["z1"])} de haut, '
+         f'en chêne comme le meuble (la colonne technique) : pas d\'arête dans le passage. {banc_pend} cm restent entre le banc '
          "et la penderie fermée."),
         ("Entrée en India, couloir au choix",
          f'Au sud du nu de la penderie, murs, plafond et porte d\'entrée (face intérieure) sont peints en '

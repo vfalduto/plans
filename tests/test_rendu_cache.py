@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import textwrap
+import types
 from dataclasses import replace
 
 import pytest
@@ -62,9 +63,12 @@ def test_empreinte_stable_d_un_processus_a_l_autre():
 
 def test_donnee_non_serialisable_refusee(monkeypatch):
     # une fonction (ou tout objet que JSON ne sait pas écrire) n'a pas d'écriture stable : l'empreinte la refuse
-    import pytest
-    monkeypatch.setattr(victor, "GARDE", lambda c: c, raising=False)
-    with pytest.raises(TypeError, match=r"victor\.GARDE : function"):
+    module = types.ModuleType("essai")
+    module.GARDE = lambda c: c
+    with pytest.raises(TypeError, match=r"essai\.GARDE : function"):
+        emp(cameras()["banc"], module)
+    monkeypatch.setattr(victor, "APPLIQUE", lambda c: c)      # un module qui donne ses volumes est vérifié aussi
+    with pytest.raises(TypeError, match=r"victor\.volumes : function"):
         emp(cameras()["banc"], victor)
 
 
@@ -87,7 +91,7 @@ def test_variante_isolee(monkeypatch):
     cams = cameras()
     avant_victor = emp(cams["iso_so"], victor)
     avant_principale = emp(cams["iso_so"], document)
-    monkeypatch.setattr(victor, "PAIRES", victor.PAIRES + 1)
+    monkeypatch.setattr(victor, "APPLIQUE", dict(victor.APPLIQUE, z=victor.APPLIQUE["z"] + 1))
     assert emp(cams["iso_so"], victor) != avant_victor
     assert emp(cams["iso_so"], document) == avant_principale
 
@@ -329,11 +333,12 @@ def test_version_sans_sortie_erreur_sans_trace(tmp_path, monkeypatch):
         rendu_cache._version_blender()
 
 
-def test_conseil_de_nom_seulement(monkeypatch):
+def test_conseil_de_nom_seulement():
     # EXCLUES est commune à tous les documents : le message ne conseille que le nom en _X
-    monkeypatch.setattr(victor, "GARDE", lambda c: c, raising=False)
+    module = types.ModuleType("essai")
+    module.GARDE = lambda c: c
     with pytest.raises(TypeError) as e:
-        emp(cameras()["banc"], victor)
+        emp(cameras()["banc"], module)
     assert "_GARDE" in str(e.value) and "EXCLUES" not in str(e.value)
 
 

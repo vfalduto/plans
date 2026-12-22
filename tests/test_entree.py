@@ -202,7 +202,8 @@ def test_coupes_fiche_position():
 def test_vues_de_lecture_et_dessinees():
     for variante in ("principale", "pax-couloir"):
         v = vues.vues(variante)
-        assert list(v) == list(modele.VUES["amenagement"])
+        assert [cle for cle in v if cle not in ("3d", "controles")] == list(modele.VUES["amenagement"])
+        assert list(v)[3] == "3d" and list(v)[-1] == "controles"
         for cle in ("iso", "camera", "explication"):
             assert v[cle].elements
 
@@ -304,8 +305,9 @@ def test_explication_complete():
     assert principes.count("<li>") == 4
     total = round(sum(q * p for _, _, q, p in document.IKEA))
     assert re.search(rf"Total.*?≈ {total},00 €", scene, re.S)
-    (liste,) = re.findall(r'<ul class="liste">(.*?)</ul>', scene, re.S)
-    assert liste.count("<li>") == 16   # V4.22 : portes de la PAX
+    listes = re.findall(r'<ul class="liste">(.*?)</ul>', scene, re.S)
+    # le bois à choisir, la conception des deux meubles, les points à vérifier (V4.22 : portes de la PAX)
+    assert [t.count("<li>") for t in listes] == [3, 5, 5, 16]
     assert "Portes pour ce caisson" in scene
     for variante in ("principale", "pax-couloir"):
         texte = _explication(variante)
@@ -354,15 +356,17 @@ def test_explication_liens_et_differences():
 
 
 def test_liens_internes_connus():
-    """Aucun lien relatif ne vise une page que rien ne génère (principale.html) : seulement `./` ou pax-couloir.html."""
+    """Aucun lien relatif ne vise une page que rien ne génère (principale.html) : seulement `./`, pax-couloir.html ou la page du banc."""
     for variante in ("principale", "pax-couloir"):
         for cle, v in vues.vues(variante).items():
             for e in v.elements:
                 for a in balises(e.scene + e.fiche + v.fiche, "a"):
                     href = a.get("href", "")
-                    if href.startswith("#") or href.startswith("rendus/"):
+                    if href.startswith(("#", "rendus/")) or cle == "controles" and href.startswith("https://"):   # sources
                         continue
-                    assert href in ("./", "pax-couloir.html"), (variante, cle, href)
+                    if href.startswith("https://") and href in str(document.meuble_chaussures.CONCEPTION):                     # sources
+                        continue
+                    assert href in ("./", "pax-couloir.html", "../banc-entree/"), (variante, cle, href)
     assert 'href="./"' in _explication("pax-couloir")
 
 
