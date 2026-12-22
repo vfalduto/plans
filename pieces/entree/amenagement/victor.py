@@ -15,6 +15,7 @@
 #   - V1.6 : console sous le tableau électrique, coussin sur le banc, meuble haut au-dessus du banc.
 
 import math
+import sys
 
 from meubles import banc_chaussures, console_entree, meuble_haut_entree, penderie_pax
 from pieces.entree.amenagement import document
@@ -24,7 +25,7 @@ from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, S
 from pieces.entree.amenagement.document import (CARRELAGE, INDIA, INTERPHONE, MUR_COULEUR, MUR_TEINTE,  # noqa: F401
                                                 PATERE, PATERES, TABLEAU)
 
-VERSION = "V2.5"
+VERSION = "V2.6"
 
 # ------------------------------------------------------------------ les meubles : un fichier chacun, dans meubles/
 # Ces noms sont ceux que lisent le plan, les coupes et les textes ; leurs valeurs viennent des fiches.
@@ -120,6 +121,12 @@ PASSAGES = [
 # silhouette de chaque caméra (les caméras elles-mêmes sont celles de la pièce)
 HUMAINS = {"iso_no": "entree", "iso_so": "couloir", "iso_se": "entree"}
 
+def volumes_rendu():
+    """Ce qui entre dans l'empreinte des images, comme dans document.py : pas les teintes que la page recolore."""
+    return document.rendu_de(sys.modules[__name__], "MEUBLES", "POIGNEES", "MIROIR", "APPLIQUE", "CARRELAGE", "HUMAINS",
+                             "POSITIONS_HUMAINS")
+
+
 # meubles touchables du plan, comme dans document.py ; plateau : hauteur plateau compris. Le mur ouest n'est pas un
 # meuble et aucune constante ne décrit son décor d'un seul tenant : sa zone (cm) et son texte sont donnés tels quels.
 ZONES = (
@@ -137,6 +144,8 @@ RENDUS = [("iso_no", "Isométrique depuis le nord-ouest : banc à chaussures ave
                       "penderie PAX sur plinthe")]
 
 CHANGEMENTS = [
+    ("V2.6", "22/12/2026", "Onglet Contrôles : porte d'entrée, ouvertures, passages, prise fibre, interphone, basculement, meuble haut "
+     "et cotes à mesurer. Changer une teinte ne périme plus les images. 3D : la porte d'entrée s'ouvre du bon côté."),
     ("V2.5", "22/12/2026", "Onglet 3D : la pièce à tourner, portes, tiroirs et abattants à ouvrir, murs effacés devant. Il suit "
      "les teintes et les bois de « Personnaliser »."),
     ("V2.4", "22/12/2026", "Un fichier par meuble : banc à chaussures et console ont le leur ; le meuble haut et la penderie PAX "

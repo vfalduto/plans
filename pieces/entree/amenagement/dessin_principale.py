@@ -489,7 +489,7 @@ def principes(M):
          f'(environ {pe["manteaux"]} manteaux) ; deux tablettes au-dessus (bonnets, sacs), deux étagères à chaussures '
          f'dessous ({M.PAIRES_PAX} paires, 3 par étagère d\'après IKEA), une lampe à détecteur qui s\'allume à l\'ouverture. Le meuble à chaussures se prolonge jusqu\'au nu '
          f'de la penderie et s\'y termine par un quart de cercle de rayon {an["r"]}, à {c["z1"]} de haut, '
-         'en chêne comme le meuble (la colonne technique) : pas d\'arête dans le passage. {banc_pend} cm restent entre le banc '
+         f'en chêne comme le meuble (la colonne technique) : pas d\'arête dans le passage. {banc_pend} cm restent entre le banc '
          "et la penderie fermée."),
         ("Entrée en India, couloir au choix",
          f'Au sud du nu de la penderie, murs, plafond et porte d\'entrée (face intérieure) sont peints en '

@@ -11,7 +11,7 @@ async page => {
   const BASE = new URL(page.url()).origin;
   const DOC = `${BASE}/entree/amenagement/`;
   const VARIANTES = {principale: DOC, victor: DOC + "pax-couloir.html"};
-  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication"];
+  const VUES = ["plan", "coupes", "iso", "3d", "camera", "explication", "controles"];
   const LARGEURS = [[1440, 900], [1100, 800], [390, 844]];
   const echecs = [], erreurs = [];
   const verifier = (vrai, message) => { if (!vrai) echecs.push(message); };

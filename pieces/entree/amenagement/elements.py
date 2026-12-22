@@ -84,7 +84,7 @@ def _porte(p, butoir):
         b = (x - v["l"], x, y, y + v["ep"], 0, v["h"])
         levier = [(axe - 0.8, axe + 0.8, y - q["saillie"], y, q["z"] - 0.8, q["z"] + 0.8),
                   (axe, axe + q["long"], y - q["saillie"], y - q["saillie"] + 1.6, q["z"] - 0.8, q["z"] + 0.8)]
-        return Mobile(nom, (("porte", b), *(("poignée", c) for c in levier)), "z", (x, y, 0), butoir)
+        return Mobile(nom, (("porte", b), *(("poignée", c) for c in levier)), "z", (x, y, 0), -butoir)
     s = 1 if p["vers"] == "piece" else -1          # du côté où elle s'ouvre
     gond = p["a"] if p["gond"] == "a" else p["b"]
     if p["mur"] in "ns":

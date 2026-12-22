@@ -57,7 +57,11 @@ def test_portes_comme_sur_le_plan():
     # la porte d'entrée s'arrête au butoir, du côté du couloir ; les autres suivent « vers » de piece.PORTES
     for v in V:
         entree = _mobile(v, "Porte d'entrée")
-        assert entree.angle == E.ouverture(v)["butoir"] <= 110
+        assert -entree.angle == E.ouverture(v)["butoir"] <= 110
+        # ouverte, elle est dans le couloir, à la même place que le vantail du plan
+        coins = document.vantail(-entree.angle)
+        centre = tuple(sum(p[i] for p in coins) / 4 for i in (0, 1))
+        assert entree.solides(1)[0][0][:2] == pytest.approx(centre, abs=0.01) and centre[1] < 374
         for p in piece.PORTES:
             if p["type"] == "battante" and p["nom"] in E.VOISINES and p["nom"] != "entree":
                 m = _mobile(v, E.VOISINES[p["nom"]])

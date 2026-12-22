@@ -202,8 +202,8 @@ def test_coupes_fiche_position():
 def test_vues_de_lecture_et_dessinees():
     for variante in ("principale", "pax-couloir"):
         v = vues.vues(variante)
-        assert [cle for cle in v if cle != "3d"] == list(modele.VUES["amenagement"])
-        assert list(v)[3] == "3d"
+        assert [cle for cle in v if cle not in ("3d", "controles")] == list(modele.VUES["amenagement"])
+        assert list(v)[3] == "3d" and list(v)[-1] == "controles"
         for cle in ("iso", "camera", "explication"):
             assert v[cle].elements
 
@@ -361,7 +361,7 @@ def test_liens_internes_connus():
             for e in v.elements:
                 for a in balises(e.scene + e.fiche + v.fiche, "a"):
                     href = a.get("href", "")
-                    if href.startswith("#") or href.startswith("rendus/"):
+                    if href.startswith(("#", "rendus/")) or cle == "controles" and href.startswith("https://"):   # sources
                         continue
                     assert href in ("./", "pax-couloir.html"), (variante, cle, href)
     assert 'href="./"' in _explication("pax-couloir")

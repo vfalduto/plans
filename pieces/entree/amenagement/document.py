@@ -8,12 +8,14 @@
 
 from commun.modele import Changement, Document, Option, Valeur, Variante
 from commun.rendu_cache import CacheRendu
+from dataclasses import replace
 import math
+import sys
 
 from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, PRISE_FIBRE, SOL, SURFACE  # noqa: F401
 
-VERSION = "V4.25"
+VERSION = "V4.26"
 
 # Empreinte des rendus (just rendu entree/amenagement) : la pièce puis le module de la variante, le code de rendu de l'entrée puis
 # celui de 3d/. Noms et ordre entrent dans l'empreinte : les changer refait tous les rendus.
@@ -224,8 +226,8 @@ def ouverture(meubles=MEUBLES, c=CHAUSSURES):
     béquille et le meuble `c` (le plus proche de la porte) à 90°."""
     obst_v = _obstacles(0, VANTAIL["h"], meubles)
     obst_b = _obstacles(BEQUILLE["z"] - 2, BEQUILLE["z"] + 2, meubles)
-    phi = 90.0
-    while True:
+    phi = 0.0
+    while phi < 180:
         nom = _contact(vantail(phi + 0.5), obst_v) or _contact(bequille(phi + 0.5), obst_b)
         if nom:
             break
@@ -267,6 +269,8 @@ RENDUS = [("iso_so", "Isométrique depuis le sud-ouest : banc sous le tableau, m
           ("banc", "Assis sur le banc, vers la porte d'entrée : penderie, entrée en India")]
 
 CHANGEMENTS = [
+    ("V4.26", "22/12/2026", "Onglet Contrôles : porte d'entrée, ouvertures, passages, prise fibre, interphone, basculement, meuble haut "
+     "et cotes à mesurer. Changer une teinte ne périme plus les images. Explication : la distance entre le banc et la penderie, qui manquait, est écrite. 3D : la porte d'entrée s'ouvre du bon côté."),
     ("V4.25", "22/12/2026", "Onglet 3D : la pièce à tourner, portes, tiroirs et abattants à ouvrir, murs effacés devant. Il suit "
      "les teintes et les bois de « Personnaliser »."),
     ("V4.24", "22/12/2026", "Un fichier par meuble : banc, meuble à chaussures, meuble haut et penderie PAX sont décrits une "
@@ -390,6 +394,19 @@ CHANGEMENTS = [
      "à chaussures 160 × 25 avec miroir le long de la salle de bain, banc 82 × 38 avec patères face au nord. Plan et "
      "trois élévations."),
 ]
+
+
+# ------------------------------------------------------------------ ce qui périme les images
+def rendu_de(module, *noms):
+    """Les constantes que rendu.py lit dans `module`, sans les noms écrits sur les coupes."""
+    return {n: [replace(b, etiq="") for b in v] if n in ("MEUBLES", "DECO") else v
+            for n, v in ((n, getattr(module, n)) for n in noms)}
+
+
+def volumes_rendu():
+    """Ce qui entre dans l'empreinte des images (commun/rendu_cache.py). Les teintes que la page recolore (murs, penderie,
+    bois, plinthes, coussin) n'y sont pas : les images sont rendues en gris, changer une couleur n'en refait aucune."""
+    return rendu_de(sys.modules[__name__], "MEUBLES", "POIGNEES", "MIROIR", "APPLIQUE", "CARRELAGE", "HUMAINS", "DECO")
 
 
 # ------------------------------------------------------------------ le document déclaré (tâche 13)
