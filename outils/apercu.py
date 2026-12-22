@@ -128,6 +128,7 @@ def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8800
     os.chdir(RACINE)
     etat, vues = Etat(), dates()
+    ThreadingHTTPServer.request_queue_size = 128   # 5 par défaut : une page pleine d'images y perdait des connexions
     serveur = ThreadingHTTPServer(("127.0.0.1", port), partial(Pages, etat=etat, directory=str(RACINE / "site")))
     etat.construire()
     threading.Thread(target=surveiller, args=(etat, vues), daemon=True).start()
