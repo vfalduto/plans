@@ -16,6 +16,20 @@ français simple, accents compris. Toutes les cotes sont en centimètres.
   GitHub Actions les construit à la publication. Ne jamais les ajouter de force.
 - `3d/modeles` et `3d/textures` : hors git, liés depuis le checkout principal.
 
+## Quoi lire quand
+
+| Page | Lire quand… |
+|---|---|
+| `docs/connaissances/decisions.md` | on propose ou on change quelque chose dans une pièce : refus et choix du propriétaire |
+| `docs/connaissances/amenagement-deco.md` | on propose une disposition, un meuble ou de la déco |
+| `docs/connaissances/technique.md` | on cherche un prix ou un modèle 3D, ou on touche aux rendus Blender |
+| `docs/meubles.md` | on décrit ou on change un meuble |
+| `docs/3d.md` | on touche à l'onglet 3D |
+| `suivi.py` | on veut savoir où en est une pièce et ce qui reste à choisir |
+
+Un refus ou un choix durable du propriétaire s'ajoute à `decisions.md`, en une ligne, sur la branche du chantier. Ni journal de
+version (il est dans `CHANGEMENTS`), ni cote (elle est dans le modèle), ni rien de personnel.
+
 ## Commandes
 
 `just --list` d'abord, avant d'inventer un mécanisme. Les plus utiles : `just site`, `just apercu`, `just tests`,
