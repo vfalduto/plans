@@ -264,7 +264,8 @@ def donnees() -> dict:
 def vue() -> Vue:
     barre = ('<label>Murs <select data-3d="murs"><option value="auto">effacés devant</option>'
              '<option value="tous">tous</option><option value="aucun">aucun</option></select></label>'
-             + "".join(f'<label><input type="checkbox" data-couche="{i}">{nom}</label>' for i, nom, _ in COUCHES))
+             + "".join(f'<label><input type="checkbox" data-couche="{i}">{nom}</label>' for i, nom, _ in COUCHES)
+             + '<button type="button" class="btn" data-3d="marques" aria-pressed="true" hidden>Étiquettes</button>')
     actions = ('<div class="v3d-actions"><button type="button" class="btn" data-3d="viser" hidden>Zoomer dessus</button>'
                '<button type="button" class="btn" data-3d="masquer" hidden>Masquer</button>'
                '<button type="button" class="btn" data-3d="remontrer" hidden>Tout remontrer</button></div>')

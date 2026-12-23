@@ -3658,14 +3658,14 @@
   ]
  ],
  "RENDUS_VERSION": {
-  "banquette": "V13.33",
-  "cellier": "V13.33",
-  "dos_cellier": "V13.33",
-  "entree": "V13.33",
-  "fenetre": "V13.33",
-  "iso": "V13.33",
-  "iso_no": "V13.33",
-  "iso_nuit": "V13.33"
+  "banquette": "V13.40",
+  "cellier": "V13.40",
+  "dos_cellier": "V13.40",
+  "entree": "V13.40",
+  "fenetre": "V13.40",
+  "iso": "V13.40",
+  "iso_no": "V13.40",
+  "iso_nuit": "V13.40"
  },
  "REPERES": {
   "implantation": [

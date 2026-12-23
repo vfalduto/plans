@@ -19,7 +19,7 @@ def test_declarations():
     attendu = [("taille", "175", ["175", "180", "masquee"], "Visible sur les coupes A et C."),
                ("porte-entree", "fermee", ["fermee", "ouverte"], "Visible sur le plan. Rendus : fermée."),
                ("porte-cellier", "ouverte", ["fermee", "mi-ouverte", "ouverte"],
-                "Visible sur le plan et la coupe C. Images : encore l'ancienne porte pliante."),
+                "Visible sur le plan et la coupe C. Rendus : ouverte, et fermée sur l'iso NO."),
                ("transparence", "oui", ["non", "oui"], "Visible sur la coupe C.")]
     assert [(o.id, o.defaut, [v.code for v in o.valeurs], o.portee) for o in DOC.options] == attendu
     for o in DOC.options:
@@ -31,10 +31,10 @@ def test_declarations():
 
 
 def test_rendue_selon_les_rendus():
-    """Une valeur est « rendue » quand une image la montre. La porte du cellier : aucune, les images montrent encore l'ancienne porte
-    pliante ; après de nouveaux rendus, fermée et ouverte (réglages des caméras). La porte d'entrée : toujours fermée."""
-    assert {c.reglages.get("porte", "ouverte") for c in piece.CAMERAS} == {"fermee", "ouverte"}
-    assert not [v.code for v in options.PORTE_CELLIER.valeurs if v.rendue]
+    """Une valeur est « rendue » quand une image la montre. La porte du cellier : fermée et ouverte
+    (réglages des caméras), jamais à moitié. La porte d'entrée : toujours fermée."""
+    assert {c.reglages.get("porte", "ouverte") for c in piece.CAMERAS} == {"fermee", "ouverte"} \
+        == {v.code for v in options.PORTE_CELLIER.valeurs if v.rendue}
     assert {v.code for v in options.PORTE_ENTREE.valeurs if v.rendue} == {"fermee"}
 
 

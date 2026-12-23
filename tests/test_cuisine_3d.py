@@ -89,4 +89,5 @@ def test_marque_et_couches():
     assert c1["t"] == reprise.MARQUE and reprise.texte() in MODELE["fiches"][c1["n"]]
     assert porte["t"] == reprise.MARQUE_PORTE and reprise.texte_porte() in MODELE["fiches"][porte["n"]]
     assert all(reprise.texte() in f for n, f in MODELE["fiches"].items() if n.startswith("C1, "))
+    assert vue3d.vue().elements[0].scene.count('data-3d="marques" aria-pressed="true" hidden>Étiquettes<') == 1
     assert {p["l"] for p in MODELE["planches"] if "l" in p} == {c["id"] for c in DONNEES["couches"]}

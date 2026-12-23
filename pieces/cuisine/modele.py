@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.39"
+VERSION = "V13.40"
 H = 250  # hauteur sous plafond
 
 
@@ -939,12 +939,13 @@ RENDUS_GROUPES = [
     ("Cellier", [("cellier", "")]),
 ]
 RENDUS = [
-    ("iso", "A · Isométrique", "Depuis le sud-ouest, murs ouest et sud et plafond coupés (ils portent toujours ombres et lumière)."),
+    ("iso", "A · Isométrique", "Depuis le sud-ouest, murs ouest et sud et plafond coupés (ils portent toujours ombres et lumière). "
+     "Porte du cellier ouverte, rangée dans son petit mur."),
     ("iso_no", "A' · Isométrique, autre sens", "Depuis le nord-ouest, murs nord et ouest, plafond et rangée nord "
-     "coupés (elle se voit dans la vue A) : la banquette, l'entrée, les colonnes et la porte du cellier."),
+     "coupés (elle se voit dans la vue A) : la banquette, l'entrée, les colonnes et la porte du cellier, fermée."),
     ("entree", "B · Depuis l'entrée", "Debout dans la baie d'entrée, vers la rangée nord et la fenêtre."),
     ("fenetre", "C · Depuis la fenêtre", "Debout devant la fenêtre, vers les colonnes, la porte du cellier ouverte et l'entrée."),
-    ("banquette", "D · Assis sur la banquette", "Sur la banquette, yeux à 120, vers l'est : la chaise, les colonnes et la porte du cellier."),
+    ("banquette", "D · Assis sur la banquette", "Sur la banquette, yeux à 120, vers l'est : la chaise, les colonnes et le cellier, porte ouverte."),
     ("cellier", "E · Entrée du cellier", "Entré dans le cellier, porte refermée derrière soi, dans l'axe du passage vers la niche : rayonnage nord à "
      "gauche, ballon au fond, rayonnage sud à droite."),
     ("dos_cellier", "F · Dos à la porte du cellier", "Debout devant la porte du cellier, vers la table et la banquette."),
@@ -959,7 +960,7 @@ AVANT = dict(version="V11.34", lin_bas=300, lin_hauts=240, lin_col=120, modules=
 # version de chaque rendu de l'ancienne page, reprise dans les textes alternatifs
 # (rendus : `just rendu cuisine/amenagement`)
 # version du modèle que montrent les images publiées : à changer quand on refait les rendus
-RENDUS_VERSION = {v: "V13.33" for v in ("iso", "entree", "fenetre", "banquette", "cellier", "dos_cellier", "iso_nuit",
+RENDUS_VERSION = {v: "V13.40" for v in ("iso", "entree", "fenetre", "banquette", "cellier", "dos_cellier", "iso_nuit",
                                         "iso_no")}
 
 # ------------------------------------------------------------------ hauteur du plan de travail (V13.28)
@@ -982,6 +983,10 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.40", "23/12/2026",
+     "Les huit images refaites avec la porte coulissante proposée pour le cellier : ouverte, et fermée sur l'iso NO. La poignée de la porte n'y est pas "
+     "dessinée. La vidéo n'est pas refaite : elle montre encore l'ancienne porte pliante. Onglet 3D : le bouton « Étiquettes » cache ou remontre "
+     "« à retravailler » et « à essayer avant de construire ». Aucune cote ne change."),
     ("V13.39", "22/12/2026",
      "Proposition à décider pour l'entrée du cellier : deux portes coulissantes, la première entraîne la seconde, derrière un petit mur de 42 qui finit au "
      "ras du plan de B6 et des étagères. Passage de 69 au lieu de 61. Le mur, la poche et la joue font 10,1 d'épaisseur en "

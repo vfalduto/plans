@@ -176,7 +176,7 @@ def test_apercu_lance_blender_a_sec(monkeypatch, tmp_path):
 
 
 def test_rendus_rendus():
-    """Les huit rendus, un par caméra, en JPEG : refaits par `just rendu cuisine/amenagement` (14/11/2026, V13.31)."""
+    """Les huit rendus, un par caméra, en JPEG : refaits par `just rendu cuisine/amenagement` (23/12/2026, V13.40)."""
     ids = [c.id for c in piece.CAMERAS]
     assert len(ids) == 8
     assert sorted(p.name for p in RENDUS.iterdir()) == sorted(f"{i}.jpg" for i in ids)

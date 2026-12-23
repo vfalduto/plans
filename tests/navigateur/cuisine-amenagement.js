@@ -379,12 +379,28 @@ async page => {
         x.drawImage(c, 0, 0);
         const p = x.getImageData(0, 0, d.width, d.height).data, xs = [], ys = [];
         for (let k = 0; k < p.length; k += 4) if (p[k] > 185 && p[k + 1] < 85 && p[k + 2] < 70) { xs.push(k / 4 % d.width); ys.push(Math.floor(k / 4 / d.width)); }
-        const m = l => l.reduce((a, b) => a + b, 0) / l.length;
-        fin([r.left + m(xs) * r.width / d.width, r.top + m(ys) * r.height / d.height]);
+        // deux étiquettes : celle de C1 est la plus basse
+        const m = l => l.reduce((a, b) => a + b, 0) / l.length, moitie = (ys.reduce((a, b) => Math.min(a, b)) + ys.reduce((a, b) => Math.max(a, b))) / 2;
+        fin([r.left + m(xs.filter((_, i) => ys[i] > moitie)) * r.width / d.width, r.top + m(ys.filter(y => y > moitie)) * r.height / d.height]);
       });
     }), [S("murs")]);
     await page.mouse.click(...rouge);
     verifier((await texte("info")).includes("À retravailler"), `3D : la marque de C1 n'ouvre pas sa fiche (${rouge})`);
+    // « Étiquettes » : affichées au départ ; cachées puis remontrées, au clavier ; cachées, elles ne se touchent plus
+    const etiquettes = () => page.evaluate(s => { const b = document.querySelector(s); return [b.checkVisibility(), b.getAttribute("aria-pressed")]; }, S("marques"));
+    await image([S("piece"), ""]);
+    const avecMarques = await image([S("murs"), "auto"]);
+    verifier(egal(await etiquettes(), [true, "true"]), `3D : étiquettes au départ ${await etiquettes()}`);
+    await page.focus(S("marques"));
+    await page.keyboard.press("Space");
+    const sansMarques = await image([S("murs"), "auto"]);
+    verifier(egal(await etiquettes(), [true, "false"]) && sansMarques.h !== avecMarques.h, "3D : les étiquettes ne se cachent pas");
+    await page.mouse.click(...rouge);
+    verifier(!(await texte("info")).startsWith("C1, caisson"), "3D : une étiquette cachée se touche encore");
+    await image([S("piece"), ""]);
+    await page.focus(S("marques"));
+    await page.keyboard.press("Enter");
+    verifier((await image([S("murs"), "auto"])).h === avecMarques.h, "3D : les étiquettes ne reviennent pas");
     const repos = await image([S("murs"), "auto"]);
     await page.focus('section[data-vue="3d"] .scene');
     await page.keyboard.press("ArrowRight");

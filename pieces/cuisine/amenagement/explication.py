@@ -267,8 +267,8 @@ def _electricite():
 # ------------------------------------------------------------------ rendus, matériaux, rangements, capacité
 RENDUS_METHODE = ("Blender (Cycles) depuis le modèle de la version indiquée sous chaque image (rendus faits sur "
                   "demande) : 21 juin, 17 h, soleil réel par la fenêtre, suspension et LED allumées ; matériaux de la "
-                  "section Matériaux (teintes indicatives). Ces images sont plus anciennes que le plan : elles montrent encore la porte "
-                  "pliante du cellier, un mur plus long et C1 à 60.")
+                  "section Matériaux (teintes indicatives). Les images montrent la porte coulissante proposée pour le cellier, pas encore "
+                  "construite : ouverte, et fermée sur l'iso NO. Sa poignée n'y est pas dessinée.")
 
 
 def _echantillon(e, depuis):

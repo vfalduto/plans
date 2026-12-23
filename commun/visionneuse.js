@@ -13,6 +13,7 @@
    Facultatif, pour une pièce : modele.fiches {nom: [lignes]}, modele.marques [{n, t, p}], donnees.couches [{id, voile}],
      donnees.depart {az, el}. Une matière est une couleur, ou [couleur, opacité] ; une couleur « --nom » est une variable CSS de
      la page : elle suit le choix fait dans « Personnaliser ».
+   Un bouton data-3d="marques" dans la barre cache et remontre ces marques ; il ne paraît que s'il y en a.
    Facultatif, pour une page à options « choix » : l'état est l'ensemble des jetons « option:valeur » de html[data-options], plus
      « nom:valeur » de chaque <select data-etat="nom"> de l'onglet (data-suit="vue" : il suit l'élément affiché dans cette vue).
      planches : si, les jetons qu'il lui faut pour être là ; f, un volume qui ne se touche pas (faisceau), à choisir dans la liste.
@@ -105,6 +106,7 @@ export function ouvrir(element, section) {
       racine.add(s);
       return s;
     });
+    if (ui.marques) ui.marques.hidden = !marques.length;
     lister();
     if (ui.prix) ui.prix.textContent = modele.prix;
     choisir(-1);
@@ -436,6 +438,12 @@ export function ouvrir(element, section) {
   if (ui.eclater) ui.eclater.addEventListener("input", () => { vise = ui.eclater.value / 100; cadrer(); });
   ui.piece.addEventListener("change", () => choisir(ui.piece.value === "" ? -1 : +ui.piece.value));
 
+  if (ui.marques) ui.marques.addEventListener("click", () => {
+    const montrees = ui.marques.getAttribute("aria-pressed") !== "true";
+    ui.marques.setAttribute("aria-pressed", String(montrees));
+    for (const s of marques) s.visible = montrees;
+    demander();
+  });
   if (ui.murs) ui.murs.addEventListener("change", demander);
   for (const c of cases) c.addEventListener("change", cadrerTout);
   if (ui.viser) ui.viser.addEventListener("click", () => { cadre = choisie; vue.zoom = 1; cadrer(); });
@@ -461,7 +469,7 @@ export function ouvrir(element, section) {
       viseur.setFromCamera(point, camera);
       // une marque d'abord, puis un réseau si le reste est translucide, puis ce qui se voit
       const visibles = [...planches, ...formes].filter(p => p.maille.visible && !p.f), trouble = voile();
-      const touche = [marques, trouble ? visibles.filter(p => p.l).map(p => p.maille) : [], visibles.map(p => p.maille)]
+      const touche = [marques.filter(s => s.visible), trouble ? visibles.filter(p => p.l).map(p => p.maille) : [], visibles.map(p => p.maille)]
         .map(liste => viseur.intersectObjects(liste, false)[0]).find(Boolean), i = touche ? touche.object.userData.i : -1;
       choisir(i >= 0 && planches[i].n === choisie ? -1 : i);
     },
