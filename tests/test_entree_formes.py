@@ -62,4 +62,4 @@ def test_la_pax_a_toutes_ses_pieces():
         penderie = next(m for m in E.meubles(v) if m.fiche.nom == "Penderie PAX")
         siennes = [p for p in formes.parties(v) if p.element.startswith("Penderie PAX")]
         assert len([p for p in siennes if p.matiere in (matiere, "plinthe")]) >= len(penderie.fiche.planches)
-        assert {p.matiere for p in siennes} == {matiere, "plinthe", "noir"}
+        assert {p.matiere for p in siennes} == {matiere, "noir"}          # la cale prend la teinte du caisson

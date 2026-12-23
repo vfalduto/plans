@@ -12,6 +12,7 @@ from commun.blocs import (Achat, Carte, Coupe, Lieu, SectionAchats, Zone, a_veri
                           figure_rendu, materiaux, nombre, note_source, points_iso, principes, rendu, tete,
                           total_achats, vue_camera, vue_coupes, vue_iso, vue_lecture, vue_plan, zones_svg)
 from commun.dessin import virg
+from commun.meuble import cote
 from commun.modele import Vue
 from meubles import banc_entree, meuble_chaussures, meuble_haut_entree
 from meubles.meuble_chaussures import prix_bois
@@ -156,6 +157,18 @@ def _article(M, D, cle, chapo, stats, achats, matieres, verifier, source, avant=
                           f"z depuis le sol fini, en cm. {source}"))
 
 
+def _pose_pax(pe, haut, bois):
+    """Les deux points à vérifier de la penderie : sa cale, et le haut."""
+    return [
+        f'<b>Cale de la PAX</b> : {cote(pe["cale"])} d\'épaisseur, une plaque sous tout le caisson, au nu de sa plinthe. Les portes gardent leur place IKEA et '
+        f'commencent à {pe["socle"]}, comme le bois voisin. Le caisson a quatre pieds réglables, vissés de l\'intérieur, pour le mettre de niveau. '
+        'Le monter et le mesurer avant de choisir la plaque : avec les cotes exactes de la fiche, 1 cm suffirait. '
+        f'La plinthe des murs passe derrière lui : la couper sur sa largeur. Sa plinthe est en retrait de {pe["retrait"]}, celle du bois de {bois["retrait"]}.',
+        f'<b>Haut de la PAX</b> : le caisson s\'arrête à {cote(pe["z1"])}, le meuble haut à {haut["z1"]}. Le bandeau est en retrait des portes : elles '
+        's\'ouvrent sans le toucher.',
+    ]
+
+
 def _explication_principale(M, D):
     c, pe = M.CHAUSSURES, M.PENDERIE
     lp = pe["x1"] - pe["x0"]
@@ -185,9 +198,7 @@ def _explication_principale(M, D):
                     "PAX blanche (FORSAND) par défaut, laque Plum Living ou bois au choix dans « Personnaliser » ; "
                     "son flanc ouest, dans l'entrée, en India. À choisir.")]
     verifier = [
-        f'<b>Portes de la PAX</b> : montage IKEA, leur haut au ras du haut du caisson. Il reste {virg(pe["porte_z"][0] - pe["socle"])} de caisson '
-        f'visibles sous les portes (sa propre plinthe), au-dessus de la plinthe de {pe["socle"]}. Le bandeau, au nu des portes, passe '
-        f'à {virg(pe["z1"] - pe["porte_z"][1])} au-dessus d\'elles : régler les charnières avant de le poser, ou le mettre en retrait.',
+        *_pose_pax(pe, M.MEUBLE_HAUT, c),
         "<b>Tableau électrique</b> : encastré entre la cuisine et le WC (indiqué par le client) ; sa position et sa "
         "hauteur sont à relever. Si ses commandes les plus basses sont sous 1 m, le banc gêne l'accès : le raccourcir ou "
         "le décaler.",
@@ -246,7 +257,7 @@ def _explication_victor(M, D):
     chapo = (f'Variante de l\'<a href="./">aménagement principal</a>. Une console sous le tableau électrique ; en '
              "face, un banc à chaussures bas à abattants, avec son coussin, prend la place de la penderie face à la salle "
              "de bain, une étagère flottante et un meuble haut de même forme au-dessus ; il file jusqu'à la penderie et "
-             "s'y termine par un bout plein au coin arrondi. La penderie, un PAX d'IKEA de 75 × 35 sur plinthe, passe "
+             "s'y termine par un bout plein au coin arrondi. La penderie, un PAX d'IKEA de 75 × 35, passe "
              "dans la branche d'entrée ; sol libre sous les patères. En face, sur le mur ouest peint en India, des cadres "
              "et un miroir à côté de l'interphone.")
     total = total_achats(_sections(M), approx=True)
@@ -271,7 +282,8 @@ def _explication_victor(M, D):
         "de façade, pas en peinture murale (relevé du 13/11/2026) : avec India, faire teinter la peinture sur échantillon ; "
         "l'option « Teinte » de « Personnaliser » indique pour chaque couleur les gammes où elle existe.",
         f'<b>Plafond</b> : IKEA demande au moins 1 cm au-dessus du caisson pour monter et ouvrir des portes battantes ; '
-        f'avec {M.H} sous plafond et la plinthe de {pe["socle"]}, il en reste {M.H - pe["z1"]}.',
+        f'avec {M.H} sous plafond et la cale de {cote(pe["cale"])}, il en reste {cote(M.H - pe["z1"])}.',
+        *_pose_pax(pe, mh, b),
         f'<b>Console</b> : sous le tableau électrique (bas dessiné à {M.TABLEAU["z0"]}, à relever), dessus à {co["z1"]} ; '
         "posée, pour la déplacer quand il faut ouvrir le tableau.",
         f'<b>Meuble haut</b> : {mh["z1"] - mh["z0"]} de haut, de {mh["z0"]} à {mh["z1"]} et un fileur jusqu\'au plafond, fixé à la cloison de la salle de '
@@ -287,13 +299,13 @@ def _explication_victor(M, D):
     pb, pc, pp_, ph = document.BANC, document.CHAUSSURES, document.PENDERIE, document.MEUBLE_HAUT
     diff = [
         ("Sous le tableau électrique", f'Banc {pb["x1"] - pb["x0"]} × {pb["y1"] - pb["y0"]} à {pb["z1"]}', f'Console {co["x1"] - co["x0"]} × {co["y1"] - co["y0"]} à {co["z1"]}'),
-        ("Face nord de la salle de bain", f'Penderie IKEA PAX {pp_["x1"] - pp_["x0"]} × {pp_["caisson"]} × {pp_["h"]} sur plinthe, bandeau jusqu\'au plafond',
+        ("Face nord de la salle de bain", f'Penderie IKEA PAX {pp_["x1"] - pp_["x0"]} × {pp_["caisson"]} × {pp_["h"]}, bandeau jusqu\'au plafond',
          f'Banc à chaussures {c["x1"] - c["x0"]} × {b["y1"] - b["y0"]}, un niveau d\'abattants, coussin, jusqu\'au PAX ; '
          "une étagère flottante et un meuble haut de même forme au-dessus"),
         ("Angle", f'Bout plein en chêne du meuble à chaussures, coin R {document.ANGLE["r"]}, sur plinthe', f'Bout plein en chêne, coin R {b["r"]}, sur plinthe'),
         ("Cloison de la salle de bain, après le coin", f'Meuble à chaussures {pc["y1"] - pc["y0"]} × {pc["x1"] - pc["x0"]}, haut de {pc["haut"]}, '
          f'{len(pc["portes"])} portes et un tiroir',
-         f'Penderie IKEA PAX {lp} × {pp} × {pe["h"]} sur plinthe, bandeau jusqu\'au plafond'),
+         f'Penderie IKEA PAX {lp} × {pp} × {pe["h"]}, bandeau jusqu\'au plafond'),
         ("Meuble haut", f'Au-dessus du meuble à chaussures, de {ph["z0"]} à {ph["z1"]} + fileur, {len(ph["portes"])} portes de placard et '
          "une colonne technique",
          f'Au-dessus du banc et de l\'étagère, de {mh["z0"]} à {mh["z1"]} + fileur, 2 portes de placard'),

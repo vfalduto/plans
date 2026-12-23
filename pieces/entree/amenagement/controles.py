@@ -141,8 +141,8 @@ def passages(version):
     res = [_seuil(not etroits, "conseil", f"Passage le plus étroit : {_n(min(d for d, _ in cotes_plan))}",
                   f"Mesurés sur le plan : {liste}. {PASSAGE} conseillés par un guide de cuisine américain ; pas de règle française "
                   "relue pour un couloir d'appartement. Les poignées des meubles prennent encore 1,5.", NKBA)]
-    libre = piece.H - penderie_pax.SOCLE
-    res.append(_seuil(libre >= 237, "bloquant", f"Penderie PAX : {_n(libre)} de haut au-dessus de sa plinthe",
+    libre = piece.H - penderie_pax.CALE
+    res.append(_seuil(libre >= 237, "bloquant", f"Penderie PAX : {_n(libre)} de haut au-dessus de sa cale",
                       "IKEA demande 237 au moins pour monter le caisson debout. Hauteur du plafond supposée.", PAX))
     return res
 

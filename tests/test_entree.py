@@ -124,8 +124,8 @@ def _zones_lues(variante):
 # ce que montrent aujourd'hui les zones et leurs fiches (les valeurs que la tâche 13 avait recopiées de la maquette)
 ZONES_ATTENDUES = {
     "principale": [((92, 0, 187, 38), "95 × 38, h 45 cm"), ((85, 170, 110, 291), "121 × 25, h 123 cm"),
-                   ((110, 170, 185, 208), "75 × 35, h 244 cm")],
-    "pax-couloir": [((73, 171, 194, 208), "121 × 37, h 53 cm"), ((73, 208, 110, 283), "75 × 35, h 244 cm"),
+                   ((110, 170, 185, 208), "75 × 35, h 237,6 cm")],
+    "pax-couloir": [((73, 171, 194, 208), "121 × 37, h 53 cm"), ((73, 208, 110, 283), "75 × 35, h 237,6 cm"),
                ((95, 0, 185, 30), "90 × 30, h 80 cm"), ((0, 215, 9, 350), "mur ouest de l'entrée")],
 }
 
@@ -306,8 +306,8 @@ def test_explication_complete():
     total = round(sum(q * p for _, _, q, p in document.IKEA))
     assert re.search(rf"Total.*?≈ {total},00 €", scene, re.S)
     listes = re.findall(r'<ul class="liste">(.*?)</ul>', scene, re.S)
-    # le bois à choisir, la conception des deux meubles, les points à vérifier (V4.22 : portes de la PAX)
-    assert [t.count("<li>") for t in listes] == [3, 5, 5, 16]
+    # le bois à choisir, la conception des deux meubles, les points à vérifier (V4.30 : cale et haut de la PAX)
+    assert [t.count("<li>") for t in listes] == [3, 5, 5, 17]
     assert "Portes pour ce caisson" in scene
     for variante in ("principale", "pax-couloir"):
         texte = _explication(variante)
@@ -318,7 +318,7 @@ def test_explication_complete():
     victor_total = sum(q * p for _, _, q, p in victor.IKEA)
     assert re.search("Total.*?" + f"{victor_total:.2f}".replace(".", ",") + " €", _explication("pax-couloir"), re.S)
     (liste,) = re.findall(r'<ul class="liste">(.*?)</ul>', _explication("pax-couloir"), re.S)
-    assert liste.count("<li>") == 9
+    assert liste.count("<li>") == 11
 
 
 def test_alt_sans_texte_visible():

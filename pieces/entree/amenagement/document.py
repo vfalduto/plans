@@ -15,7 +15,7 @@ import sys
 from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, PRISE_FIBRE, SOL, SURFACE  # noqa: F401
 
-VERSION = "V4.29"
+VERSION = "V4.30"
 
 # Empreinte des rendus (just rendu entree/amenagement) : la pièce puis le module de la variante, le code de rendu de l'entrée puis
 # celui de 3d/. Noms et ordre entrent dans l'empreinte : les changer refait tous les rendus.
@@ -126,7 +126,7 @@ MEUBLES += [
     Bloc("india", "india_sud_linteau", 2, 77, 373.7, 374, H_PORTE, H, mur="s"),
     Bloc("india_plafond", "india_plafond", 0, 110, _y, 374, H - 0.3, H, mur="p"),
     # V4.2 : flanc ouest de la penderie, dans le prolongement de l'angle arrondi, en laque India
-    Bloc("india_l", "india_penderie", PENDERIE["x0"] - 0.3, PENDERIE["x0"], PENDERIE["y0"], PENDERIE["y1"], PENDERIE["socle"], H),
+    Bloc("india_l", "india_penderie", PENDERIE["x0"] - 0.3, PENDERIE["x0"], PENDERIE["y0"] + PENDERIE["facade"], PENDERIE["y1"], PENDERIE["cale"], H),
 ] + EMBRASURE_ENTREE
 
 # façades, après les murs peints : portes et tiroirs des meubles
@@ -269,6 +269,9 @@ RENDUS = [("iso_so", "Isométrique depuis le sud-ouest : banc sous le tableau, m
           ("banc", "Assis sur le banc, vers la porte d'entrée : penderie, entrée en India")]
 
 CHANGEMENTS = [
+    ("V4.30", "23/12/2026", "Penderie PAX posée plus bas, sur une cale de 1,6 au lieu d'un socle de 8 : la plinthe sous ses portes fait 8, comme celle du meuble à chaussures. "
+     "Les portes gardent leur place IKEA sur le caisson (de 8 à 237,4). Le bandeau du plafond passe de 6 à 12,4 et recule derrière les portes, qui ne frottent plus. "
+     "Le meuble haut ne change pas : il dépasse le caisson de la PAX de 6,4."),
     ("V4.29", "23/12/2026", "Penderie PAX : portes remontées à la hauteur du montage IKEA, leur haut au ras du haut du caisson ; il n'y a plus de fente au-dessus. "
      "Dessous, la plinthe du caisson se voit de nouveau (6,4), au-dessus de celle de 8. Le caisson est dessiné avec cette plinthe et son fond à la bonne hauteur."),
     ("V4.28", "23/12/2026", "Onglet 3D : vraies formes des meubles, des portes et des objets, à la place des boîtes ; portes, tiroirs et abattants s'ouvrent toujours. "

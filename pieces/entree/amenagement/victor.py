@@ -25,7 +25,7 @@ from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, S
 from pieces.entree.amenagement.document import (CARRELAGE, INDIA, INTERPHONE, MUR_COULEUR, MUR_TEINTE,  # noqa: F401
                                                 PATERE, PATERES, TABLEAU)
 
-VERSION = "V2.8"
+VERSION = "V2.9"
 
 # ------------------------------------------------------------------ les meubles : un fichier chacun, dans meubles/
 # Ces noms sont ceux que lisent le plan, les coupes et les textes ; leurs valeurs viennent des fiches.
@@ -61,7 +61,7 @@ CADRES["y0"], CADRES["y1"] = CADRES["yc"] - _lg / 2, CADRES["yc"] + _lg / 2
 CADRES["z0"], CADRES["z1"] = CADRES["zc"] - _hg / 2, CADRES["zc"] + _hg / 2
 APPLIQUE = dict(y=338, z=220)           # au-dessus des patères
 # V1.6 : planche à chaussures retirée, il reste le banc. V1.9 : le bas de la PAX compte aussi : son fond, sous les
-# manteaux (tringle à 188, ≈ 80 libres au-dessus de la plinthe), reçoit une rangée de chaussures sur 75, autant qu'une
+# manteaux (sous la tringle), reçoit une rangée de chaussures sur 75, autant qu'une
 # étagère KOMPLEMENT 75 × 35 (3 paires, fiche IKEA).
 PAIRES_MEUBLE = banc_chaussures.PAIRES
 PAIRES_PAX = 3
@@ -144,6 +144,9 @@ RENDUS = [("iso_no", "Isométrique depuis le nord-ouest : banc à chaussures ave
                       "penderie PAX sur plinthe")]
 
 CHANGEMENTS = [
+    ("V2.9", "23/12/2026", "Penderie PAX posée plus bas, sur une cale de 1,6 au lieu d'un socle de 8 : la plinthe sous ses portes fait 8, comme celle du banc. "
+     "Les portes gardent leur place IKEA sur le caisson (de 8 à 237,4). Le bandeau du plafond passe de 6 à 12,4. "
+     "Le meuble haut ne change pas : il dépasse le caisson de la PAX de 6,4."),
     ("V2.8", "23/12/2026", "Penderie PAX : portes remontées à la hauteur du montage IKEA, leur haut au ras du haut du caisson ; il n'y a plus de fente au-dessus. "
      "Elles étaient dessinées centrées, 2,9 trop bas. Le caisson est dessiné avec sa plinthe (6,4 visibles sous les portes) et son fond à la bonne hauteur."),
     ("V2.7", "23/12/2026", "Onglet 3D : vraies formes des meubles, des portes et des objets, à la place des boîtes ; portes, tiroirs et abattants s'ouvrent toujours. "
