@@ -124,6 +124,8 @@ async page => {
       // chaque ouverture s'ouvre et se referme
       const noms = await page.evaluate(s => JSON.parse(document.querySelector(".v3d script").textContent).modele.mobiles.map(m => m.n));
       verifier(noms.length === 6, `${t} : ${noms.length} ouvertures`);
+      const simples = await page.evaluate(() => document.querySelector(".v3d").dataset.volumes || "");
+      verifier(!simples, `${t} : en volume simple : ${simples}`);
       for (const nom of noms) {
         await page.evaluate(([s, nom]) => {
           const l = document.querySelector(s);

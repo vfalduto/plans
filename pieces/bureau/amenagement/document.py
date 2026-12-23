@@ -6,9 +6,12 @@
 from commun.modele import Annexe, Changement, Document, Variante
 from pieces.bureau.amenagement import dessin, mesures, rangements, variantes
 
-VERSION = "V3.2"
+VERSION = "V3.3"
 
 CHANGEMENTS = [
+    ("V3.3", "23/12/2026", "Onglet 3D : de vraies formes à la place des volumes simples, aux mêmes cotes : bureau, chaise à roulettes, armoire "
+     "et ses poignées, lit coffre et sa literie, tablette, porte du couloir, fenêtre, valise. Un écran, une lampe et des rideaux courts sont ajoutés pour "
+     "l'image : indicatifs, ni sur le plan, ni dans les contrôles. Aucune cote ne change."),
     ("V3.2", "22/12/2026", "Onglet Contrôles : ouvertures et chevauchements essayés, passages, porte de 73 ou de 77, armoire avec ses portes "
      "et lit avec un cadre, porte à fond contre le mur, coffre du lit, fixation de l'armoire, fenêtre, lumière et prises du bureau, cotes "
      "supposées. Les dégagements y passent, avec toutes les solutions ; ils quittent l'onglet Explication."),
