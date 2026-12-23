@@ -25,7 +25,7 @@ from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, S
 from pieces.entree.amenagement.document import (CARRELAGE, INDIA, INTERPHONE, MUR_COULEUR, MUR_TEINTE,  # noqa: F401
                                                 PATERE, PATERES, TABLEAU)
 
-VERSION = "V2.6"
+VERSION = "V2.7"
 
 # ------------------------------------------------------------------ les meubles : un fichier chacun, dans meubles/
 # Ces noms sont ceux que lisent le plan, les coupes et les textes ; leurs valeurs viennent des fiches.
@@ -123,8 +123,8 @@ HUMAINS = {"iso_no": "entree", "iso_so": "couloir", "iso_se": "entree"}
 
 def volumes_rendu():
     """Ce qui entre dans l'empreinte des images, comme dans document.py : pas les teintes que la page recolore."""
-    return document.rendu_de(sys.modules[__name__], "MEUBLES", "POIGNEES", "MIROIR", "APPLIQUE", "CARRELAGE", "HUMAINS",
-                             "POSITIONS_HUMAINS")
+    return document.rendu_de(sys.modules[__name__], "MEUBLES", "APPLIQUE", "CARRELAGE", "HUMAINS",
+                             "POSITIONS_HUMAINS") | document.formes_de("pax-couloir")
 
 
 # meubles touchables du plan, comme dans document.py ; plateau : hauteur plateau compris. Le mur ouest n'est pas un
@@ -144,6 +144,8 @@ RENDUS = [("iso_no", "Isométrique depuis le nord-ouest : banc à chaussures ave
                       "penderie PAX sur plinthe")]
 
 CHANGEMENTS = [
+    ("V2.7", "23/12/2026", "Onglet 3D : vraies formes des meubles, des portes et des objets, à la place des boîtes ; portes, tiroirs et abattants s'ouvrent toujours. "
+     "Penderie PAX redessinée d'après sa fiche, sans fichier d'IKEA. Les prochaines images montreront les mêmes formes ; celles de la page datent d'avant."),
     ("V2.6", "22/12/2026", "Onglet Contrôles : porte d'entrée, ouvertures, passages, prise fibre, interphone, basculement, meuble haut "
      "et cotes à mesurer. Changer une teinte ne périme plus les images. 3D : la porte d'entrée s'ouvre du bon côté."),
     ("V2.5", "22/12/2026", "Onglet 3D : la pièce à tourner, portes, tiroirs et abattants à ouvrir, murs effacés devant. Il suit "

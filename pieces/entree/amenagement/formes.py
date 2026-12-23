@@ -239,9 +239,9 @@ def _applique(b):
 
 
 def _interphone(b):
-    """Un socle, le combiné posé à gauche, une grille et une touche à droite."""
+    """Un socle, le combiné à gauche quand on lui fait face, une grille et une touche à droite."""
     x0, x1, y0, y1, z0, z1 = b
-    ya, yb, droite = y0 + 0.8, y0 + 4.6, (y0 + 5.4 + y1) / 2
+    ya, yb, droite = y1 - 4.6, y1 - 0.8, (y0 + y1 - 5.4) / 2
     blanc = [coussin(x0, x0 + 1.5, y0, y1, z0, z1, 0.6), coussin(x0 + 1.9, x1 - 0.3, ya + 0.4, yb - 0.4, z0 + 2, z1 - 2, 0.4)]
     blanc += [coussin(x0 + 1.2, x1, ya, yb, a, a + 5, 0.8) for a in (z0 + 1, z1 - 6)]
     noir = [boite(x0 + 1.4, x0 + 1.55, droite - 1.4, droite + 1.4, z, z + 0.3) for z in (z1 - 4 - 0.8 * k for k in range(5))]

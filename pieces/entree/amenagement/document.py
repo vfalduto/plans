@@ -15,13 +15,13 @@ import sys
 from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, PRISE_FIBRE, SOL, SURFACE  # noqa: F401
 
-VERSION = "V4.27"
+VERSION = "V4.28"
 
 # Empreinte des rendus (just rendu entree/amenagement) : la pièce puis le module de la variante, le code de rendu de l'entrée puis
 # celui de 3d/. Noms et ordre entrent dans l'empreinte : les changer refait tous les rendus.
 CACHE_RENDU = CacheRendu(variantes={"principale": ("pieces.entree.piece", "document"),
                                     "pax-couloir": ("pieces.entree.piece", "victor")},   # module victor.py (ancien nom)
-                         code=("pieces/entree/amenagement/rendu.py", "3d/rendu.py"),
+                         code=("pieces/entree/amenagement/rendu.py", "3d/rendu.py", "commun/formes.py", "3d/formes.py"),
                          script="pieces/entree/amenagement/rendu.py", sortie=("ENTREE_SORTIE", "3d/sortie"),
                          apercu="ENTREE_APERCU", variante_env="ENTREE_VARIANTE", png="entree-{variante}-{camera}.png",
                          masque=True)   # un masque par surface recolorable : -masque.png (India), -masque-pax.png…
@@ -269,6 +269,8 @@ RENDUS = [("iso_so", "Isométrique depuis le sud-ouest : banc sous le tableau, m
           ("banc", "Assis sur le banc, vers la porte d'entrée : penderie, entrée en India")]
 
 CHANGEMENTS = [
+    ("V4.28", "23/12/2026", "Onglet 3D : vraies formes des meubles, des portes et des objets, à la place des boîtes ; portes, tiroirs et abattants s'ouvrent toujours. "
+     "Penderie PAX redessinée d'après sa fiche, sans fichier d'IKEA. Les prochaines images montreront les mêmes formes ; celles de la page datent d'avant."),
     ("V4.27", "22/12/2026", "Banc : plan de fabrication complet, sur sa propre page. Plateau du meuble à chaussures et banc en chêne de 2,6 au lieu de 3, hauteurs "
      "totales inchangées. Explication : trois bois à choisir pour le meuble à chaussures et le meuble haut, avec leurs prix, et la conception qui vaut pour les trois "
      "(tiroir, prise fibre, plinthes, fixation au mur, bout arrondi). Les plinthes des murs passent derrière les socles. Les images datent d'avant."),
@@ -406,10 +408,16 @@ def rendu_de(module, *noms):
             for n, v in ((n, getattr(module, n)) for n in noms)}
 
 
+def formes_de(version):
+    """Les vraies formes de la version (formes.py), que rendu.py dessine ; formes.py lit ce fichier, d'où l'import ici."""
+    from pieces.entree.amenagement import formes
+    return dict(FORMES=formes.parties(version))
+
+
 def volumes_rendu():
     """Ce qui entre dans l'empreinte des images (commun/rendu_cache.py). Les teintes que la page recolore (murs, penderie,
     bois, plinthes, coussin) n'y sont pas : les images sont rendues en gris, changer une couleur n'en refait aucune."""
-    return rendu_de(sys.modules[__name__], "MEUBLES", "POIGNEES", "MIROIR", "APPLIQUE", "CARRELAGE", "HUMAINS", "DECO")
+    return rendu_de(sys.modules[__name__], "MEUBLES", "APPLIQUE", "CARRELAGE", "HUMAINS", "DECO") | formes_de("principale")
 
 
 # ------------------------------------------------------------------ le document déclaré (tâche 13)

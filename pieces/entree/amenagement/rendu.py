@@ -9,8 +9,8 @@
 # Produit <sortie>/entree-<variante>-<caméra>.png et entree-<variante>-<caméra>-masque.png, avec <sortie> = 3d/sortie
 # (ENTREE_SORTIE=<dossier> pour un autre, ENTREE_APERCU=1 pour 800 x 600).
 #
-# Réutilise 3d/rendu.py (matériaux, soleil, ciel, réglages Cycles). Portes fermées ; ce que le modèle ne dessine qu'en
-# emprise (angle arrondi plein, poignées) est construit ici.
+# Réutilise 3d/rendu.py (matériaux, soleil, ciel, réglages Cycles). Portes fermées. Meubles, objets et portes : formes.py, la même
+# description que la 3D de la page, dessinée par 3d/formes.py ; murs, sol, plinthes des murs et peinture sont construits ici.
 
 import math
 import os
@@ -36,7 +36,11 @@ _spec.loader.exec_module(R)
 VARIANTE = os.environ.get("ENTREE_VARIANTE", "principale")
 M = importlib.import_module("pieces.entree.amenagement." + {"principale": "document", "pax-couloir": "victor"}[VARIANTE])
 from pieces.entree import piece  # noqa: E402
-from pieces.entree.amenagement import plum  # noqa: E402
+from pieces.entree.amenagement import formes, plum  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("formes_3d", os.path.join(RACINE, "3d", "formes.py"))
+F = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(F)
 
 PREFIXE = f"entree-{VARIANTE}"
 APERCU = os.environ.get("ENTREE_APERCU") == "1"
@@ -101,12 +105,11 @@ R.MATS.update({
     "s_tapis":   ("#A88E6A", 0.98, {}),                         # tapis de couloir en jute
     "s_coussin": (COUSSIN_COULEUR, 0.95, {}),                   # coussin en tissu (gris neutre recoloré dans la page)
 })
-ROLES = {"mur": "s_mur", "linteau": "s_mur", "porte": "porte_peinte", "tableau": "electro_blanc", "banc": "s_chene",
-         "caisson": "s_chene", "plateau": "s_chene", "tall": "s_pax", "socle": "s_plinthe", "miroir": "s_miroir",
-         "applique": "globe", "patere": "s_chene", "facade": "s_chene_v", "facade_p": "s_pax",
-         "haut": "s_india", "facade_h": "s_india_l", "india": "s_india", "india_plafond": "s_india", "india_l": "s_india_l", "interphone": "electro_blanc",
-         "tapis": "s_tapis", "sac": "lin", "coussin": "s_coussin",
-         "tall_i": "s_india_l", "facade_pi": "s_india_l"}   # penderie en laque India (variante Victor)
+ROLES = {"mur": "s_mur", "linteau": "s_mur", "india": "s_india", "india_plafond": "s_india", "india_l": "s_india_l", "tapis": "s_tapis", "sac": "lin"}
+# matière de formes.py -> matériau ; les autres portent déjà le nom d'un matériau de 3d/rendu.py
+MATIERES = {"bois": "s_chene", "bois_v": "s_chene_v", "pax": "s_pax", "india_l": "s_india_l", "plinthe": "s_plinthe", "coussin": "s_coussin",
+            "porte": "porte_peinte", "miroir": "s_miroir", "blanc": "electro_blanc", "gris": "alu", "papier": "craie", "bac": "caisson",
+            "prise": "electro_blanc"}
 
 
 def carrelage():
@@ -223,34 +226,6 @@ def prisme(nom, pts, z0, z1, key, chanfrein=True):
     return o
 
 
-def rect_arrondi(y0, y1, z0, z1, r, n=8):
-    """Contour (y, z) d'un rectangle à coins arrondis de rayon r."""
-    pts = []
-    for cy, cz, a0 in ((y1 - r, z1 - r, 0), (y0 + r, z1 - r, 90), (y0 + r, z0 + r, 180), (y1 - r, z0 + r, 270)):
-        for k in range(n + 1):
-            a = math.radians(a0 + 90 * k / n)
-            pts.append((cy + r * math.cos(a), cz + r * math.sin(a)))
-    return pts
-
-
-def plaque_x(nom, x0, x1, pts_yz, key):
-    """Plaque d'épaisseur x0 → x1 sur un contour dans le plan du mur (y, z)."""
-    me = bpy.data.meshes.new(nom)
-    bm = bmesh.new()
-    face = bm.faces.new([bm.verts.new(R.p(x0, y, z)) for y, z in pts_yz])
-    ext = bmesh.ops.extrude_face_region(bm, geom=[face])
-    vs = [e for e in ext["geom"] if isinstance(e, bmesh.types.BMVert)]
-    bmesh.ops.translate(bm, verts=vs, vec=Vector(((x1 - x0) / 100, 0, 0)))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
-    o = bpy.data.objects.new(nom, me)
-    bpy.context.scene.collection.objects.link(o)
-    habiller(o, key)
-    return o
-
-
-IMAGES = ["livre_b", "terre_cuite", "ceramique_bleue", "livre_c", "livre_a", "feuillage"]
 MODELES_DECO = {"plante": "potted_plant_04", "bol": "wooden_bowl_01", "vase": "ceramic_vase_04", "livres": "book_encyclopedia_set_01"}
 
 
@@ -314,18 +289,20 @@ def nom_de(b):
     return f"{b.role}__{b.nom}__{b.mur or '-'}"
 
 
-def portes_poignees():
-    """Béquilles des portes battantes, des deux côtés."""
-    for p in piece.PORTES:
-        if p["type"] != "battante":
-            continue
-        autre = p["a"] + 6 if p["gond"] == "b" else p["b"] - 6
-        d = p["face"] + (piece.EP / 2 if p["mur"] in "se" else -piece.EP / 2)
-        for s in (-1, 1):
-            if p["mur"] in "ns":
-                boite(f"poignee__{p['nom']}_{s}__{p['mur']}", autre - 6, autre + 6, d + s * 2, d + s * 3.5, 104, 106, "noir")
+def dessiner_formes(sc):
+    """Meubles, portes et objets de la version. Chaque objet porte la lettre de son mur : il disparaît avec lui dans les vues en coupe."""
+    for p in formes.parties(VARIANTE):
+        key = MATIERES.get(p.matiere, p.matiere)
+        nom = f"forme__{p.element}__{p.mur or '-'}"
+        for f in p.formes:
+            if f["f"] == "contour":
+                o = prisme(nom, f["p"], *f["z"], key, chanfrein=f["r"] >= formes.ARETE)
             else:
-                boite(f"poignee__{p['nom']}_{s}__{p['mur']}", d + s * 2, d + s * 3.5, autre - 6, autre + 6, 104, 106, "noir")
+                o = F.dessiner(sc, nom, f)
+            if p.tours:
+                for axe, degres in p.tours:
+                    o.data.transform(F._tour(axe, degres))
+            habiller(o, key)
 
 
 def build_scene():
@@ -340,49 +317,9 @@ def build_scene():
     prisme("plafond__couloir__p", piece.SOL, piece.H, piece.H + 2, "plafond", chanfrein=False)   # vue du banc seulement
 
     for b in piece.ENVELOPPE + M.MEUBLES:
-        nom = nom_de(b)
-        if b.role == "angle":                      # quart de cercle plein en chêne (le plateau couvre le haut)
-            prisme(nom, piece.contour_arrondi(b.x0, b.x1, b.y0, b.y1, b.arrondi, b.coins), b.z0, b.z1, "s_chene")
-            continue
-        if b.arrondi and b.role in ("plateau", "caisson", "socle"):   # volume plein à coins ouest arrondis
-            prisme(nom, piece.contour_arrondi(b.x0, b.x1, b.y0, b.y1, b.arrondi, b.coins), b.z0, b.z1, ROLES[b.role])
-            continue
-        if b.role == "applique":
-            boite(nom + "_platine", 108, 110, b.y0 + 2, b.y1 - 2, b.z0, b.z1, "noir")
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.055, location=R.p(103, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2))
-            o = bpy.context.object
-            o.name = nom
-            bpy.ops.object.shade_smooth()
-            habiller(o, "globe")
-            continue
-        if b.role == "miroir":                     # miroir à coins arrondis, liseré noir fin
-            r = M.MIROIR["r"]
-            xc = (b.x0, b.x1 - 0.2) if b.mur == "o" else (b.x0 + 0.2, b.x1)   # liseré derrière la glace, côté mur
-            plaque_x(nom + "_cadre", *xc, rect_arrondi(b.y0 - 1, b.y1 + 1, b.z0 - 1, b.z1 + 1, r + 1), "noir")
-            plaque_x(nom, b.x0, b.x1, rect_arrondi(b.y0, b.y1, b.z0, b.z1, r), "s_miroir")
-            continue
-        if b.role == "cadre_mur":                  # cadre noir, passe-partout blanc, image
-            boite(nom, b.x0, b.x1, b.y0, b.y1, b.z0, b.z1, "noir", chanfrein=False)
-            boite(nom + "_pp", b.x1, b.x1 + 0.1, b.y0 + 2, b.y1 - 2, b.z0 + 2, b.z1 - 2, "craie", chanfrein=False)
-            boite(nom + "_image", b.x1 + 0.1, b.x1 + 0.2, b.y0 + 6, b.y1 - 6, b.z0 + 7, b.z1 - 7,
-                  IMAGES[int(b.nom[-2:]) % len(IMAGES)], chanfrein=False)
-            continue
-        if b.role == "patere":                     # cheville de chêne, axe horizontal
-            bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=(b.y1 - b.y0) / 200, depth=(b.x1 - b.x0) / 100,
-                                                location=R.p((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2),
-                                                rotation=(0, math.pi / 2, 0))
-            o = bpy.context.object
-            o.name = nom
-            bpy.ops.object.shade_smooth()
-            habiller(o, "s_chene")
-            continue
-        key = "s_india_l" if b.nom == "porte_entree" else ROLES[b.role]
-        boite(nom, b.x0, b.x1, b.y0, b.y1, b.z0, b.z1, key,
-              chanfrein=b.role not in ("mur", "linteau", "miroir"))
-
-    for nom, *bb in M.POIGNEES:                # celles des meubles, décrites dans leurs fiches (meubles/)
-        boite(f"poignee__{nom}__-", *bb, "noir")
-    portes_poignees()
+        if b.role in ROLES:                        # le reste vient de formes.py
+            boite(nom_de(b), b.x0, b.x1, b.y0, b.y1, b.z0, b.z1, ROLES[b.role], chanfrein=b.role not in ("mur", "linteau"))
+    dessiner_formes(sc)
     for repere, mur, bb in piece.plinthes_murales():
         boite(f"plinthe_mur__{repere}__{mur}", *bb, "s_plinthe")
 

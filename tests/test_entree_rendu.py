@@ -20,7 +20,8 @@ def test_tout_ce_que_le_rendu_lit_est_dans_l_empreinte(module):
     lus = set(re.findall(r"\bM\.([A-Z_]+)", code)) | set(re.findall(r'getattr\(M, "([A-Z_]+)"', code))
     donnes = set(module.volumes_rendu())
     assert "MEUBLES" in lus
-    assert {n for n in lus if hasattr(module, n)} - TEINTES == donnes
+    assert {n for n in lus if hasattr(module, n)} - TEINTES == donnes - {"FORMES"}
+    assert "formes.parties(VARIANTE)" in code and "FORMES" in donnes
 
 
 @pytest.mark.parametrize("module", [document, victor])
