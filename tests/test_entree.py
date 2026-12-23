@@ -318,7 +318,7 @@ def test_explication_complete():
     victor_total = sum(q * p for _, _, q, p in victor.IKEA)
     assert re.search("Total.*?" + f"{victor_total:.2f}".replace(".", ",") + " €", _explication("pax-couloir"), re.S)
     (liste,) = re.findall(r'<ul class="liste">(.*?)</ul>', _explication("pax-couloir"), re.S)
-    assert liste.count("<li>") == 11
+    assert liste.count("<li>") == 12
 
 
 def test_alt_sans_texte_visible():

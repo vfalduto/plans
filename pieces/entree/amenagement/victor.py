@@ -25,7 +25,7 @@ from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, S
 from pieces.entree.amenagement.document import (CARRELAGE, INDIA, INTERPHONE, MUR_COULEUR, MUR_TEINTE,  # noqa: F401
                                                 PATERE, PATERES, TABLEAU)
 
-VERSION = "V2.9"
+VERSION = "V2.10"
 
 # ------------------------------------------------------------------ les meubles : un fichier chacun, dans meubles/
 # Ces noms sont ceux que lisent le plan, les coupes et les textes ; leurs valeurs viennent des fiches.
@@ -144,6 +144,9 @@ RENDUS = [("iso_no", "Isométrique depuis le nord-ouest : banc à chaussures ave
                       "penderie PAX sur plinthe")]
 
 CHANGEMENTS = [
+    ("V2.10", "23/12/2026", "Le meuble haut descend au niveau du caisson de la PAX (237,6 au lieu de 244) : même ligne, même hauteur de 12,4 jusqu'au plafond. Il perd 6,4 de hauteur. "
+     "Le bandeau de la PAX revient jusqu'au mur du côté des patères : on ne voit plus le vide. Sa plinthe et sa cale prennent la teinte des plinthes. "
+     "Tringle dessinée comme chez IKEA : une seule barre au milieu d'un cadre ; IKEA annonce environ 4 vestes et 8 chemises, la page disait 10 manteaux."),
     ("V2.9", "23/12/2026", "Penderie PAX posée plus bas, sur une cale de 1,6 au lieu d'un socle de 8 : la plinthe sous ses portes fait 8, comme celle du banc. "
      "Les portes gardent leur place IKEA sur le caisson (de 8 à 237,4). Le bandeau du plafond passe de 6 à 12,4. "
      "Le meuble haut ne change pas : il dépasse le caisson de la PAX de 6,4."),

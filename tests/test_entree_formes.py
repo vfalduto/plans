@@ -33,7 +33,7 @@ def test_les_formes_tiennent_dans_leur_volume_et_le_remplissent(v):
         for i, (a, b) in enumerate(zip(volume, prise)):
             dehors = a - b if i % 2 == 0 else b - a
             assert dehors <= JEU or i in cotes, (nom, i, a, b)
-            assert dehors >= -JEU or (nom, i) == ("Penderie PAX, tringle", 4), ("rétréci", nom, i, a, b)
+            assert dehors >= -JEU, ("rétréci", nom, i, a, b)
 
 
 @pytest.mark.parametrize("v", V)
@@ -62,4 +62,5 @@ def test_la_pax_a_toutes_ses_pieces():
         penderie = next(m for m in E.meubles(v) if m.fiche.nom == "Penderie PAX")
         siennes = [p for p in formes.parties(v) if p.element.startswith("Penderie PAX")]
         assert len([p for p in siennes if p.matiere in (matiere, "plinthe")]) >= len(penderie.fiche.planches)
-        assert {p.matiere for p in siennes} == {matiere, "noir"}          # la cale prend la teinte du caisson
+        assert {p.matiere for p in siennes} == {matiere, "noir", "plinthe"}
+        assert {p.element.split(", ")[1] for p in siennes if p.matiere == "plinthe"} == {"cale", "plinthe"}

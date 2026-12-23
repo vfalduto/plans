@@ -39,7 +39,7 @@ def _portes_battantes():
 
 # élément : (côtés où il dépasse, rangs de la boîte), ce que la fiche en dit
 HORS_VOLUME = {E.VOISINES[p["nom"]]: ((2, 3) if p["mur"] in "ns" else (0, 1), "Béquilles indicatives.") for p in _portes_battantes()}
-HORS_VOLUME["Penderie PAX, tringle"] = ((0, 1, 2, 3), "Cadre indicatif autour des deux barres du plan.")
+HORS_VOLUME["Penderie PAX, plinthe"] = ((0, 1, 2, 3), "Peinte comme les autres plinthes, avec la cale et le chant des deux côtés.")
 
 
 # ------------------------------------------------------------------ les meubles
@@ -47,14 +47,14 @@ def nom_element(m, p):
     """Le nom de l'élément qu'on touche, pour une planche de fiche : les panneaux d'un caisson n'en font qu'un."""
     if p.mobile:
         return E.nom_mobile(m, p.mobile)
-    seuls = {"Plinthe": "plinthe", "Pied": "pieds", "Tringle": "tringle"}
-    nom = p.piece.lower() if p.piece.startswith("Coffre") else "caisson" if p.piece in ("Côté", "Fond", "Bas", "Haut", "Traverse") else p.nom
+    seuls = {"Plinthe": "plinthe", "Pied": "pieds", "Tringle": "tringle", "Cadre": "tringle", "Retour": "bandeau", "Tasseau": "bandeau"}
+    nom = p.piece.lower() if p.piece.startswith("Coffre") else "caisson" if p.piece in ("Côté", "Fond", "Bas", "Haut") else p.nom
     return f"{m.fiche.nom}, {seuls.get(p.piece, nom)}"
 
 
 def _matiere(version, m, p):
-    if p.piece in ("Plinthe", "Coussin"):
-        return p.piece.lower()
+    if p.piece in ("Plinthe", "Cale", "Coussin"):
+        return "plinthe" if p.piece == "Cale" else p.piece.lower()
     if m.fiche.nom == "Penderie PAX":
         return "pax" if version == "principale" else "india_l"
     return "bois_v" if p.mobile else "bois"
@@ -87,20 +87,15 @@ def _etagere_a_chaussures(m, p):
 
 
 def _tringle(m, p):
-    """Une barre ronde, au milieu de la hauteur du plan."""
+    """Une barre ronde."""
     y, z, r = sum(p.y) / 2, sum(p.z) / 2, (p.y[1] - p.y[0]) / 2
     return [barre((*m.pose.point(p.x[0], y), z), (*m.pose.point(p.x[1], y), z), r)]
 
 
-def _cadre_tringle(m):
-    """Le cadre qui porte les barres, d'un côté à l'autre du caisson."""
-    barres = [p for p in m.fiche.planches if p.piece == "Tringle"]
-    cotes = [p for p in m.fiche.planches if p.piece == "Côté"]
-    (x0, x1), z = barres[0].x, barres[0].z
-    y0, y1, e = min(p.y[1] for p in cotes), max(p.y[0] for p in cotes), 1.5
-    morceaux = [((x0 - e, x0), (y0, y1)), ((x1 - 0.5, x1 - 0.5 + e), (y0, y1))]
-    morceaux += [((x0, x1 - 0.5), y) for y in ((y0, y0 + e), (y1 - e, y1))]
-    return [coussin(*m.pose.boite(x, y, z), ARETE) for x, y in morceaux]
+def _chants_peints(m):
+    """La peinture de la plinthe sur le chant des deux côtés du caisson, qui descendent jusqu'à la cale."""
+    bas = min(p.z[0] for p in m.fiche.planches if p.mobile)
+    return [boite(*m.pose.boite((p.x[1], p.x[1] + 0.1), p.y, (p.z[0], bas))) for p in m.fiche.planches if p.piece == "Côté"]
 
 
 def _planche(m, p):
@@ -153,8 +148,8 @@ def _meubles(version):
         for p in m.fiche.planches:
             nom = nom_element(m, p)
             yield Partie(nom, _matiere(version, m, p), _planche(m, p), nom if p.mobile else "", mur)
-        if any(p.piece == "Tringle" for p in m.fiche.planches):
-            yield Partie(f"{m.fiche.nom}, tringle", _matiere(version, m, m.fiche.planches[1]), _cadre_tringle(m), "", mur)
+        if m.fiche.nom == "Penderie PAX":
+            yield Partie(f"{m.fiche.nom}, plinthe", "plinthe", _chants_peints(m), "", mur)
         for x in m.fiche.mobiles:
             nom = E.nom_mobile(m, x.nom)
             siennes = [f for quoi, b in ouvrants[nom].boites if quoi == "poignée" for f in _poignee(m, b)]

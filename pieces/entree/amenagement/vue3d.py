@@ -80,8 +80,8 @@ def _forme(boite, arrondi=0):
 
 # ------------------------------------------------------------------ les meubles
 def _matiere(version, m, p):
-    if p.piece in ("Plinthe", "Coussin"):
-        return p.piece.lower()
+    if p.piece in ("Plinthe", "Cale", "Coussin"):
+        return "plinthe" if p.piece == "Cale" else p.piece.lower()
     if m.fiche.nom == "Penderie PAX":
         return "pax" if version == "principale" else "india"
     return "bois"

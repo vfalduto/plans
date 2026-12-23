@@ -15,7 +15,7 @@ import sys
 from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, PRISE_FIBRE, SOL, SURFACE  # noqa: F401
 
-VERSION = "V4.30"
+VERSION = "V4.31"
 
 # Empreinte des rendus (just rendu entree/amenagement) : la pièce puis le module de la variante, le code de rendu de l'entrée puis
 # celui de 3d/. Noms et ordre entrent dans l'empreinte : les changer refait tous les rendus.
@@ -269,6 +269,9 @@ RENDUS = [("iso_so", "Isométrique depuis le sud-ouest : banc sous le tableau, m
           ("banc", "Assis sur le banc, vers la porte d'entrée : penderie, entrée en India")]
 
 CHANGEMENTS = [
+    ("V4.31", "23/12/2026", "Le meuble haut descend au niveau du caisson de la PAX (237,6 au lieu de 244) : même ligne, même hauteur de 12,4 jusqu'au plafond. Il perd 6,4 de hauteur. "
+     "La plinthe de la PAX et sa cale prennent la teinte des plinthes. Tringle dessinée comme chez IKEA : une seule barre au milieu d'un cadre, au lieu de deux ; "
+     "IKEA annonce environ 4 vestes et 8 chemises, la page disait 10 manteaux."),
     ("V4.30", "23/12/2026", "Penderie PAX posée plus bas, sur une cale de 1,6 au lieu d'un socle de 8 : la plinthe sous ses portes fait 8, comme celle du meuble à chaussures. "
      "Les portes gardent leur place IKEA sur le caisson (de 8 à 237,4). Le bandeau du plafond passe de 6 à 12,4 et recule derrière les portes, qui ne frottent plus. "
      "Le meuble haut ne change pas : il dépasse le caisson de la PAX de 6,4."),

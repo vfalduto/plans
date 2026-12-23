@@ -14,7 +14,7 @@ from commun.blocs import (Achat, Carte, Coupe, Lieu, SectionAchats, Zone, a_veri
 from commun.dessin import virg
 from commun.meuble import cote
 from commun.modele import Vue
-from meubles import banc_entree, meuble_chaussures, meuble_haut_entree
+from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from meubles.meuble_chaussures import prix_bois
 from pieces.entree import piece
 from pieces.entree.amenagement import controles, dessin_principale, dessin_victor, document, victor, vue3d
@@ -163,8 +163,9 @@ def _pose_pax(pe, haut, bois):
         f'<b>Cale de la PAX</b> : {cote(pe["cale"])} d\'épaisseur, une plaque sous tout le caisson, au nu de sa plinthe. Les portes gardent leur place IKEA et '
         f'commencent à {pe["socle"]}, comme le bois voisin. Le caisson a quatre pieds réglables, vissés de l\'intérieur, pour le mettre de niveau. '
         'Le monter et le mesurer avant de choisir la plaque : avec les cotes exactes de la fiche, 1 cm suffirait. '
-        f'La plinthe des murs passe derrière lui : la couper sur sa largeur. Sa plinthe est en retrait de {pe["retrait"]}, celle du bois de {bois["retrait"]}.',
-        f'<b>Haut de la PAX</b> : le caisson s\'arrête à {cote(pe["z1"])}, le meuble haut à {haut["z1"]}. Le bandeau est en retrait des portes : elles '
+        f'La plinthe des murs passe derrière lui : la couper sur sa largeur. Sa plinthe est en retrait de {pe["retrait"]}, celle du bois de {bois["retrait"]}. '
+        'Elle se peint, avec la cale et le chant des côtés, à la teinte des autres plinthes.',
+        f'<b>Haut de la PAX</b> : le caisson et le meuble haut s\'arrêtent à {cote(haut["z1"])} : le fileur et le bandeau partent de la même ligne. Le bandeau est en retrait des portes : elles '
         's\'ouvrent sans le toucher.',
     ]
 
@@ -211,7 +212,7 @@ def _explication_principale(M, D):
         "de la salle de bain (vérifier la nature de la cloison). Hauteur sous plafond d'au moins 237 pour le monter debout.",
         f'<b>Prise fibre</b> : dessinée sur la cloison de la salle de bain à {M.PRISE_FIBRE["axe"]} du sol, '
         f'{M.PRISE_FIBRE["y0"] - 208} cm au sud du coin de la salle de bain : relever sa position exacte pour placer la '
-        "coffre (20 × 23 × 26) ; la colonne technique du meuble haut fait environ 24 × 21 × 62 à l'intérieur : vérifier "
+        f'coffre (20 × 23 × 26) ; la colonne technique du meuble haut fait environ {" × ".join(f"{v:.0f}" for v in M.MEUBLE_HAUT["dedans"])} à l\'intérieur : vérifier '
         "que la box et les futures box domotique y tiennent, y faire poser une prise de courant (multiprise) et des "
         "fentes d'aération. Emplacement de la box à décider (coffre, plateau ou colonne du haut) ; pour la colonne du "
         "haut, câble à travers la PAX : passe-câbles dans son flanc ouest, en bas et en haut, gaine le long de l'angle "
@@ -235,7 +236,7 @@ def _explication_principale(M, D):
         f'{M.PAX_MUR["a"][1] - M.PAX_MUR["b"][1]} en y), d\'après le relevé : à vérifier au mètre.',
         f'<b>Interphone</b> : au mur ouest, à droite de la porte d\'entrée vue de l\'intérieur ; dessiné à '
         f'{M.INTERPHONE["y0"]} du mur nord, haut à {M.INTERPHONE["z1"]} : position et taille à relever.',
-        f'<b>Meuble haut</b> : de {M.MEUBLE_HAUT["z0"]} à {M.MEUBLE_HAUT["z1"]} (fileur au-dessus) sur le meuble à chaussures, fixé à la cloison '
+        f'<b>Meuble haut</b> : de {M.MEUBLE_HAUT["z0"]} à {cote(M.MEUBLE_HAUT["z1"])} (fileur au-dessus) sur le meuble à chaussures, fixé à la cloison '
         "de la salle de bain (vérifier sa nature et la charge admise) ; ses portes battantes ouvrent au-dessus du "
         "passage, hors de portée de tête.",
         "<b>Carrelage</b> : texture des rendus tirée de la photo du sol en place ; les carreaux y sont dessinés en "
@@ -253,7 +254,7 @@ def _explication_principale(M, D):
 
 def _explication_victor(M, D):
     b, pe, mi, co, mh = M.CHAUSSURES, M.PENDERIE, M.MIROIR, M.CONSOLE, M.MEUBLE_HAUT
-    lp, pp = pe["y1"] - pe["y0"], pe["x1"] - pe["x0"] - pe["facade"]
+    lp, pp, r = pe["y1"] - pe["y0"], pe["x1"] - pe["x0"] - pe["facade"], penderie_pax.REGLAGES["pax-couloir"]
     chapo = (f'Variante de l\'<a href="./">aménagement principal</a>. Une console sous le tableau électrique ; en '
              "face, un banc à chaussures bas à abattants, avec son coussin, prend la place de la penderie face à la salle "
              "de bain, une étagère flottante et un meuble haut de même forme au-dessus ; il file jusqu'à la penderie et "
@@ -284,9 +285,12 @@ def _explication_victor(M, D):
         f'<b>Plafond</b> : IKEA demande au moins 1 cm au-dessus du caisson pour monter et ouvrir des portes battantes ; '
         f'avec {M.H} sous plafond et la cale de {cote(pe["cale"])}, il en reste {cote(M.H - pe["z1"])}.',
         *_pose_pax(pe, mh, b),
+        f'<b>Bandeau et retour</b> : deux panneaux de {cote(r["bandeau"])}, assemblés en L au sol avec un tasseau de {penderie_pax.TASSEAU} derrière chacun. Une fois le caisson en place, '
+        'mesurer le plafond, couper, poser le L sur le caisson, puis visser les tasseaux par-dessous, à travers le haut du caisson, portes ouvertes et tablette du haut retirée. '
+        f'Le retour arrive au mur, au-dessus du côté des patères ; l\'autre bout est caché par le meuble haut.',
         f'<b>Console</b> : sous le tableau électrique (bas dessiné à {M.TABLEAU["z0"]}, à relever), dessus à {co["z1"]} ; '
         "posée, pour la déplacer quand il faut ouvrir le tableau.",
-        f'<b>Meuble haut</b> : {mh["z1"] - mh["z0"]} de haut, de {mh["z0"]} à {mh["z1"]} et un fileur jusqu\'au plafond, fixé à la cloison de la salle de '
+        f'<b>Meuble haut</b> : {cote(mh["z1"] - mh["z0"])} de haut, de {mh["z0"]} à {cote(mh["z1"])} et un fileur jusqu\'au plafond, fixé à la cloison de la salle de '
         "bain : vérifier sa nature (carreaux de plâtre, placo) et la charge admise, comme pour l'étagère flottante.",
         "<b>Porte d'entrée</b> : sans la planche, rien ne l'arrête ; poser un butoir de sol.",
         f'<b>Banc et salon</b> : {M.BANC_MUR["d"]:.0f} cm en diagonale du coin nord-est du banc (façade) au coin du mur '
@@ -306,9 +310,9 @@ def _explication_victor(M, D):
         ("Cloison de la salle de bain, après le coin", f'Meuble à chaussures {pc["y1"] - pc["y0"]} × {pc["x1"] - pc["x0"]}, haut de {pc["haut"]}, '
          f'{len(pc["portes"])} portes et un tiroir',
          f'Penderie IKEA PAX {lp} × {pp} × {pe["h"]}, bandeau jusqu\'au plafond'),
-        ("Meuble haut", f'Au-dessus du meuble à chaussures, de {ph["z0"]} à {ph["z1"]} + fileur, {len(ph["portes"])} portes de placard et '
+        ("Meuble haut", f'Au-dessus du meuble à chaussures, de {ph["z0"]} à {cote(ph["z1"])} + fileur, {len(ph["portes"])} portes de placard et '
          "une colonne technique",
-         f'Au-dessus du banc et de l\'étagère, de {mh["z0"]} à {mh["z1"]} + fileur, 2 portes de placard'),
+         f'Au-dessus du banc et de l\'étagère, de {mh["z0"]} à {cote(mh["z1"])} + fileur, 2 portes de placard'),
         ("Chaussures", f"≈ {document.PAIRES} paires", f"≈ {M.PAIRES} paires"),
         ("Passage le plus étroit", f'{pc["x0"]} (devant le meuble à chaussures)', f'{pe["x0"]} (devant la penderie)')]
     lignes = "".join(f"<tr><td>{_e(a)}</td><td>{_e(x)}</td><td>{_e(y)}</td></tr>" for a, x, y in diff)
