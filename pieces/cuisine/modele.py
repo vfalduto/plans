@@ -13,7 +13,7 @@ import math
 import os
 from dataclasses import dataclass
 
-VERSION = "V13.40"
+VERSION = "V13.41"
 H = 250  # hauteur sous plafond
 
 
@@ -960,7 +960,7 @@ AVANT = dict(version="V11.34", lin_bas=300, lin_hauts=240, lin_col=120, modules=
 # version de chaque rendu de l'ancienne page, reprise dans les textes alternatifs
 # (rendus : `just rendu cuisine/amenagement`)
 # version du modèle que montrent les images publiées : à changer quand on refait les rendus
-RENDUS_VERSION = {v: "V13.40" for v in ("iso", "entree", "fenetre", "banquette", "cellier", "dos_cellier", "iso_nuit",
+RENDUS_VERSION = {v: "V13.41" for v in ("iso", "entree", "fenetre", "banquette", "cellier", "dos_cellier", "iso_nuit",
                                         "iso_no")}
 
 # ------------------------------------------------------------------ hauteur du plan de travail (V13.28)
@@ -983,6 +983,11 @@ PT_CANDIDATS = [
 
 # ------------------------------------------------------------------ historique (section Changements)
 CHANGEMENTS = [
+    ("V13.41", "23/12/2026",
+     "Images et onglet 3D : les mêmes objets, au même endroit. Suspension en toile à doublure dorée avec son ampoule, machine à café, enceinte, "
+     "robinet, aspirateur et seau reconnaissables ; planche, ustensiles, bocaux, tasses et coupe de fruits en plus, pour la décoration. Dans la "
+     "3D, la chaise et la plante ont aussi leur vraie forme. Le bec et le levier du robinet sont indicatifs. Aucune cote ne change, rien à acheter "
+     "en plus. Les huit images sont refaites ; la vidéo ne l'est pas."),
     ("V13.40", "23/12/2026",
      "Les huit images refaites avec la porte coulissante proposée pour le cellier : ouverte, et fermée sur l'iso NO. La poignée de la porte n'y est pas "
      "dessinée. La vidéo n'est pas refaite : elle montre encore l'ancienne porte pliante. Onglet 3D : le bouton « Étiquettes » cache ou remontre "

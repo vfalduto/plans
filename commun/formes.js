@@ -3,6 +3,7 @@
    coussin : b boîte, r arrondi des arêtes, g creux des bords par rapport au milieu (épaisseur la plus petite), i inclinaison
    tour    : p [[rayon, z], …] profil tourné autour de la verticale de c [x, y] ; un point écrit deux fois fait une arête vive
    barre   : d et a, les deux bouts [x, y, z] ; r [rayon en d, rayon en a]
+   tube    : p [[x, y, z], …] une ligne, r son rayon ; coudes d'onglet
    contour : p [[x, y], …] contour convexe, z [bas, haut], r arrondi des arêtes
    boite   : b boîte aux arêtes vives (livres, cadres)
    bande   : p [[u, v], …] une ligne, e son épaisseur, étirée sur s [début, fin] selon axe « y » (u, v = x, z), « z » (x, y)
@@ -74,6 +75,23 @@ function barre({d, a, r}) {
   return anneaux([d, a].map((q, k) => cercle(TOURS(Math.max(...r)), (x, y) => q.map((w, i) => w + r[k] * (x * u.getComponent(i) + y * v.getComponent(i))))));
 }
 
+/* chaque anneau est coupé dans le plan bissecteur du coude : le tube garde son rayon d'un bout à l'autre */
+function tube({p, r}) {
+  const q = p.map(v => new T.Vector3(...v)), sens = q.slice(1).map((v, i) => v.clone().sub(q[i]).normalize()), d0 = sens[0];
+  const u = new T.Vector3(Math.abs(d0.x) > 0.9 ? 0 : 1, Math.abs(d0.x) > 0.9 ? 1 : 0, 0).cross(d0).normalize(), v = d0.clone().cross(u);
+  let bord = cercle(TOURS(r), (x, y) => u.clone().multiplyScalar(r * x).addScaledVector(v, r * y));
+  const liste = [bord.map(o => o.clone().add(q[0]).toArray())];
+  sens.forEach((d, i) => {
+    const suite = sens[i + 1];
+    if (!suite) return liste.push(bord.map(o => o.clone().add(q[i + 1]).toArray()));
+    const n = d.clone().add(suite).normalize();
+    bord = bord.map(o => o.clone().addScaledVector(d, -o.dot(n) / d.dot(n)));
+    liste.push(bord.map(o => o.clone().add(q[i + 1]).toArray()));
+    bord = bord.map(o => o.addScaledVector(suite, -o.dot(suite)));
+  });
+  return anneaux(liste);
+}
+
 function contour({p, z, r}) {
   const n = p.length, vers = p.map((_, i) => {            // normale du contour en chaque point
     const [a, b] = [p[(i + n - 1) % n], p[(i + 1) % n]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -128,7 +146,7 @@ function feuille({d, a, l, h}) {
   return m;
 }
 
-const FORMES = {coussin, tour, barre, contour, boite, bande, feuille}, AXES = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]};
+const FORMES = {coussin, tour, barre, tube, contour, boite, bande, feuille}, AXES = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]};
 
 /* une géométrie three.js pour une liste de formes ; une forme inconnue ou vide lève une erreur (la visionneuse garde le volume simple) */
 export function dessiner(liste) {

@@ -138,8 +138,8 @@ def complements():
     y0, y1, z0, z1 = fe["y0"], fe["y1"], fe["allege"], fe["linteau"]
     ym = (y0 + y1) / 2
     boite("verre__fenetre", -11, -10.6, y0 + 4, y1 - 4, z0 + 4, z1 - 4)
-    for k, (a, b, c, d) in enumerate([(y0, y1, z0, z0 + 4), (y0, y1, z1 - 4, z1), (y0, y0 + 4, z0, z1),
-                                      (y1 - 4, y1, z0, z1), (ym - 2.5, ym + 2.5, z0, z1)]):
+    for k, (a, b, c, d) in enumerate([(y0, y1, z0, z0 + 4), (y0, y1, z1 - 4, z1), (y0, y0 + 4, z0 + 4, z1 - 4),
+                                      (y1 - 4, y1, z0 + 4, z1 - 4), (ym - 2.5, ym + 2.5, z0 + 4, z1 - 4)]):
         boite(f"alu__fenetre_{k}", -13, -8, a, b, c, d)
     boite("alu__appui", -13, 1, y0, y1, z0 - 1.5, z0)
     # extérieur (comme la variante A) : cuisine au 2e étage, rue à -560, immeuble en face à 12 m, mêmes fenêtres

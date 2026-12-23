@@ -1,6 +1,8 @@
 """Onglet 3D de la cuisine : les volumes du modèle (pieces/cuisine/volumes.py), leurs noms et leurs ouvertures
 (elements.py), pour la visionneuse commune (commun/visionneuse.js).
 
+Appareils, chaise, lampe, plante et objets posés ont leur vraie forme, la même que dans les images (formes.py).
+
 Ajouté pour qu'on puisse ouvrir et regarder dedans, sans être dans le modèle : les caissons creux, et un bac derrière
 chaque façade de tiroir (« indicatif »). L'intérieur des appareils n'est pas dessiné.
 """
@@ -8,12 +10,13 @@ import re
 from functools import cache
 
 from commun.blocs import cotes_meuble
+from commun.formes import boite_modele, emprise
 from commun.meuble import cote
 from commun.meuble_pages import onglet_3d
 from commun.modele import Vue
 from pieces.cuisine import modele as M
 from pieces.cuisine.amenagement import elements as E
-from pieces.cuisine.amenagement import reprise, zones
+from pieces.cuisine.amenagement import formes, reprise, zones
 from pieces.cuisine.dessin import aire
 from pieces.cuisine.matieres import COULEURS, matiere
 from pieces.cuisine.volumes import complements, volumes
@@ -156,12 +159,46 @@ def _planches():
     for objet, *boite in complements():
         if objet not in faits and not objet.startswith("ext_"):
             ajouter(objet, b=[_r(v) for v in boite])
+    for nom, d in formes.DECOR.items():               # le volume simple d'un objet posé : son emprise, une boîte par partie
+        for m, quoi in d.formes():
+            boite = _place(quoi) if isinstance(quoi, tuple) else emprise(quoi)
+            sortie.append(dict(n=nom, m=m or "bois_clair", b=[_r(v) for v in boite]))
     # électricité : un cube au point du modèle
     for rep, x, y, z, *_ in M.PRISES:
         sortie.append(dict(n=f"Prise {rep}", m="prise", l="electricite", b=[x - 4, x + 4, y - 4, y + 4, z - 4, z + 4]))
     for rep, _, x, y, z, *_ in M.INTERRUPTEURS:
         sortie.append(dict(n=f"Interrupteur {rep}", m="interrupteur", l="electricite", b=[x - 4, x + 4, y - 4, y + 4, z - 4, z + 4]))
     return tuple(sortie)
+
+
+def _place(quoi):
+    """L'emprise d'un modèle libre posé."""
+    modele, place = quoi
+    b, p, e = boite_modele(modele, tuple(map(tuple, place.get("r", ())))), place["p"], place["e"]
+    return [p[i // 2] + e * v for i, v in enumerate(b)]
+
+
+def _ronds(v):
+    """Les nombres d'une description, au centième."""
+    if isinstance(v, dict):
+        return {k: _ronds(x) for k, x in v.items()}
+    return [_ronds(x) for x in v] if isinstance(v, (list, tuple)) else _r(v) if isinstance(v, float) else v
+
+
+@cache
+def _formes():
+    """(formes, dessins) : ce qui remplace à l'écran les volumes simples de même nom."""
+    liste, dessins = [], {}
+    for nom, f in [*formes.ELEMENTS.items(), *((n, d.formes) for n, d in formes.DECOR.items())]:
+        for i, (matiere, quoi) in enumerate(f()):
+            if isinstance(quoi, tuple):
+                modele, place = quoi
+                dessins[modele] = {"u": f"modeles/{modele}.json"}
+                liste.append(dict(n=nom, o=modele) | _ronds(place) | dict(e=round(place["e"], 4)))
+            else:
+                dessins[f"{nom} {i}"] = _ronds(quoi)
+                liste.append(dict(n=nom, o=f"{nom} {i}", m=matiere))
+    return liste, dessins
 
 
 def _contenus():
@@ -221,6 +258,10 @@ def _fiches():
     fiches["C1, lave-vaisselle"].append(f"{lv['ref']} : {cote(lv['l'])} × {cote(lv['p'])}, h {cote(lv['h'])}.")
     for nom in ("C1, lave-vaisselle", "C1, micro-ondes", "C2, réfrigérateur", "B2, four"):
         fiches[nom].append("Mesures de la façade. L'intérieur de l'appareil n'est pas dessiné.")
+    for nom, (_, phrase) in formes.HORS_VOLUME.items():
+        fiches[nom].append(phrase)
+    for nom in formes.DECOR:
+        fiches[nom].append("Décoration, indicative.")
     for nom, lignes in fiches.items():
         if nom.startswith("C1, "):
             lignes.append(reprise.texte())
@@ -255,9 +296,9 @@ def donnees() -> dict:
     marque = dict(n="C1, caisson", t=reprise.MARQUE, p=[M.COL_X - 2, (c1.y0 + c1.y1) / 2, M.COL_Z1 - 14])
     essai = dict(n="Porte du cellier", t=reprise.MARQUE_PORTE, p=[M.X_CLOISON - 2, (M.BAIE_Y0 + M.BAIE_Y1) / 2, M.H_LINTEAU + 12])
     planches = _planches()
-    return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
+    return dict(matieres={k: MATIERES[k] for k in sorted({x["m"] for x in (*planches, *_formes()[0]) if "m" in x})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
                 couches=[dict(id=i, voile=v) for i, _, v in COUCHES],
-                modele=dict(planches=planches, mobiles=[_mobile(m, rang) for m in mobiles], genes=genes, fiches=_fiches(),
+                modele=dict(formes=_formes()[0], dessins=_formes()[1], planches=planches, mobiles=[_mobile(m, rang) for m in mobiles], genes=genes, fiches=_fiches(),
                             marques=[marque, essai]))
 
 

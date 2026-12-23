@@ -34,7 +34,9 @@ USAGE = """Construction de site/ :
 
 COMMUNS = ("commun/site.css", "commun/site.js", "commun/visionneuse.js", "commun/formes.js", "commun/three/three.module.min.js",
            "commun/three/three.core.min.js", "commun/three/LICENCE.txt", "commun/modeles/potted_plant_04.json",
-           "commun/modeles/ceramic_vase_04.json", "commun/modeles/wooden_bowl_01.json", "commun/modeles/SOURCES.md")
+           "commun/modeles/ceramic_vase_04.json", "commun/modeles/wooden_bowl_01.json",
+           "commun/modeles/wooden_cutting_board.json", "commun/modeles/wooden_spoon.json", "commun/modeles/food_apple_01.json",
+           "commun/modeles/lemon.json", "commun/modeles/SOURCES.md")
 
 FIGEES = "archives/figees.json"
 

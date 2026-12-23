@@ -1,21 +1,19 @@
 # Cuisine, aménagement : le document (construire_document) et la déclaration du cache de ses rendus.
 #
 # rendu.py (Blender) assemble les volumes que pieces/cuisine/volumes.py tire du modèle : les trois entrent dans
-# l'empreinte, avec 3d/rendu.py.
+# l'empreinte, avec 3d/rendu.py et les formes des objets (formes.py, commun/formes.py, 3d/formes.py).
 #
 # Toute variable en capitales de ce module (sauf celles de commun.rendu_cache.EXCLUES) doit être une donnée
 # sérialisable : nommer _x ce qui n'en est pas une.
-
-import os
 
 from commun.rendu_cache import CacheRendu
 
 # une seule variante, d'id vide : rendus/<caméra>.jpg, `-` en ligne de commande
 CACHE_RENDU = CacheRendu(variantes={"": ("pieces.cuisine.piece", "pieces.cuisine.modele")},
                          code=("pieces/cuisine/amenagement/rendu.py", "pieces/cuisine/volumes.py",
-                               "pieces/cuisine/matieres.py", "3d/rendu.py"),
-                         # essai plus réaliste (realiste.py), en aperçu seulement : CUISINE_REALISTE=1 just rendu-apercu …
-                         script=f"pieces/cuisine/amenagement/{'realiste' if os.environ.get('CUISINE_REALISTE') else 'rendu'}.py",
+                               "pieces/cuisine/matieres.py", "3d/rendu.py", "pieces/cuisine/amenagement/formes.py",
+                               "commun/formes.py", "3d/formes.py"),
+                         script="pieces/cuisine/amenagement/rendu.py",
                          sortie=("CUISINE_SORTIE", "cache/cuisine"),
                          apercu="CUISINE_APERCU", png="cuisine-{camera}.png")
 

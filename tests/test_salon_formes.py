@@ -7,6 +7,7 @@ import pytest
 
 from commun import formes as F
 from commun.formes import bande, barre, boite, coussin, emprise, feuille, tour
+from pieces.cuisine.amenagement import vue3d as cuisine
 from pieces.salon.amenagement import formes, vue3d
 from tests.outils import RACINE
 from tests.test_salon_3d import essai, modele_3d
@@ -67,7 +68,8 @@ def test_emprise_des_formes_minces():
 def test_modeles_publies_legers_et_sources():
     publies = sorted((RACINE / "commun" / "modeles").glob("*.json"))
     sources = (RACINE / "commun" / "modeles" / "SOURCES.md").read_text()
-    assert {f"modeles/{p.name}" for p in publies} == {d["u"] for d in MODELE["dessins"].values() if isinstance(d, dict)}
+    dessins = [*MODELE["dessins"].values(), *cuisine.donnees()["modele"]["dessins"].values()]
+    assert {f"modeles/{p.name}" for p in publies} == {d["u"] for d in dessins if isinstance(d, dict)}
     for p in publies:
         m = json.loads(p.read_text())
         assert f"`{p.name}`" in sources and f"polyhaven.com/a/{p.stem}" in sources

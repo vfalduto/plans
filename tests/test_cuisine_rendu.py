@@ -34,7 +34,8 @@ def test_cache_declare():
     c = document.CACHE_RENDU
     assert c.variantes == {"": ("pieces.cuisine.piece", "pieces.cuisine.modele")}
     assert c.code == ("pieces/cuisine/amenagement/rendu.py", "pieces/cuisine/volumes.py",
-                      "pieces/cuisine/matieres.py", "3d/rendu.py")
+                      "pieces/cuisine/matieres.py", "3d/rendu.py", "pieces/cuisine/amenagement/formes.py",
+                      "commun/formes.py", "3d/formes.py")
 
 
 def _volume_signe(morceaux):
@@ -161,19 +162,6 @@ def test_declaration_du_rendu():
     assert not (c.avant or c.avant_apercu or c.copie_apercu)     # rien à préparer : Blender lit le modèle
 
 
-def test_essai_realiste_en_apercu_seulement(monkeypatch):
-    """CUISINE_REALISTE=1 : l'aperçu lance realiste.py. Sans elle, rien ne change ; le script refuse un rendu définitif."""
-    import importlib
-    from pieces.cuisine.amenagement import document
-    normal = document.CACHE_RENDU
-    monkeypatch.setenv("CUISINE_REALISTE", "1")
-    essai = importlib.reload(document).CACHE_RENDU
-    monkeypatch.delenv("CUISINE_REALISTE")
-    assert importlib.reload(document).CACHE_RENDU == normal
-    assert essai.script == "pieces/cuisine/amenagement/realiste.py" and essai.code == normal.code
-    assert "if not V.APERCU:\n        raise SystemExit" in (RACINE / essai.script).read_text(encoding="utf-8")
-
-
 def test_apercu_lance_blender_a_sec(monkeypatch, tmp_path):
     """`just rendu-apercu cuisine/amenagement iso_so` : 16 échantillons, CUISINE_APERCU=1, sortie dans cache/apercu/."""
     from commun import rendu_cache
@@ -189,7 +177,7 @@ def test_apercu_lance_blender_a_sec(monkeypatch, tmp_path):
 
 
 def test_rendus_rendus():
-    """Les huit rendus, un par caméra, en JPEG : refaits par `just rendu cuisine/amenagement` (23/12/2026, V13.40)."""
+    """Les huit rendus, un par caméra, en JPEG : refaits par `just rendu cuisine/amenagement` (23/12/2026, V13.41)."""
     ids = [c.id for c in piece.CAMERAS]
     assert len(ids) == 8
     assert sorted(p.name for p in RENDUS.iterdir()) == sorted(f"{i}.jpg" for i in ids)

@@ -26,6 +26,11 @@ def barre(bas, haut, r0, r1=None):
     return dict(f="barre", d=list(bas), a=list(haut), r=[r0, r0 if r1 is None else r1])
 
 
+def tube(points, r):
+    """Un tube rond le long d'une ligne [(x, y, z), …], coudes d'onglet : piètement, bec de robinet, anse, flexible."""
+    return dict(f="tube", p=[list(q) for q in points], r=r)
+
+
 def contour(points, z0, z1, r):
     return dict(f="contour", p=[[round(x, 2), round(y, 2)] for x, y in points], z=[z0, z1], r=r)
 
@@ -46,9 +51,16 @@ def feuille(depart, bout, largeur, arc=0):
 
 
 @cache
-def boite_modele(nom):
-    """(x0, x1, y0, y1, z0, z1) d'un modèle allégé de commun/modeles/, en cm, à l'échelle 1."""
-    return tuple(json.loads((MODELES / f"{nom}.json").read_text(encoding="utf-8"))["b"])
+def boite_modele(nom, tours=()):
+    """(x0, x1, y0, y1, z0, z1) d'un modèle allégé de commun/modeles/, en cm, à l'échelle 1.
+    tours : ((axe, degrés), …), appliqués dans l'ordre autour de son origine."""
+    m = json.loads((MODELES / f"{nom}.json").read_text(encoding="utf-8"))
+    if not tours:
+        return tuple(m["b"])
+    points = [[v / 100 for v in m["p"][i:i + 3]] for i in range(0, len(m["p"]), 3)]
+    for axe, degres in tours:
+        points = [_tourner(p, (axe, degres, 0, 0, 0)) for p in points]
+    return tuple(g(p[i] for p in points) for i in range(3) for g in (min, max))
 
 
 def poser(nom, volume):
@@ -56,6 +68,13 @@ def poser(nom, volume):
     b, (x0, x1, y0, y1, z0, z1) = boite_modele(nom), volume
     e = min((volume[i + 1] - volume[i]) / (b[i + 1] - b[i]) for i in (0, 2, 4))
     return dict(p=[(x0 + x1) / 2 - e * (b[0] + b[1]) / 2, (y0 + y1) / 2 - e * (b[2] + b[3]) / 2, z0 - e * b[4]], e=e)
+
+
+def asseoir(nom, x, y, z, e=1, tours=(), dos=None):
+    """La place d'un modèle allégé à l'échelle `e` : son milieu en (x, y), son dessous à z ; dos : son bord nord à cet y."""
+    b = boite_modele(nom, tuple(tours))
+    place = dict(p=[x - e * (b[0] + b[1]) / 2, (y - e * (b[2] + b[3]) / 2) if dos is None else dos - e * b[2], z - e * b[4]], e=e)
+    return place | ({"r": [list(t) for t in tours]} if tours else {})
 
 
 def _tourner(p, incline):
@@ -75,6 +94,8 @@ def _points(f):
     if f["f"] == "tour":
         r = max(q[0] for q in f["p"])
         return [[f["c"][0] + a * r, f["c"][1] + b * r, z] for a in (-1, 1) for b in (-1, 1) for _, z in f["p"]], [0] * 3
+    if f["f"] == "tube":
+        return f["p"], [f["r"]] * 3
     if f["f"] == "contour":
         return [[x, y, z] for x, y in f["p"] for z in f["z"]], [0] * 3
     if f["f"] == "boite":

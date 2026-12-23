@@ -11,7 +11,8 @@
 #
 # Réutilise 3d/rendu.py (matériaux, textures, soleil, réglages Cycles). Les matériaux suivent le rôle des objets
 # (« rôle__nom ») et la section Matériaux de modele.py ; ce que le modèle ne dessine pas encore (poignées, crédence,
-# plafond, fenêtre, coussins de la banquette) est construit ici depuis ses cotes.
+# plafond, fenêtre, coussins de la banquette) est construit ici depuis ses cotes. Appareils, chaise, lampe, plante et objets
+# posés : formes.py, la même description que la 3D de la page.
 
 import importlib.util
 import math
@@ -35,8 +36,14 @@ if R is None:
 from commun.modele import Camera  # noqa: E402
 from pieces.cuisine import modele as M  # noqa: E402
 from pieces.cuisine import piece  # noqa: E402
+from pieces.cuisine.amenagement import elements as E  # noqa: E402
+from pieces.cuisine.amenagement import formes  # noqa: E402
 from pieces.cuisine.matieres import COULEURS, NOMS, ROLES  # noqa: E402
 from pieces.cuisine.volumes import complements, volumes  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("formes_3d", os.path.join(RACINE, "3d", "formes.py"))
+F = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(F)
 
 OUT = os.environ.get("CUISINE_SORTIE", os.path.join(RACINE, "cache", "cuisine"))
 os.makedirs(OUT, exist_ok=True)
@@ -156,6 +163,65 @@ def velours(key, col):
     return m
 
 
+# appareils et objets posés (formes.py) : rugosité, puis le reste ; les couleurs sont dans matieres.py
+FINITIONS = {
+    "ourlet": (0.85, dict(relief=0.3)), "laiton": (0.3, dict(Metallic=1.0)), "ampoule": (0.4, dict(emission=5.0)),
+    "machine": (0.38, dict(relief=0.15, grain=900)), "machine_noir": (0.12, dict(Coat_Weight=0.6)), "acier": (0.3, dict(Metallic=1.0)),
+    "ecran": (0.1, dict(emission=0.5)), "membrane": (0.7, {}), "aspirateur": (0.3, dict(Coat_Weight=0.4)), "seau": (0.4, {}),
+    "faience": (0.18, dict(Coat_Weight=0.5)), "gres": (0.45, dict(relief=0.25, grain=60)), "liege": (0.9, dict(relief=0.6, grain=250)),
+}
+TISSUS = {"toile": 0.5, "doublure": 0.4}           # part de la lumière de l'ampoule qui traverse
+LAMPE = 7                                           # puissance de l'ampoule, réglée à l'œil : la doublure se lit, sans tache blanche
+
+
+def finition(key):
+    rugosite, entrees = FINITIONS[key]
+    entrees = dict(entrees)
+    relief, grain, emission = (entrees.pop(k, d) for k, d in (("relief", 0), ("grain", 200), ("emission", 0)))
+    couleur = R.hexrgb(COULEURS[key])
+    m = bpy.data.materials.new(key)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = couleur
+    bsdf.inputs["Roughness"].default_value = rugosite
+    if emission:
+        bsdf.inputs["Emission Color"].default_value, bsdf.inputs["Emission Strength"].default_value = couleur, emission
+    for k, v in entrees.items():
+        bsdf.inputs[k.replace("_", " ")].default_value = v
+    if relief:
+        bruit = R.noise(nt, grain, nt.nodes.new("ShaderNodeTexCoord").outputs["Object"])
+        bosse = nt.nodes.new("ShaderNodeBump")
+        bosse.inputs["Strength"].default_value, bosse.inputs["Distance"].default_value = relief, 0.001
+        nt.links.new(bruit.outputs["Fac"], bosse.inputs["Height"])
+        nt.links.new(bosse.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def tissu_lumineux(key):
+    """Tissu tendu : une part de la lumière de l'ampoule le traverse, le reste se réfléchit ; trame fine."""
+    m = bpy.data.materials.new(key)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    diffus, passe, melange = (nt.nodes.new(f"ShaderNode{t}") for t in ("BsdfDiffuse", "BsdfTranslucent", "MixShader"))
+    diffus.inputs["Color"].default_value, passe.inputs["Color"].default_value = R.hexrgb(COULEURS[key]), R.hexrgb(COULEURS["toile"])
+    melange.inputs["Fac"].default_value = TISSUS[key]
+    etire = nt.nodes.new("ShaderNodeMapping")
+    etire.inputs["Scale"].default_value = (260, 260, 900)
+    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], etire.inputs["Vector"])
+    trame = R.noise(nt, 1.0, etire.outputs["Vector"], detail=3.0)
+    bosse = nt.nodes.new("ShaderNodeBump")
+    bosse.inputs["Strength"].default_value, bosse.inputs["Distance"].default_value = 0.35, 0.0008
+    nt.links.new(trame.outputs["Fac"], bosse.inputs["Height"])
+    for n in (diffus, passe):
+        nt.links.new(bosse.outputs["Normal"], n.inputs["Normal"])
+    nt.links.new(diffus.outputs[0], melange.inputs[1])
+    nt.links.new(passe.outputs[0], melange.inputs[2])
+    nt.links.new(melange.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+    return m
+
+
 def materiau(key):
     if key == "v11_pan" and getattr(M, "PAPIER_PEINT", None):
         return papier_peint(key)
@@ -236,35 +302,33 @@ def tube(sc, nom, pts, r, mat):
     return o
 
 
-def chaises(sc, mats):
-    """Chaise type Cesca (Breuer) à la place des volumes du modèle : piètement luge en tube chromé Ø 2,5,
-    assise et dossier en cadre chêne et cannage. Dossier du côté indiqué par le modèle (ici à l'est)."""
-    for o in list(sc.objects):
-        if o.name.startswith("chaise__"):
+def habiller(sc, mats):
+    """Les vraies formes de formes.py, celles de la 3D de la page : à la place des volumes simples de leur élément, puis les objets posés.
+    Chaque objet garde le nom du volume qu'il remplace, ou qui le porte : les coupes des vues s'appliquent pareil."""
+    volumes_de = {}
+    for o in sc.objects:
+        if o.type == "MESH" and "__" in o.name:
+            volumes_de.setdefault(E.element(o.name)[0], []).append(o)
+    pieces = [(volumes_de[nom][0].name, f()) for nom, f in formes.ELEMENTS.items()]
+    for nom in formes.ELEMENTS:
+        for o in volumes_de[nom]:
             o.hide_render = True
-    a = next((b for b in M.MEUBLES if b.nom == "assise_chaise_1"), None)
-    if a is None:          # plus de chaise dans le modèle
-        return
-    x0, x1, y0, y1 = a.x0, a.x1, a.y0, a.y1          # dossier à l'est (x1)
-    for c in ("chrome", "cannage", "v11_chene"):
-        mats.setdefault(c, materiau(c))
-    for y in (y0 + 2, y1 - 2):
-        tube(sc, f"cesca_cote_{y:.0f}", [(x1 - 4, y, 1.3), (x0 + 6, y, 1.3), (x0 + 2, y, 5), (x0 + 2, y, 38),
-                                         (x0 + 5, y, 42), (x1 - 5, y, 42), (x1 - 2.5, y, 47), (x1 - 1.5, y, 84)],
-             1.25, mats["chrome"])
-    tube(sc, "cesca_traverse", [(x1 - 4, y0 + 2, 1.3), (x1 - 4, y1 - 2, 1.3)], 1.25, mats["chrome"])
-    pieces = [("v11_chene", x0 + 1, x1 - 3, y0, y0 + 3, 42.5, 45.5), ("v11_chene", x0 + 1, x1 - 3, y1 - 3, y1, 42.5, 45.5),
-              ("v11_chene", x0 + 1, x0 + 4, y0, y1, 42.5, 45.5), ("v11_chene", x1 - 6, x1 - 3, y0, y1, 42.5, 45.5),
-              ("cannage", x0 + 4, x1 - 6, y0 + 3, y1 - 3, 44, 44.6),
-              ("v11_chene", x1 - 3, x1 - 0.5, y0 + 1, y1 - 1, 80, 84), ("v11_chene", x1 - 3, x1 - 0.5, y0 + 1, y1 - 1, 58, 61),
-              ("v11_chene", x1 - 3, x1 - 0.5, y0 + 1, y0 + 4, 58, 84), ("v11_chene", x1 - 3, x1 - 0.5, y1 - 4, y1 - 1, 58, 84),
-              ("cannage", x1 - 2, x1 - 1.4, y0 + 4, y1 - 4, 61, 80)]
-    for k, (m, *bx) in enumerate(pieces):
-        o = boite(sc, f"cesca_{k}", *bx)
-        o.data.materials.append(mats[m])
-        if m == "v11_chene":
-            R.make_uvs(o, "h", 1.0)
-            R.chanfreiner(o)
+    for objet, parties in pieces + [(d.sur, d.formes()) for d in formes.DECOR.values()]:
+        for cle, quoi in parties:
+            nom = f"{objet}_forme_{cle}"
+            if isinstance(quoi, tuple):
+                F.poser(sc, nom, os.path.join(R.MOD, quoi[0], quoi[0] + ".gltf"), quoi[1])
+                continue
+            if cle not in mats:
+                mats[cle] = finition(cle) if cle in FINITIONS else tissu_lumineux(cle) if cle in TISSUS else materiau(cle)
+            opt = R.MATS.get(cle, (None, None, {}))[2]
+            for f in quoi:
+                o = F.dessiner(sc, nom, f)
+                o.data.materials.append(mats[cle])
+                if opt.get("tex"):
+                    R.make_uvs(o, opt.get("sens", "bloc"), 1.0)
+                if cle == "ampoule":                        # la lumière vient de la lampe ponctuelle, en son centre
+                    o.visible_shadow = o.visible_diffuse = False
 
 
 def pieds_vera(sc, mats):
@@ -335,11 +399,9 @@ def build_scene():
     for o in list(sc.objects):     # têtes de balais du modèle remplacées par monture + soies
         if re.match(r"balai__tete_balai_", o.name):
             o.hide_render = True
-    chaises(sc, mats)
+    habiller(sc, mats)
     pieds_vera(sc, mats)
     R.remplacer(sc, R.ARBRES)
-    R.remplacer(sc, [dict(cacher=r"^(pot__pot_plante|plante__plante)", cadre=r"^(pot__pot_plante|plante__plante)",
-                          modele="potted_plant_04")])
 
     sc.render.engine = "CYCLES"
     R.reglages_cycles(sc)
@@ -369,10 +431,9 @@ def build_scene():
             lt = R.area(R.p((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, b.z0 - 0.2), (b.x1 - b.x0) / 100, 6,
                         color=(1.0, 0.86, 0.68), shape="RECTANGLE", size_y=0.02)
             R.look_at(lt, R.p((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0))
-    lampe = next(b for b in M.MEUBLES if b.role == "lampe")
-    bpy.ops.object.light_add(type="POINT", location=R.p(lampe.cx, lampe.cy, (lampe.z0 + lampe.z1) / 2))
+    bpy.ops.object.light_add(type="POINT", location=R.p(*formes.ampoule()))
     lt = bpy.context.object
-    lt.data.energy, lt.data.shadow_soft_size, lt.data.color = 40, 0.14, (1.0, 0.85, 0.65)
+    lt.data.energy, lt.data.shadow_soft_size, lt.data.color = LAMPE, formes.AMPOULE_R / 100, (1.0, 0.85, 0.65)
     return sc
 
 

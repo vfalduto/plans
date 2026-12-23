@@ -122,7 +122,8 @@ cuisine-amenagement-video echantillons="64":
 modeles-3d:
     #!/usr/bin/env bash
     set -euo pipefail
-    for m in "potted_plant_04 2600" "ceramic_vase_04 900" "wooden_bowl_01 1400"; do
+    for m in "potted_plant_04 2600" "ceramic_vase_04 900" "wooden_bowl_01 1400" \
+             "wooden_cutting_board 300" "wooden_spoon 400" "food_apple_01 500" "lemon 500"; do
       set -- $m
       "{{blender}}" -b --python-exit-code 1 --python outils/modele_3d.py -- "3d/modeles/$1/$1.gltf" "commun/modeles/$1.json" "$2"
     done

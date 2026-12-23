@@ -25,7 +25,7 @@ def test_tout_le_modele_est_dessine():
     assert {E.element(f"{b.role}__{b.nom}")[0] for b in (*M.ENVELOPPE, *M.MEUBLES, M.BALLON)} <= noms
     assert set(MODELE["fiches"]) == noms
     assert {f"Prise {p[0]}" for p in M.PRISES} | {f"Interrupteur {i[0]}" for i in M.INTERRUPTEURS} <= noms
-    assert {p["m"] for p in MODELE["planches"]} == set(DONNEES["matieres"])
+    assert {x["m"] for x in (*MODELE["planches"], *MODELE["formes"]) if "m" in x} == set(DONNEES["matieres"])
 
 
 def test_mailles_refermees_vers_l_exterieur():

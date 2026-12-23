@@ -163,7 +163,7 @@ async page => {
         return {id: z.dataset.meuble, n: pts.length, x, y};
       });
     });
-    verifier(cibles.length === 26, `plan : ${cibles.length} zones visibles, 26 attendues (MEUBLES_PLAN)`);
+    verifier(cibles.length === 27, `plan : ${cibles.length} zones visibles, 27 attendues (MEUBLES_PLAN)`);
     for (const c of cibles) {
       if (!c.n) { echecs.push(`plan, ${c.id} : aucun point visible`); continue; }
       await page.mouse.click(c.x, c.y);
@@ -180,7 +180,7 @@ async page => {
 
 
   // ------------------------------------------------------------------ Personnaliser : options « choix »
-  const ORIGINE = "taille:175 porte-entree:fermee porte-cellier:mi-ouverte transparence:oui";
+  const ORIGINE = "taille:175 porte-entree:fermee porte-cellier:ouverte transparence:oui";
   // les jetons montrés dans la vue (éléments marqués visibles), et l'état posé sur <html>
   // (checkVisibility ne voit pas display:none sur un élément SVG : on remonte les styles calculés)
   const montres = (p, vue) => p.evaluate(v => {
@@ -201,17 +201,17 @@ async page => {
     await ouvrir(page, DOC + "#plan");
     await page.evaluate(() => localStorage.clear());
     const cas = [
-      ["plan", "porte-entree", "fermee", ["porte-cellier:mi-ouverte", "porte-entree:fermee"]],
-      ["plan", "porte-entree", "ouverte", ["porte-cellier:mi-ouverte", "porte-entree:ouverte"]],
+      ["plan", "porte-entree", "fermee", ["porte-cellier:ouverte", "porte-entree:fermee"]],
+      ["plan", "porte-entree", "ouverte", ["porte-cellier:ouverte", "porte-entree:ouverte"]],
       ["plan", "porte-cellier", "fermee", ["porte-cellier:fermee", "porte-entree:ouverte"]],
       ["plan", "porte-cellier", "ouverte", ["porte-cellier:ouverte", "porte-entree:ouverte"]],
       ["coupes?k=A", "taille", "180", ["taille:180"]],
       ["coupes?k=A", "taille", "masquee", []],
-      ["coupes?k=C", "transparence", "non", ["transparence:non"]],
+      ["coupes?k=C", "transparence", "non", ["porte-cellier:ouverte", "transparence:non"]],
     ];
     await ouvrir(page, DOC + "#coupes?k=C");
     let m = await montres(page, "coupes");
-    verifier(m.options === ORIGINE && egal(m.vus, ["taille:175", "transparence:oui"]) && m.etiquettes > 0,
+    verifier(m.options === ORIGINE && egal(m.vus, ["porte-cellier:ouverte", "taille:175", "transparence:oui"]) && m.etiquettes > 0,
              `origine, coupe C : ${JSON.stringify(m)}`);
     for (const [adresse, o, code, attendu] of cas) {
       await ouvrir(page, `${DOC}#${adresse}`);
@@ -227,14 +227,14 @@ async page => {
     // le choix tient au rechargement (taille masquée, coupe C opaque)
     await ouvrir(page, DOC + "#coupes?k=C");
     m = await montres(page, "coupes");
-    verifier(egal(m.vus, ["transparence:non"]) && m.options === "taille:masquee porte-entree:ouverte porte-cellier:ouverte transparence:non",
+    verifier(egal(m.vus, ["porte-cellier:ouverte", "transparence:non"]) && m.options === "taille:masquee porte-entree:ouverte porte-cellier:ouverte transparence:non",
              `après rechargement : ${JSON.stringify(m)}`);
     // Valeurs d'origine
     await page.click("#c-options");
     await page.click("#panneau-options >> text=Valeurs d'origine");
     await page.keyboard.press("Escape");
     m = await montres(page, "coupes");
-    verifier(m.options === ORIGINE && egal(m.vus, ["taille:175", "transparence:oui"]), `valeurs d'origine : ${JSON.stringify(m)}`);
+    verifier(m.options === ORIGINE && egal(m.vus, ["porte-cellier:ouverte", "taille:175", "transparence:oui"]), `valeurs d'origine : ${JSON.stringify(m)}`);
     await page.evaluate(() => localStorage.clear());
 
     // sans localStorage : les défauts, sans erreur
@@ -250,7 +250,7 @@ async page => {
       await preparer(p);
       await p.goto(DOC + "#plan");
       m = await montres(p, "plan");
-      verifier(m.options === ORIGINE && egal(m.vus, ["porte-cellier:mi-ouverte", "porte-entree:fermee"]),
+      verifier(m.options === ORIGINE && egal(m.vus, ["porte-cellier:ouverte", "porte-entree:fermee"]),
                `sans localStorage : ${JSON.stringify(m)}`);
     } finally {
       await prive.close();
@@ -310,8 +310,25 @@ async page => {
     await attendre(page, () => document.querySelector("#contenu section[data-vue='plan']").checkVisibility(), null, "3D : plan absent");
     verifier(demandes.length === 0, "3D : three.js chargé avant l'ouverture de l'onglet");
     await page.click('nav.vues a[data-vue="3d"]');
-    const prete = () => attendre(page, () => { const b = document.querySelector(".v3d-barre"); return b && !b.hidden; }, null, "3D : pas de scène");
+    // la scène, puis les modèles libres (ils arrivent après elle et changent l'image)
+    const prete = async () => {
+      await attendre(page, () => { const b = document.querySelector(".v3d-barre"); return b && !b.hidden; }, null, "3D : pas de scène");
+      await attendre(page, () => {
+        const attendus = new Set(Object.values(JSON.parse(document.querySelector(".v3d script").textContent).modele.dessins).filter(d => d.u).map(d => d.u));
+        const venus = performance.getEntriesByType("resource").filter(r => r.name.includes("/modeles/") && r.responseEnd);
+        return new Set(venus.map(r => r.name)).size >= attendus.size;
+      }, null, "3D : modèles libres absents");
+      await page.waitForTimeout(300);
+    };
     await prete();
+    const habille = await page.evaluate(() => {
+      const s = document.querySelector('section[data-vue="3d"] [data-3d="piece"]'), noms = [...s.options].map(o => o.textContent);
+      s.value = [...s.options].find(o => o.textContent === "Coupe de fruits")?.value ?? "";
+      s.dispatchEvent(new Event("change", {bubbles: true}));
+      return {simples: document.querySelector(".v3d").dataset.volumes || "", noms: ["Bocaux", "Mitigeur", "Suspension"].every(n => noms.includes(n)),
+              fiche: document.querySelector('section[data-vue="3d"] [data-3d="info"]').textContent};
+    });
+    verifier(habille.simples === "" && habille.noms && habille.fiche.includes("Décoration"), `3D : vraies formes ${JSON.stringify(habille)}`);
     verifier(demandes.length > 0 && demandes.every(u => u.startsWith(BASE)), `3D : ${JSON.stringify(demandes)}`);
     page.off("request", noter);
     // l'image de la scène au prochain dessin : points peints, points peints au bord, empreinte ; `agir` la fait redessiner

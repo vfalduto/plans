@@ -31,6 +31,11 @@ COULEURS = {
     "v11_pvc": "#9EA3A6",
     "v11_aimant": "#A9ABAD",
     "v11_sol_wc": "#D8D5CE",
+    # appareils et objets posés (amenagement/formes.py) : teintes indicatives
+    "toile": "#EFE8DA", "doublure": "#D2AC6C", "ourlet": "#D9CFBC", "laiton": "#B08D57", "ampoule": "#FFF1DC",
+    "machine": "#2A2B2D", "machine_noir": "#0C0C0D", "acier": "#B9BABB", "ecran": "#BFD8E8", "membrane": "#5A5B5E",
+    "chrome": "#E8E8E8", "cannage": "#D9B98A", "aspirateur": "#8E3B2F", "seau": "#6F93A3",
+    "faience": "#EFEAE0", "gres": "#8E9A8C", "liege": "#B98F62",
 }
 
 # rôle (« rôle__nom ») -> matière : une clé v11_ ci-dessus, sinon une matière de 3d/rendu.py
