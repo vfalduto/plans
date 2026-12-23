@@ -52,7 +52,8 @@ def ambientcg(name, asset):
 MODELES = ["island_tree_01", "island_tree_02",
            "potted_plant_04", "ceramic_vase_04", "wooden_bowl_01", "food_apple_01", "lemon", "pot_enamel_01",
            "book_encyclopedia_set_01", "wicker_basket_01", "wicker_basket_02", "cardboard_box_01",
-           "wooden_broom", "plastic_broom"]
+           "wooden_broom", "plastic_broom",
+           "wooden_cutting_board", "wooden_spoon"]
 MOD = os.path.join(HERE, "modeles")
 
 

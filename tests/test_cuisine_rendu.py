@@ -161,6 +161,19 @@ def test_declaration_du_rendu():
     assert not (c.avant or c.avant_apercu or c.copie_apercu)     # rien à préparer : Blender lit le modèle
 
 
+def test_essai_realiste_en_apercu_seulement(monkeypatch):
+    """CUISINE_REALISTE=1 : l'aperçu lance realiste.py. Sans elle, rien ne change ; le script refuse un rendu définitif."""
+    import importlib
+    from pieces.cuisine.amenagement import document
+    normal = document.CACHE_RENDU
+    monkeypatch.setenv("CUISINE_REALISTE", "1")
+    essai = importlib.reload(document).CACHE_RENDU
+    monkeypatch.delenv("CUISINE_REALISTE")
+    assert importlib.reload(document).CACHE_RENDU == normal
+    assert essai.script == "pieces/cuisine/amenagement/realiste.py" and essai.code == normal.code
+    assert "if not V.APERCU:\n        raise SystemExit" in (RACINE / essai.script).read_text(encoding="utf-8")
+
+
 def test_apercu_lance_blender_a_sec(monkeypatch, tmp_path):
     """`just rendu-apercu cuisine/amenagement iso_so` : 16 échantillons, CUISINE_APERCU=1, sortie dans cache/apercu/."""
     from commun import rendu_cache
