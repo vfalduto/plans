@@ -2,9 +2,10 @@
 s'ouvre s'ouvre comme sur le plan et les élévations."""
 import pytest
 
+from commun.formes import emprise
 from pieces.chambre.amenagement import document as M
 from pieces.chambre.amenagement import elements as E
-from pieces.chambre.amenagement import vue3d
+from pieces.chambre.amenagement import formes, vue3d
 
 D = vue3d.donnees()
 MODELE = D["modele"]
@@ -29,7 +30,7 @@ def _ouvert(nom):
 def test_tout_est_dessine_et_nomme():
     noms = {p["n"] for p in MODELE["planches"]}
     assert set(MODELE["fiches"]) == noms
-    assert {p["m"] for p in MODELE["planches"]} == set(D["matieres"])
+    assert {x["m"] for x in (*MODELE["planches"], *MODELE["formes"])} == set(D["matieres"])
     assert {m["n"] for m in MODELE["mobiles"]} == set(MOBILES) <= noms
     assert {"Lit", "Tête de lit", "Chevet ouest", "Chevet est", "Plan du mur est", "Joue du plan", "Climatisation", "Décroché"} <= noms
 
@@ -79,3 +80,42 @@ def test_ce_qui_est_ajoute_est_dit_indicatif():
     for nom in ("Couette et oreillers", "Pantalons", "Vêtements portés", "Commode nord, tiroir 1"):
         assert "ndicatif" in " ".join(MODELE["fiches"][nom])
     assert "supposée" in " ".join(MODELE["fiches"]["Porte du couloir"])
+
+
+# ------------------------------------------------------------------ les vraies formes
+HABILLES = sorted({f["n"] for f in MODELE["formes"]})
+
+
+@pytest.mark.parametrize("nom", HABILLES)
+def test_les_formes_tiennent_dans_le_volume(nom):
+    """Et touchent presque chaque bord : aucun meuble rétréci."""
+    volume = _union(_boites(nom))
+    e = emprise([d for f in MODELE["formes"] if f["n"] == nom for d in MODELE["dessins"][f["o"]]])
+    rangs, saillie, phrase = formes.HORS_VOLUME.get(nom, ((), 0, None))
+    assert phrase is None or phrase in MODELE["fiches"][nom]
+    for i in range(6):
+        dehors = (volume[i] - e[i]) * (1 if i % 2 == 0 else -1)
+        assert dehors <= (saillie if i in rangs else 0) + 0.011, i
+        assert dehors >= -(3.1 if nom in ("Vêtements portés", "Applique ouest", "Applique est") else 0.6), i
+
+
+def test_seule_l_enveloppe_reste_en_volume_simple():
+    assert {p["n"] for p in MODELE["planches"]} - set(HABILLES) == {
+        "Sol", "Plafond", "Décroché", "Placard, cloison", *(f"Mur {m}" for m in ("nord", "sud", "ouest", "est"))}
+
+
+def test_chaque_forme_s_ouvre_avec_son_element():
+    rangs = {m["n"]: i for i, m in enumerate(MODELE["mobiles"])}
+    for f in MODELE["formes"]:
+        assert f.get("k") == rangs.get(f["n"]), f["n"]
+
+
+def test_la_poignee_de_la_porte_ne_touche_pas_le_mur_nord():
+    assert formes.BEQUILLE < M.PORTE["a"]
+
+
+def test_les_choix_en_attente_ne_sont_pas_dessines():
+    """Ni poignée aux chevets, ni attache aux barres de la niche."""
+    assert {f["m"] for f in MODELE["formes"] if f["n"].startswith("Chevet")} == {"meuble", "joint"}
+    assert all(len(MODELE["dessins"][f["o"]]) == 1 for f in MODELE["formes"] if f["n"].startswith("Niche, "))
+    assert sum(f["n"].startswith("Niche, ") for f in MODELE["formes"]) == 2

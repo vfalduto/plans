@@ -1,11 +1,12 @@
 """Onglet 3D de la chambre : murs, placard, meubles (leurs fiches, dans meubles/), objets et tout ce qui s'ouvre, pour la
-visionneuse commune (commun/visionneuse.js).
+visionneuse commune (commun/visionneuse.js). Les volumes simples donnent les mesures ; formes.py les habille.
 
 Ajouté pour qu'on puisse ouvrir et regarder dedans, sans être coté sur la page (« indicatif ») : l'intérieur des commodes, le bac
 de leurs tiroirs, la saillie des poignées, l'épaisseur de la couette, les pantalons et les vêtements portés.
 """
 from functools import cache
 
+from commun import literie
 from commun.blocs import cotes_meuble
 from commun.meuble import Tiroir, cote
 from commun.meuble_pages import onglet_3d
@@ -15,12 +16,13 @@ from meubles import lit_chambre as lit
 from meubles import niche_chambre as niche
 from pieces.chambre.amenagement import document as M
 from pieces.chambre.amenagement import elements as E
+from pieces.chambre.amenagement import formes
 from pieces.chambre.pose import net
 
 MATIERES = {   # une couleur, ou [couleur, opacité] ; aucune n'est un choix de finition
     "mur": "#ECE7DD", "sol": "#C9AE8A", "plafond": "#F6F4EF", "porte": "#F4F2EC", "verre": ["#BFD9E6", 0.35], "blanc": "#F4F4F2",
-    "lampe": "#E8B44A", "prise": "#7B4FBF", "noir": "#26262A", "bois": "#B7834B", "meuble": "#E3DDD0", "dedans": "#D2CABB",
-    "sommier": "#8FA3AE", "matelas": "#F7F5F0", "couette": "#A9C0CC", "acier": "#8E9399", "vetement": "#9C89BE",
+    "lampe": "#E8B44A", "prise": "#7B4FBF", "noir": "#26262A", "bois": "#B7834B", "meuble": "#E3DDD0", "dedans": "#D2CABB", "joint": "#6E675B",
+    "sommier": "#8FA3AE", "acier": "#8E9399", "vetement": "#9C89BE", "vetement_b": "#5F7288", "vetement_c": "#B9A07C", **literie.MATIERES,
 }
 MATIERE_MEUBLE = {"tete": "bois", "plan": "bois", "niche": "acier"}
 DEPART = {"az": -2.25, "el": 0.68}                # depuis le nord-ouest : la tête du lit et le mur est, placard sur la droite
@@ -129,6 +131,26 @@ def _planches():
     return tuple(sortie)
 
 
+@cache
+def _formes():
+    """(formes, dessins) : ce qui remplace à l'écran les volumes simples de même nom, et s'ouvre avec eux."""
+    liste, dessins, groupes = [], {}, {}
+    for p in _planches():
+        groupes.setdefault(p["n"], []).append(p)
+    for nom, volumes in groupes.items():
+        for i, (matiere, quoi) in enumerate(formes.de(nom, volumes)):
+            dessins[f"{nom} {i}"] = _ronds(quoi)
+            liste.append(dict(n=nom, m=matiere, o=f"{nom} {i}") | ({"k": volumes[0]["k"]} if "k" in volumes[0] else {}))
+    return liste, dessins
+
+
+def _ronds(v):
+    """Les nombres d'une description, au centième."""
+    if isinstance(v, dict):
+        return {k: _ronds(x) for k, x in v.items()}
+    return [_ronds(x) for x in v] if isinstance(v, (list, tuple)) else _r(v) if isinstance(v, float) else v
+
+
 def _largeur(m):
     """« largeur × profondeur, h hauteur », comme la fiche du plan pour le lit et les chevets."""
     return f"{cote(m['x1'] - m['x0'])} × {cote(m['y1'] - m['y0'])}, h {cote(m['z1'])} cm"
@@ -169,6 +191,8 @@ def _fiches():
     for nom in fiches:
         if nom.startswith(("Applique", "Prises", "Patère")):
             fiches[nom] = [f"À {cote({'A': M.APPLIQUES['h'], 'P': M.PRISES['h']}[nom[0]] if not nom.startswith('Patère') else M.PATERES['z'])} du sol"]
+    for nom, (_, _, phrase) in formes.HORS_VOLUME.items():
+        fiches[nom].append(phrase)
     fiches["Couette et oreillers"] = ["Indicatif"]
     fiches["Pantalons"] = [f"{len(niche.BARRES) * niche.PANTALONS} pantalons, indicatif"]
     fiches["Vêtements portés"] = ["Indicatif"]
@@ -195,10 +219,10 @@ def _ouverts(mobiles, genes):
 
 
 def donnees() -> dict:
-    mobiles, genes, planches = E.mobiles(), E.conflits(), _planches()
-    return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
+    mobiles, genes, planches, (vraies, dessins) = E.mobiles(), E.conflits(), _planches(), _formes()
+    return dict(matieres={k: MATIERES[k] for k in sorted({x["m"] for x in (*planches, *vraies)})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
                 couches=[dict(id="plafond", voile=False)],
-                modele=dict(planches=planches, mobiles=[_mobile(m) for m in mobiles], genes=genes, fiches=_fiches()))
+                modele=dict(formes=vraies, dessins=dessins, planches=planches, mobiles=[_mobile(m) for m in mobiles], genes=genes, fiches=_fiches()))
 
 
 def vue() -> Vue:

@@ -24,7 +24,7 @@ def _ouvert(nom, i=0, t=1):
 
 def test_tout_est_dessine_et_nomme():
     noms = {p["n"] for p in MODELE["planches"]}
-    assert set(MODELE["fiches"]) == noms and {p["m"] for p in MODELE["planches"]} == set(D["matieres"])
+    assert set(MODELE["fiches"]) == noms and {p["m"] for p in [*MODELE["planches"], *MODELE["formes"]]} == set(D["matieres"])
     assert {m["n"] for m in MODELE["mobiles"]} == set(MOBILES) == set(D["ouverts"]) and MODELE["genes"] == ()
     assert {"Bureau", "Lit, coffre", "Tête de lit-tablette", "Chaise", "Valise", "Décroché, fond"} <= noms
 
