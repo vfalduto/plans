@@ -8,13 +8,14 @@ cheville conseillée.
 import importlib
 import itertools
 import math
+from dataclasses import replace
 from functools import cache
 from types import SimpleNamespace
 
 from commun.meuble import PHYSIQUE, Cotes, Tiroir, cote
 from commun.meuble_controles import NIVEAUX, Alerte, controler
 from commun.meuble_pages import vue_controles
-from meubles import penderie_pax
+from meubles import meuble_haut_entree, penderie_pax
 from pieces.cuisine.amenagement.elements import bornes, se_touchent, solide
 from pieces.entree import piece
 from pieces.entree.amenagement import elements as E
@@ -244,13 +245,14 @@ def basculement(version):
 
 def meuble_haut(version):
     m = next(m for m in E.meubles(version) if m.fiche.nom == "Meuble haut")
-    ps = m.fiche.planches
+    # le fileur est dessiné plein ; ce sera une planche, à l'avant
+    ps = [replace(p, x=(p.x[1] - meuble_haut_entree.EP, p.x[1])) if p.piece == "Fileur" else p for p in m.fiche.planches]
     kg, x = masse(ps)
     bout, _ = masse([p for p in ps if p.piece == "Bout arrondi"])
     z0, z1 = min(p.bornes[2][0] for p in ps), max(p.bornes[2][1] for p in ps if p.piece == "Côté")
     arrache = kg * x / (z1 - z0)
     return [Alerte("verifier", f"Meuble haut : environ {kg:.0f} kg à vide, accroche à concevoir",
-                   f"Dont {bout:.0f} kg pour le bout arrondi s'il est plein. Épaisseurs supposées, densité du chêne. Vide, il tire déjà le haut du "
+                   f"Dont {bout:.0f} kg pour le bout arrondi s'il est plein ; fileur compté en planche de {_n(meuble_haut_entree.EP)}. Épaisseurs supposées, densité du chêne. Vide, il tire déjà le haut du "
                    f"mur de {arrache:.0f} kg vers l'avant, en plus de son poids ; chaque kilo rangé s'ajoute. Aucune charge n'est annoncée : "
                    "la fixation se choisit après un trou d'essai (principe dans l'onglet Explication).", (CHENE,)),
             Alerte("verifier", "Meuble haut : mur de nature inconnue",
