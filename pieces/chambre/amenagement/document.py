@@ -19,12 +19,13 @@ from pieces.chambre.piece import (CAMERAS, CLIM, DECROCHE, EP, FENETRE, H, H_POR
                                   PORTES, POSITION, SOL, SURFACE)
 from pieces.chambre.pose import Pose, net
 
-VERSION = "V2.4"
+VERSION = "V2.5"
 
 # versions figées : (version, chemin sous site/)
 FIGEES_ANCIENNES = (("V1.2", "archives/chambre-amenagement-v1.2.html"),)
 
 CHANGEMENTS = [
+    ("V2.5", "23/12/2026", "Onglet 3D : de vraies formes à la place des cubes, pour la literie, la tête de lit, les chevets, les commodes, le plan, la niche, les patères, les vêtements, les appliques, les prises, la climatisation, la fenêtre et les portes. Portes et tiroirs s'ouvrent comme avant. Aucune cote ni aucun choix ne change ; les formes sont indicatives."),
     ("V2.4", "22/12/2026", "Onglet Contrôles : passages autour du lit, porte, placard, tiroirs, fenêtre, climatisation, appuis, flèche et sens du fil du plan, niche, tête de lit, fixations, et ce qui manque à chaque fiche. Chaque défaut est donné avec ses solutions. Rien n'a été corrigé."),
     ("V2.3", "22/12/2026", "Onglet 3D : la pièce, ses meubles et tout ce qui s'ouvre (porte du couloir, vantaux du placard, fenêtre coulissante, tiroirs des commodes). Les murs devant s'effacent ; toucher un élément donne ses mesures. L'intérieur des commodes, les poignées, la couette et les vêtements sont indicatifs."),
     ("V2.2", "22/12/2026", "Un fichier par meuble : plan du mur est et sa joue, niche à pantalons, tête de lit, lit, chevets, commode. Le plan, les élévations et les textes lisent leurs cotes dans ces fichiers. Aucune cote, aucun dessin ne change. Rien n'a de plan de fabrication : chaque fichier dit ce qui manque."),
