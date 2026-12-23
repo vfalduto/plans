@@ -1,6 +1,7 @@
 """Onglet 3D de l'entrée : les murs, les meubles (leurs fiches, dans meubles/), les objets et tout ce qui s'ouvre, pour la
 visionneuse commune (commun/visionneuse.js). Une page par version ; teintes et essences suivent « Personnaliser ».
 
+Les volumes simples sont la mesure ; à l'écran, formes.py les remplace par de vraies formes, les mêmes que dans les images.
 Ajouté pour qu'on puisse ouvrir et regarder dedans, sans être dessiné ailleurs : le bac derrière chaque tiroir
 (« indicatif »). Les panneaux des caissons viennent des fiches, où leur épaisseur est supposée.
 """
@@ -11,23 +12,23 @@ from commun.meuble import cote
 from commun.meuble_pages import onglet_3d
 from commun.modele import Vue
 from pieces.entree import piece
-from pieces.entree.amenagement import document
+from pieces.entree.amenagement import document, formes
 from pieces.entree.amenagement import elements as E
 
 # matière : une couleur, ou la variable CSS d'un choix de « Personnaliser » (document.py, _options)
 MATIERES = {
-    "bois": "--bois", "pax": "--pax", "india": "--india", "plinthe": "--plinthe", "mur": "--mur", "coussin": "--coussin",
+    "bois": "--bois", "bois_v": "--bois", "pax": "--pax", "india": "--india", "india_l": "--india", "plinthe": "--plinthe", "mur": "--mur", "coussin": "--coussin",
     "porte": "#EDEBE5", "sol": document.CARRELAGE["couleur"], "plafond": "#F6F4EF", "noir": "#26262A", "blanc": "#F4F4F2", "bac": "#ECEAE4",
     "miroir": "#C9D6DB", "image": "#D9D3C7", "globe": "#FFF1D6", "prise": "#7B4FBF",
+    # images des cadres, indicatives : les couleurs des mêmes matières dans 3d/rendu.py
+    "gris": "#9A9A96", "papier": "#F4F4F0", "lin": "#D8CCB6", "livre_a": "#8C3B2E", "livre_b": "#2F4F5A", "livre_c": "#C9B27C",
+    "terre_cuite": "#B5653E", "feuillage": "#3E6B35",
 }
 DEPART = {"az": 2.39, "el": 0.62}                 # depuis le sud-ouest, comme la vue iso SO
-OBJETS = {"miroir": ("Miroir", "miroir"), "interphone": ("Interphone", "blanc"), "applique": ("Applique", "globe"),
-          "patere": ("Patère {}", "bois"), "cadre_mur": ("Cadre {}", "noir"), "tableau": ("Tableau électrique", "blanc"),
-          "plateau": ("Étagère flottante", "bois")}
+OBJETS = {"miroir": "miroir", "interphone": "blanc", "applique": "globe", "patere": "bois", "cadre_mur": "noir",
+          "tableau": "blanc", "plateau": "bois"}         # la matière de leur volume ; leurs noms sont dans formes.py
 INDIA = {"india_plafond": "Plafond de l'entrée", "india_penderie": "Flanc de la penderie, peint"}
 MURS = {"n": "Mur nord", "s": "Mur sud", "o": "Mur ouest", "e": "Mur est"}
-# panneaux d'un caisson : un seul élément à toucher
-CAISSON = ("Côté", "Fond", "Bas", "Haut", "Traverse")
 DEDANS = {"Meuble à chaussures, tiroir": "Clés, gants, masques.", "Console, tiroir": "Clés, courrier.",
           "Meuble haut, porte technique": "Derrière : la colonne pour la box internet et la domotique. Ouverture par poussoir."}
 
@@ -78,31 +79,12 @@ def _forme(boite, arrondi=0):
 
 
 # ------------------------------------------------------------------ les meubles
-def _element(m, p):
-    if p.mobile:
-        return E.nom_mobile(m, p.mobile)
-    nom = p.piece.lower() if p.piece.startswith("Coffre") else "caisson" if p.piece in CAISSON else p.nom
-    if p.piece in ("Plinthe", "Pied", "Tringle"):
-        nom = {"Plinthe": "plinthe", "Pied": "pieds", "Tringle": "tringle"}[p.piece]
-    return f"{m.fiche.nom}, {nom}"
-
-
 def _matiere(version, m, p):
-    if p.piece in ("Plinthe", "Coussin"):
-        return p.piece.lower()
+    if p.piece in ("Plinthe", "Cale", "Coussin"):
+        return "plinthe" if p.piece == "Cale" else p.piece.lower()
     if m.fiche.nom == "Penderie PAX":
         return "pax" if version == "principale" else "india"
     return "bois"
-
-
-def _bac(m, x):
-    """Le bac d'un tiroir, derrière sa façade : indicatif. Sa profondeur est la course ; sa hauteur, 5 de moins que la façade."""
-    f = next(p for p in m.fiche.planches if p.mobile == x.nom)
-    (x1, _), (ya, yb), (za, zb) = f.bornes
-    e, x0, ya, yb, za, zb = 1.2, x1 - x.course, ya + 4, yb - 4, za + 2, zb - 3
-    return [m.pose.boite(*b) for b in (
-        ((x0, x1), (ya, yb), (za, za + e)), ((x0, x0 + e), (ya, yb), (za + e, zb)), ((x1 - e, x1), (ya, yb), (za + e, zb)),
-        ((x0 + e, x1 - e), (ya, ya + e), (za + e, zb)), ((x0 + e, x1 - e), (yb - e, yb), (za + e, zb)))]
 
 
 @cache
@@ -126,22 +108,21 @@ def _planches(version):
             ajouter(MURS[b.mur], "mur", E.bornes(b), b.mur)
     for _, mur, boite in piece.plinthes_murales():
         ajouter("Plinthe des murs", "plinthe", boite, mur)
-    f = piece.PRISE_FIBRE
-    ajouter("Prise fibre", "prise", (f["x"] - 2.5, f["x"], f["y0"], f["y1"], f["z0"], f["z1"]), "e")
+    ajouter("Prise fibre", "prise", formes.prise_fibre(), "e")
 
     # les meubles et ce qui s'ouvre
     ms, k = E.mobiles(version), 0
     for m in E.meubles(version):
         rang = {x.nom: k + i for i, x in enumerate(m.fiche.mobiles)}
         for p in m.fiche.planches:
-            ajouter(_element(m, p), _matiere(version, m, p), m.boite(p), arrondi=m.arrondi(p),
+            ajouter(formes.nom_element(m, p), _matiere(version, m, p), m.boite(p), arrondi=m.arrondi(p),
                     **({"k": rang[p.mobile]} if p.mobile else {}))
         for x in m.fiche.mobiles:
             mob = ms[rang[x.nom]]
             for quoi, boite in mob.boites:
                 if quoi == "poignée":
                     ajouter(mob.nom, "noir", boite, k=rang[x.nom])
-            for boite in _bac(m, x) if hasattr(x, "course") else ():
+            for boite in formes.bac(m, x) if hasattr(x, "course") else ():
                 ajouter(mob.nom, "bac", boite, k=rang[x.nom])
         k += len(rang)
     murs = {E.VOISINES[p["nom"]]: p["mur"] for p in piece.PORTES if p["nom"] in E.VOISINES}
@@ -151,19 +132,34 @@ def _planches(version):
                     murs[mob.nom], k=i)
 
     # les objets, et la peinture India
-    rangs = {}
     for b in M.MEUBLES:
         if b.role in ("india", "india_plafond", "india_l"):
             ajouter(INDIA.get(b.nom, "Murs de l'entrée, peints"), "india", E.bornes(b), b.mur,
                     **({"l": "plafond"} if b.role == "india_plafond" else {}))
-        elif b.role in OBJETS and b.nom != "vide_poche":
-            nom, matiere = OBJETS[b.role]
-            rangs[b.role] = rangs.get(b.role, 0) + 1
-            nom = nom.format(rangs[b.role])
-            ajouter(nom, matiere, E.bornes(b), b.mur, b.arrondi, **({"c": "x"} if b.role == "patere" else {}))
-            if b.role == "cadre_mur":
-                ajouter(nom, "image", (b.x1, b.x1 + 0.2, b.y0 + 2, b.y1 - 2, b.z0 + 2, b.z1 - 2), b.mur)
+    for nom, b in formes.objets(version):
+        ajouter(nom, OBJETS[b.role], E.bornes(b), b.mur, b.arrondi, **({"c": "x"} if b.role == "patere" else {}))
+        if b.role == "cadre_mur":
+            ajouter(nom, "image", (b.x1, b.x1 + 0.2, b.y0 + 2, b.y1 - 2, b.z0 + 2, b.z1 - 2), b.mur)
     return tuple(sortie)
+
+
+def _ronds(v):
+    """Les nombres d'une description, au centième."""
+    if isinstance(v, dict):
+        return {k: _ronds(x) for k, x in v.items()}
+    return [_ronds(x) for x in v] if isinstance(v, (list, tuple)) else _r(v) if isinstance(v, float) else v
+
+
+@cache
+def _formes(version):
+    """(formes, dessins) : ce qui remplace à l'écran les volumes simples du même élément. k : le rang de ce qui l'ouvre."""
+    rangs = {m.nom: i for i, m in enumerate(E.mobiles(version))}
+    liste, dessins = [], {}
+    for i, p in enumerate(formes.parties(version)):
+        dessins[str(i)] = _ronds(p.formes)
+        liste.append(dict(n=p.element, m=p.matiere, o=str(i)) | ({"k": rangs[p.mobile]} if p.mobile else {})
+                     | ({"r": _ronds(p.tours)} if p.tours else {}))
+    return liste, dessins
 
 
 def _fiches(version):
@@ -191,6 +187,11 @@ def _fiches(version):
     for p in piece.PORTES:
         if p["nom"] in E.VOISINES:
             fiches[E.VOISINES[p["nom"]]].insert(1, f"Passage de {cote(p['b'] - p['a'])}.")
+    for nom, (_, phrase) in formes.HORS_VOLUME.items():
+        fiches[nom].append(phrase)
+    for nom in fiches:
+        if nom.startswith("Cadre "):
+            fiches[nom].append("Image indicative.")
     o = E.ouverture(version)
     fiches["Porte d'entrée"].append(f"Ouverte ici à {o['butoir']}°, au butoir de sol proposé ; à {cote(o['max'])}°, {o['cause']}.")
     return fiches
@@ -212,9 +213,10 @@ def _ouverts(mobiles, genes):
 
 def donnees(version) -> dict:
     mobiles, genes, planches = E.mobiles(version), E.conflits(version), _planches(version)
-    return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
+    liste, dessins = _formes(version)
+    return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in (*planches, *liste)})}, depart=DEPART, ouverts=_ouverts(mobiles, genes),
                 couches=[dict(id="plafond", voile=False)],
-                modele=dict(planches=planches, mobiles=[_mobile(m) for m in mobiles], genes=genes, fiches=_fiches(version)))
+                modele=dict(formes=liste, dessins=dessins, planches=planches, mobiles=[_mobile(m) for m in mobiles], genes=genes, fiches=_fiches(version)))
 
 
 def vue(version) -> Vue:

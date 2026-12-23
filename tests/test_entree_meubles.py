@@ -103,9 +103,44 @@ def test_une_cote_changee_suit_partout():
     court = _essai("meuble_chaussures", 'COTES("Longueur", 121', 'COTES("Longueur", 111')
     assert (rien[0][2], court[0][2]) == ("291", "281")
     assert rien[1] == court[1]
-    # la plinthe de la penderie, dans les deux versions : le haut du caisson et le meuble haut montent ensemble
-    haute = _essai("penderie_pax", "SOCLE, RETRAIT = 8, 4", "SOCLE, RETRAIT = 10, 4")
-    assert [ligne[4:6] for ligne in rien] == [["244", "244"]] * 2 and [ligne[4:6] for ligne in haute] == [["246", "246"]] * 2
+    # la plinthe visible de la penderie, dans les deux versions : la cale et le caisson montent, le meuble haut avec eux
+    haute = _essai("penderie_pax", "SOCLE = 8 ", "SOCLE = 10 ")
+    assert [ligne[4:6] for ligne in rien] == [["237.6", "237.6"]] * 2 and [ligne[4:6] for ligne in haute] == [["239.6", "239.6"]] * 2
+
+
+def test_la_penderie_a_la_plinthe_du_bois_voisin():
+    """Sous les portes de la PAX, la même hauteur que la plinthe du meuble en bois ; portes au ras du haut du caisson, sous le bandeau."""
+    for v, bois in (("principale", meuble_chaussures), ("pax-couloir", banc_chaussures)):
+        m, pe = penderie_pax.fiche(v), penderie_pax.emprise(v)
+        assert pe["porte_z"][0] == bois.SOCLE == pe["socle"]
+        portes = [p for p in m.planches if p.mobile]
+        bandeau, cale = (next(p for p in m.planches if p.piece == n) for n in ("Bandeau", "Cale"))
+        assert bandeau.x[1] <= min(p.x[0] for p in portes)                   # en retrait : les portes ne frottent pas
+        assert 0 <= pe["z1"] - pe["porte_z"][1] <= 0.3
+        assert meuble_haut_entree.emprise(v)["z1"] == pe["z1"]                 # le bois et le caisson finissent à la même hauteur
+        assert all(p.x[0] >= cale.x[0] and p.x[1] <= cale.x[1] and p.z[0] == cale.z[1] for p in m.planches if p.piece == "Côté")
+
+
+def test_la_tringle_a_une_barre_au_milieu_de_son_cadre():
+    for v in ("principale", "pax-couloir"):
+        m = penderie_pax.fiche(v)
+        cadre, (barre,) = [p for p in m.planches if p.piece == "Cadre"], [p for p in m.planches if p.piece == "Tringle"]
+        cotes = [p for p in m.planches if p.piece == "Côté"]
+        y0, y1 = min(p.y[0] for p in cadre), max(p.y[1] for p in cadre)
+        assert sum(barre.y) == pytest.approx(y0 + y1) and (y1 - y0, max(p.x[1] for p in cadre) - min(p.x[0] for p in cadre)) == pytest.approx((71.1, 33.3))
+        assert min(p.y[1] for p in cotes) <= y0 and y1 <= max(p.y[0] for p in cotes)      # entre les côtés, devant le fond
+        assert min(p.x[0] for p in cadre) >= next(p.x[1] for p in m.planches if p.piece == "Fond")
+
+
+def test_le_retour_du_bandeau_a_un_appui_et_des_vis_accessibles():
+    m = penderie_pax.fiche("pax-couloir")
+    une = lambda nom: next(p for p in m.planches if p.nom == nom)  # noqa: E731
+    retour, haut, bandeau = une("bandeau, retour"), une("haut du caisson"), une("bandeau")
+    cote = next(p for p in m.planches if p.piece == "Côté" and p.y[1] == retour.y[1])
+    assert retour.z[0] == cote.z[1] and retour.y == cote.y and retour.x == (0, bandeau.x[0])   # posé sur le côté, du mur au bandeau
+    for t in (p for p in m.planches if p.piece == "Tasseau"):
+        assert t.z[0] == haut.z[1] and haut.y[0] <= t.y[0] and t.y[1] <= haut.y[1]             # vissé par-dessous, à travers le haut
+    assert not [p for p in penderie_pax.fiche("principale").planches if p.piece in ("Retour", "Tasseau")]
 
 
 # ------------------------------------------------------------------ le banc : son plan de fabrication

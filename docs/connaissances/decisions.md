@@ -39,6 +39,7 @@ font foi. Ne pas reproposer un refus sans un fait nouveau.
   électricien.
 - **Couleur India** : celle de Plum Living, pas celle de Farrow & Ball.
 - **Porte d'entrée** : montrer sur le plan jusqu'où elle s'ouvre et ce qui l'arrête.
+- **Penderie PAX** : ses portes gardent leur place d'usine ; on cale le caisson pour que sa plinthe visible égale celle du meuble en bois.
 - **Box internet** : son emplacement n'est pas décidé.
 
 ## Chambre

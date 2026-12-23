@@ -25,7 +25,7 @@ from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, S
 from pieces.entree.amenagement.document import (CARRELAGE, INDIA, INTERPHONE, MUR_COULEUR, MUR_TEINTE,  # noqa: F401
                                                 PATERE, PATERES, TABLEAU)
 
-VERSION = "V2.6"
+VERSION = "V2.10"
 
 # ------------------------------------------------------------------ les meubles : un fichier chacun, dans meubles/
 # Ces noms sont ceux que lisent le plan, les coupes et les textes ; leurs valeurs viennent des fiches.
@@ -61,7 +61,7 @@ CADRES["y0"], CADRES["y1"] = CADRES["yc"] - _lg / 2, CADRES["yc"] + _lg / 2
 CADRES["z0"], CADRES["z1"] = CADRES["zc"] - _hg / 2, CADRES["zc"] + _hg / 2
 APPLIQUE = dict(y=338, z=220)           # au-dessus des patères
 # V1.6 : planche à chaussures retirée, il reste le banc. V1.9 : le bas de la PAX compte aussi : son fond, sous les
-# manteaux (tringle à 188, ≈ 80 libres au-dessus de la plinthe), reçoit une rangée de chaussures sur 75, autant qu'une
+# manteaux (sous la tringle), reçoit une rangée de chaussures sur 75, autant qu'une
 # étagère KOMPLEMENT 75 × 35 (3 paires, fiche IKEA).
 PAIRES_MEUBLE = banc_chaussures.PAIRES
 PAIRES_PAX = 3
@@ -123,8 +123,8 @@ HUMAINS = {"iso_no": "entree", "iso_so": "couloir", "iso_se": "entree"}
 
 def volumes_rendu():
     """Ce qui entre dans l'empreinte des images, comme dans document.py : pas les teintes que la page recolore."""
-    return document.rendu_de(sys.modules[__name__], "MEUBLES", "POIGNEES", "MIROIR", "APPLIQUE", "CARRELAGE", "HUMAINS",
-                             "POSITIONS_HUMAINS")
+    return document.rendu_de(sys.modules[__name__], "MEUBLES", "APPLIQUE", "CARRELAGE", "HUMAINS",
+                             "POSITIONS_HUMAINS") | document.formes_de("pax-couloir")
 
 
 # meubles touchables du plan, comme dans document.py ; plateau : hauteur plateau compris. Le mur ouest n'est pas un
@@ -144,6 +144,16 @@ RENDUS = [("iso_no", "Isométrique depuis le nord-ouest : banc à chaussures ave
                       "penderie PAX sur plinthe")]
 
 CHANGEMENTS = [
+    ("V2.10", "23/12/2026", "Le meuble haut descend au niveau du caisson de la PAX (237,6 au lieu de 244) : même ligne, même hauteur de 12,4 jusqu'au plafond. Il perd 6,4 de hauteur. "
+     "Le bandeau de la PAX revient jusqu'au mur du côté des patères : on ne voit plus le vide. Sa plinthe et sa cale prennent la teinte des plinthes. "
+     "Tringle dessinée comme chez IKEA : une seule barre au milieu d'un cadre ; IKEA annonce environ 4 vestes et 8 chemises, la page disait 10 manteaux. Images refaites, avec les vraies formes."),
+    ("V2.9", "23/12/2026", "Penderie PAX posée plus bas, sur une cale de 1,6 au lieu d'un socle de 8 : la plinthe sous ses portes fait 8, comme celle du banc. "
+     "Les portes gardent leur place IKEA sur le caisson (de 8 à 237,4). Le bandeau du plafond passe de 6 à 12,4. "
+     "Le meuble haut ne change pas : il dépasse le caisson de la PAX de 6,4."),
+    ("V2.8", "23/12/2026", "Penderie PAX : portes remontées à la hauteur du montage IKEA, leur haut au ras du haut du caisson ; il n'y a plus de fente au-dessus. "
+     "Elles étaient dessinées centrées, 2,9 trop bas. Le caisson est dessiné avec sa plinthe (6,4 visibles sous les portes) et son fond à la bonne hauteur."),
+    ("V2.7", "23/12/2026", "Onglet 3D : vraies formes des meubles, des portes et des objets, à la place des boîtes ; portes, tiroirs et abattants s'ouvrent toujours. "
+     "Penderie PAX redessinée d'après sa fiche, sans fichier d'IKEA. Les prochaines images montreront les mêmes formes ; celles de la page datent d'avant."),
     ("V2.6", "22/12/2026", "Onglet Contrôles : porte d'entrée, ouvertures, passages, prise fibre, interphone, basculement, meuble haut "
      "et cotes à mesurer. Changer une teinte ne périme plus les images. 3D : la porte d'entrée s'ouvre du bon côté."),
     ("V2.5", "22/12/2026", "Onglet 3D : la pièce à tourner, portes, tiroirs et abattants à ouvrir, murs effacés devant. Il suit "

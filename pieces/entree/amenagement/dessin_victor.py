@@ -8,6 +8,7 @@ dessin_principale.py.
 
 from html import escape
 
+from commun.meuble import cote
 from pieces.entree.amenagement import dessin_principale as P
 from pieces.entree.amenagement.dessin_principale import (coin_arrondi, cote_h, degage, f, portes_vues, rect, rot,  # noqa: F401
                                                          text, virg, cote_v, legende)
@@ -62,24 +63,24 @@ def plan_svg(M, aria="Plan de l'entrée, version PAX couloir", zones=""):
     xm = (b["xa"] + b["x1"]) / 2
     o.append(text(xm, b["y0"] + 7, f'① Banc à chaussures {b["x1"] - b["x0"]} × {b["y1"] - b["y0"]}, h {b["z1"] + b["plateau"]}', "lblx"))
     o.append(text(xm, b["y0"] + 13, f'{len(b["modules"])} abattants, coussin', "lblx"))
-    o.append(text(xm, b["y0"] + 22, f'étagère h {et["z"][0]}, meuble haut {mh["z0"]} → {mh["z1"]} + fileur', "lblx muted"))
+    o.append(text(xm, b["y0"] + 22, f'étagère h {et["z"][0]}, meuble haut {mh["z0"]} → {cote(mh["z1"])} + fileur', "lblx muted"))
     o.append(text((b["x0"] + b["xa"]) / 2, b["y0"] + 22, "plein", "lblx muted"))
     o.append(text(b["x0"] + 2, b["y0"] - 3, f'R {b["r"]}', "lblx muted", "start"))
     # ③ penderie PAX : portes de 50 (nord) et 25 (sud) vers l'ouest, débattement en tireté ; tringle (cintres de face)
     o.append(rect(pe["x0"], pe["y0"], pe["x1"], pe["y1"], "talli"))
     yj = pe["y0"] + pe["portes"][0]
     o.append(f'<line class="app" x1="{pe["x0"]}" y1="{f(yj)}" x2="{pe["x1"]}" y2="{f(yj)}"/>')
-    o.append(f'<line class="inner" x1="{pe["x0"] + 4}" y1="{f((pe["y0"] + pe["y1"]) / 2)}" x2="{pe["x1"] - 4}" y2="{f((pe["y0"] + pe["y1"]) / 2)}"/>')
+    o += P.tringle_plan(pe["cadre"], "x")
     l1, l2 = pe["portes"]
     o.append(f'<path class="swing" d="M{pe["x0"]} {f(yj)} A{l1} {l1} 0 0 1 {f(pe["x0"] - l1)} {pe["y0"]}"/>')
     o.append(f'<path class="swing" d="M{pe["x0"]} {f(yj)} A{l2} {l2} 0 0 0 {f(pe["x0"] - l2)} {pe["y1"]}"/>')
     xt = (pe["x0"] + pe["x1"]) / 2
     ym = (pe["y0"] + pe["y1"]) / 2
-    o.append(text(xt - 4, ym, f'③ Penderie PAX {pe["y1"] - pe["y0"]} × {pe["x1"] - pe["x0"] - pe["facade"]}, h {pe["z1"]}', "lblx", extra=rot(xt - 4, ym)))
+    o.append(text(xt - 4, ym, f'③ Penderie PAX {pe["y1"] - pe["y0"]} × {pe["x1"] - pe["x0"] - pe["facade"]}, h {cote(pe["z1"])}', "lblx", extra=rot(xt - 4, ym)))
     o.append(text(xt + 3, ym, "portes 50 + 25, cintres de face", "lblx", extra=rot(xt + 3, ym)))
-    o.append(text(xt + 10, ym, f'sur plinthe {pe["socle"]}, bandeau {pe["z1"]} → {M.H}', "lblx muted", extra=rot(xt + 10, ym)))
-    # patères au-dessus du sol libre, applique ; plinthe du PAX (tireté), dans le prolongement de celle du banc
-    o.append(rect(pe["x0"] + pe["retrait"], pe["y0"], pe["x1"], pe["y1"] - pe["retrait"], "plinthe").replace("<rect ", '<rect fill="none" ', 1))
+    o.append(text(xt + 10, ym, f'plinthe {pe["socle"]}, bandeau {cote(pe["z1"])} → {M.H}', "lblx muted", extra=rot(xt + 10, ym)))
+    # patères au-dessus du sol libre, applique ; plinthe du PAX (tireté), au nu de son caisson
+    o.append(rect(pe["x0"] + pe["retrait"], pe["y0"], pe["x1"], pe["y1"], "plinthe").replace("<rect ", '<rect fill="none" ', 1))
     for y in M.PATERES:
         o.append(f'<circle class="hook" cx="108" cy="{y}" r="1.6"/>')
     o.append(text(127, 345, "← 4 patères, sol libre dessous, applique", "lblx muted", "start"))
@@ -198,13 +199,13 @@ def legendes(M):
               f"portes de la cuisine et du WC, une console de chêne à {M.CONSOLE['z1']}. Tableau dessiné au milieu du trumeau, de {M.TABLEAU['z0']} à "
               f"{M.TABLEAU['z1']} : position et taille à relever."),
         "B": ("Coupe à x %d, regard vers l'est : le nord est à gauche. À gauche, le bout plein du banc à chaussures, "
-              "l'étagère et le meuble haut au-dessus ; puis la penderie PAX sur sa plinthe (portes FORSAND de 50 et 25, "
+              "l'étagère et le meuble haut au-dessus ; puis la penderie PAX sur sa cale (portes FORSAND de 50 et 25, "
               "229 de haut) et son bandeau jusqu'au plafond ; puis le sol libre sous les quatre patères et l'applique."
               % COUPE_B),
         "C": (f"Coupe à y {COUPE_C}, regard vers le sud : l'est est à gauche. Le meuble à chaussures, {pb} de profondeur, "
               f"plateau à {b['z1'] + b['plateau']} : deux abattants de {b['modules'][0][1] - b['modules'][0][0]} puis "
               f"le bout plein jusqu'à la façade du PAX, un coussin sur le plateau ; au-dessus, une étagère flottante de {le} × "
-              f"{et['y1'] - et['y0']} à {et['z'][0]}, puis le meuble haut de même forme, de {mh['z0']} à {mh['z1']}, et son fileur jusqu'au plafond. À droite, le flanc de la penderie PAX et son "
+              f"{et['y1'] - et['y0']} à {et['z'][0]}, puis le meuble haut de même forme, de {mh['z0']} à {cote(mh['z1'])}, et son fileur jusqu'au plafond. À droite, le flanc de la penderie PAX et son "
               f"bandeau, la porte d'entrée au fond."),
         "D": (f"Coupe à x {COUPE_D}, regard vers l'ouest : le sud est à gauche. Contre la porte d'entrée, l'interphone, "
               f"puis le miroir {mi['y1'] - mi['y0']} × {mi['z1'] - mi['z0']} à coins arrondis, puis la galerie de {ncd} "
@@ -228,23 +229,23 @@ def principes(M):
          f"{b['z1'] + b['plateau']} sur lequel on s'assoit, avec un coussin de {M.COUSSIN['ep']} (teinte au choix dans "
          f"« Personnaliser »). À l'ouest, il se prolonge jusqu'à la façade du PAX par un volume plein en chêne, coin "
          f"arrondi R {b['r']} comme le meuble à chaussures de la principale ; plinthe de {b['socle']} en retrait de "
-         f"{b['retrait']}, qui continue sous le PAX. Le meuble prend la profondeur du PAX porte comprise ({pb}). "
+         f"{b['retrait']} ; celle du PAX a la même hauteur et la même teinte, en retrait de {pe['retrait']} seulement. Le meuble prend la profondeur du PAX porte comprise ({pb}). "
          f"Au-dessus, une étagère flottante de {le} × {et['y1'] - et['y0']} à {et['z'][0]} (fixations invisibles), puis un "
-         f"meuble haut de la même forme, de {mh['z0']} à {mh['z1']} comme le caisson de la PAX, avec un fileur de "
-         f"{mh['fileur'][1] - mh['fileur'][0]} jusqu'au plafond : bout plein, caisson fermé par deux portes de placard "
+         f"meuble haut de la même forme, de {mh['z0']} à {cote(mh['z1'])} (comme le caisson de la PAX), avec un fileur de "
+         f"{cote(mh['fileur'][1] - mh['fileur'][0])} jusqu'au plafond : bout plein, caisson fermé par deux portes de placard "
          f"de {mh['portes'][0][1] - mh['portes'][0][0]}. {b['y0'] - co['y1']} cm de passage jusqu'à la console, "
          f"{b['x0']} entre le bout du banc et le mur ouest, {M.BANC_MUR['d']:.0f} en diagonale du coin du banc au coin du "
          "mur qui sépare le salon de la chambre."),
         ("③ Penderie IKEA PAX",
          f"Contre la cloison de la salle de bain, à partir de son coin, à la place du meuble à chaussures : un "
-         f"caisson PAX de {lp} × {pp} × {pe['z1']}, fermé par une porte FORSAND de {pe['portes'][0]} et une de "
+         f"caisson PAX de {lp} × {pp} × {pe['h']}, fermé par une porte FORSAND de {pe['portes'][0]} et une de "
          f"{pe['portes'][1]} (229 de haut ; c'est la combinaison IKEA pour un caisson de 75), ouvertes vers l'ouest. À "
-         f"{pp} de profondeur, les cintres se suspendent de face sur la tringle KOMPLEMENT à {pe['tringle']} (environ "
-         f"{pe['manteaux']} manteaux, 12 kg au plus) ; en bas, sous les manteaux, une rangée de chaussures sur le "
-         f"fond du caisson (environ {M.PAIRES_PAX} paires) ; deux tablettes en haut, à {pe['etageres'][0]} et "
-         f"{pe['etageres'][1]} (bonnets, gants, sacs). Posé sur une plinthe de {pe['socle']} dans le prolongement de celle "
-         f"du banc ; caisson, portes et bandeau sont peints en India comme les murs de l'entrée ; le bandeau ferme les "
-         f"{M.H - pe['z1']} cm jusqu'au plafond. Passage restant : {pe['x0']} cm."),
+         f"{pp} de profondeur, les cintres se suspendent de face sur la tringle KOMPLEMENT à {cote(pe['tringle'])} ("
+         f"{pe['vetements']}, d'après IKEA) ; en bas, sous les manteaux, une rangée de chaussures sur le "
+         f"fond du caisson (environ {M.PAIRES_PAX} paires) ; deux tablettes en haut, à {cote(pe['etageres'][0])} et "
+         f"{cote(pe['etageres'][1])} (bonnets, gants, sacs). Posé sur une cale de {cote(pe['cale'])} : la plinthe sous ses portes fait {pe['socle']}, comme celle "
+         f"du banc ; caisson, portes et bandeau sont peints en India comme les murs de l'entrée, la plinthe et la cale à la teinte des plinthes ; le bandeau ferme les "
+         f"{cote(M.H - pe['z1'])} cm jusqu'au plafond et revient jusqu'au mur côté patères. Passage restant : {pe['x0']} cm."),
         ("② Console sous le tableau électrique",
          f"En face du banc, sur le mur nord : une console de chêne {co['x1'] - co['x0']} × {co['y1'] - co['y0']}, dessus "
          f"à {co['z1']}, sur quatre pieds fins, avec un tiroir de {co['tiroir']} sous le plateau (clés, courrier), centrée sous le tableau électrique dont le bas est à "

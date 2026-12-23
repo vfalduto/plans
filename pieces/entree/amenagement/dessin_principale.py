@@ -13,6 +13,7 @@ import math
 from html import escape
 
 from commun.dessin import coin_arrondi, cote_h, cote_v, degage, f, rect, rot, text, virg  # noqa: F401
+from commun.meuble import cote
 
 COUPE_A = 60     # y, regard vers le nord : banc et tableau électrique
 COUPE_B = 40     # x, regard vers l'est : meuble à chaussures, angle, flanc de la penderie
@@ -148,7 +149,7 @@ def plan_svg(M, aria="Plan de l'entrée aménagée", zones=""):
     o.append(text(79, 225, "coffre de la prise fibre en bas", "lblx muted", "end"))
     mh = M.MEUBLE_HAUT    # même emprise que le meuble à chaussures : seulement nommé
     o.append(text(79, 240, "meuble haut au-dessus,", "lblx muted", "end"))
-    o.append(text(79, 247, f'{mh["z0"]} → {mh["z1"]} + fileur, 2 portes', "lblx muted", "end"))
+    o.append(text(79, 247, f'{mh["z0"]} → {cote(mh["z1"])} + fileur, 2 portes', "lblx muted", "end"))
     o.append(text(79, 254, "et colonne technique", "lblx muted", "end"))
     o.append(text(127, c["yb"] - 6, f'← plinthe {c["socle"]} en retrait de {rt} (tireté)', "lblx muted", "start"))
     it = M.INTERPHONE
@@ -159,18 +160,17 @@ def plan_svg(M, aria="Plan de l'entrée aménagée", zones=""):
     cd = M.CADRES
     o.append(rect(0, cd["y0"], cd["ep"], cd["y1"], "dark"))
     o.append(text(6, (cd["y0"] + cd["y1"]) / 2 + 2, f'{cd["colonnes"] * cd["rangs"]} cadres', "lblx", "start"))
-    # ③ penderie PAX : portes de 50 (ouest) et 25 (est), débattement en tireté ; barres de la tringle (cintres de face)
+    # ③ penderie PAX : portes de 50 (ouest) et 25 (est), débattement en tireté ; tringle, son cadre et sa barre (cintres de face)
     o.append(rect(pe["x0"], pe["y0"], pe["x1"], pe["y1"], "tall"))
     l0, l1 = pe["portes"]
     xj = pe["x0"] + l0
     o.append(f'<line class="app" x1="{f(xj)}" y1="{pe["y0"]}" x2="{f(xj)}" y2="{pe["y1"]}"/>')
-    for x in pe["barres"]:
-        o.append(f'<line class="inner" x1="{f(x)}" y1="{pe["y0"] + 4}" x2="{f(x)}" y2="{pe["y1"] - 4}"/>')
+    o += tringle_plan(pe["cadre"], "y")
     o.append(f'<path class="swing" d="M{pe["x0"]} {pe["y0"] - l0} A{l0} {l0} 0 0 1 {f(xj)} {pe["y0"]}"/>')
     o.append(f'<path class="swing" d="M{pe["x1"]} {pe["y0"] - l1} A{l1} {l1} 0 0 0 {f(xj)} {pe["y0"]}"/>')
     xp = (pe["x0"] + pe["x1"]) / 2
     o.append(text(xp, 187, f'③ Penderie PAX {pe["x1"] - pe["x0"]} × {pe["caisson"]}', "lblx"))
-    o.append(text(xp, 194, f'h {pe["h"]} sur plinthe {pe["socle"]}, cintres de face', "lblx"))
+    o.append(text(xp, 194, f'h {pe["h"]}, plinthe {pe["socle"]}, cintres de face', "lblx"))
     # peinture India (bande le long des murs peints, porte d'entrée)
     yi = M.INDIA["y0"]
     for x0, y0, x1, y1 in ((0, yi, 2.5, 374), (107.5, pe["y1"], 110, 374), (0, 371.5, 110, 374)):
@@ -194,6 +194,13 @@ def plan_svg(M, aria="Plan de l'entrée aménagée", zones=""):
     o.append(f'<line class="sec" x1="{COUPE_D}" y1="200" x2="{COUPE_D}" y2="380"/>')
     o.append(text(COUPE_D + 7, 368, "D", "sect", "start"))
     return f'<svg class="plan" viewBox="-150 -130 595 560" role="{"group" if zones else "img"}" aria-label="{escape(aria)}">{"".join(o)}{zones}</svg>'
+
+
+def tringle_plan(k, axe):
+    """La tringle vue de dessus : son cadre, et sa barre au milieu, le long de l'axe donné."""
+    xm, ym = (k["x0"] + k["x1"]) / 2, (k["y0"] + k["y1"]) / 2
+    barre = f'M{f(xm)} {f(k["y0"])} V{f(k["y1"])}' if axe == "y" else f'M{f(k["x0"])} {f(ym)} H{f(k["x1"])}'
+    return [f'<path class="inner" d="M{f(k["x0"])} {f(k["y0"])} H{f(k["x1"])} V{f(k["y1"])} H{f(k["x0"])} Z {barre}"/>']
 
 
 # ------------------------------------------------------------------ coupes
@@ -241,7 +248,7 @@ def coupe_svg(M, cut, regard, umin, umax, hauteurs, extra=None, aria=None, class
     o.append(f'<line class="ceil" x1="{f(umin)}" y1="{-M.H}" x2="{f(umax)}" y2="{-M.H}"/>')
     zs = [0] + hauteurs + [M.H]
     for z0, z1 in zip(zs, zs[1:]):
-        o.append(cote_v(-z0, -z1, umin - 12))
+        o.append(cote_v(-z0, -z1, umin - 12, cote(abs(z1 - z0))))
     o.append(cote_v(0, -M.H, umin - 28))
     aria = aria or f"Coupe à {axe} {f(cut)}, regard vers {VERS[regard]}"
     return (f'<svg class="coupe" viewBox="{f(umin - 44)} -270 {f(umax - umin + 70)} 300" role="img" '
@@ -307,14 +314,16 @@ def coupe_c(M, aria=None):
         xm = (u0 + u1) / 2
         r = [f'<line class="inner" x1="{f(u0 + 2)}" y1="{-z}" x2="{f(u1 - 2)}" y2="{-z}"/>'
              for z in (*pe["etageres"], *pe["chaussures"])]
-        r += [text(xm, -pe["etageres"][1] - 3, f'tablettes {pe["etageres"][0]} / {pe["etageres"][1]}', "lblx muted"),
-              text(xm, -pe["tringle"] + 8, f'tringle h {pe["tringle"]}', "lblx muted"),
+        r += [text(xm, -pe["etageres"][1] - 3, f'tablettes {cote(pe["etageres"][0])} / {cote(pe["etageres"][1])}', "lblx muted"),
+              text(xm, -pe["tringle"] + 8, f'tringle h {cote(pe["tringle"])}', "lblx muted"),
               text(xm, -pe["chaussures"][1] - 3, "chaussures", "lblx muted"),
               f'<line class="app" x1="{f(u0)}" y1="{-pe["z1"]}" x2="{f(u1)}" y2="{-pe["z1"]}"/>',
               cote_h(u0, u1, 12, f'PAX {pe["x1"] - pe["x0"]}'),
               cote_h(*sorted((X(M.CHAUSSURES["x0"]), X(M.CHAUSSURES["x1"]))), 12, f'{M.CHAUSSURES["x1"] - M.CHAUSSURES["x0"]}')]
-        for x in pe["barres"]:
-            r.append(f'<line class="inner" x1="{f(X(x))}" y1="{-pe["tringle"]}" x2="{f(X(x))}" y2="{-pe["tringle"] + 4}"/>')
+        k = pe["cadre"]                                      # la tringle vue de face : son cadre, le bout de sa barre
+        v0, v1, z = *sorted((X(k["x0"]), X(k["x1"]))), pe["tringle"]
+        r.append(f'<path class="inner" d="M{f(v0)} {f(-z)} H{f(v1)} V{f(-z - k["h"])} H{f(v0)} Z"/>')
+        r.append(f'<circle class="inner" cx="{f((v0 + v1) / 2)}" cy="{f(-z - k["h"] / 2)}" r="1"/>')
         r += portes_vues(M, X, "s")
         return r
 
@@ -433,13 +442,13 @@ def legendes(M):
               f"la penderie, l'angle arrondi plein, le meuble à chaussures (un module de "
               f"{c['yb'] - c['ya']} à deux portes sous un tiroir, tablettes en tireté, sur une plinthe de {c['socle']}), sous un plateau "
               f"vide-poche à {c['haut']} ; la prise fibre dans son coffre, au bas du module côté nord. Puis le sol libre sous "
-              f"les quatre patères en bois et leur applique. Au-dessus du meuble, de {M.MEUBLE_HAUT['z0']} à {M.MEUBLE_HAUT['z1']} puis un fileur jusqu'au plafond, le meuble "
+              f"les quatre patères en bois et leur applique. Au-dessus du meuble, de {M.MEUBLE_HAUT['z0']} à {cote(M.MEUBLE_HAUT['z1'])} puis un fileur jusqu'au plafond, le meuble "
               f"haut de même forme, à deux portes de placard. En jaune, la peinture India de l'entrée. Coupées : la porte coulissante de la cuisine à gauche, la "
               f"porte d'entrée à droite."),
-        "C": (f"Coupe à y {COUPE_C}, regard vers le sud : l'est est à gauche. Penderie IKEA PAX de {lp} (caisson {pe['z1']} de haut, "
+        "C": (f"Coupe à y {COUPE_C}, regard vers le sud : l'est est à gauche. Penderie IKEA PAX de {lp} (haut du caisson à {cote(pe['z1'])}, "
               f"bandeau jusqu'au plafond), portes de {pe['portes'][0]} et {pe['portes'][1]} ; dedans, tringle KOMPLEMENT à "
-              f"{pe['tringle']} (deux barres d'avant en arrière, cintres de face), tablettes à {pe['etageres'][0]} et "
-              f"{pe['etageres'][1]}, étagères à chaussures en bas. À droite, l'angle arrondi devant le meuble à chaussures, "
+              f"{cote(pe['tringle'])} (une barre d'avant en arrière au milieu d'un cadre, cintres de face), tablettes à {cote(pe['etageres'][0])} et "
+              f"{cote(pe['etageres'][1])}, étagères à chaussures en bas. À droite, l'angle arrondi devant le meuble à chaussures, "
               f"la porte d'entrée au fond. Coupées : la porte de la chambre à gauche, celle de la pièce ouest à droite."),
         "D": (f"Coupe à x {COUPE_D}, regard vers l'ouest : le sud est à gauche. Le mur ouest de l'entrée, peint en India : "
               f"galerie de {M.CADRES['colonnes'] * M.CADRES['rangs']} cadres {M.CADRES['l']} × {M.CADRES['h']}, miroir {mi['y1'] - mi['y0']} × {mi['z1'] - mi['z0']} à coins arrondis, puis "
@@ -470,8 +479,8 @@ def principes(M):
          'au nord, est fermé ; portes et tiroir partent juste après lui. Au sud, le meuble s\'arrête net pour laisser la porte d\'entrée s\'ouvrir : '
          f'à 90°, sa béquille passe à {M.OUVERTURE["jeu_meuble"]:.0f} cm du bout du meuble, et la porte va jusqu\'à '
          f'{M.OUVERTURE["max"]:.0f}°, où {M.OUVERTURE["cause"]} (butoir de sol à {M.OUVERTURE["butoir"]}°). Au-dessus, '
-         f'de {M.MEUBLE_HAUT["z0"]} ({M.MEUBLE_HAUT["z0"] - c["haut"]} au-dessus du plateau) à {M.MEUBLE_HAUT["z1"]}, '
-         'aligné sur le caisson de la PAX et surmonté d\'un fileur jusqu\'au plafond comme elle, un '
+         f'de {M.MEUBLE_HAUT["z0"]} ({M.MEUBLE_HAUT["z0"] - c["haut"]} au-dessus du plateau) à {cote(M.MEUBLE_HAUT["z1"])}, '
+         f'comme le caisson de la PAX, et surmonté d\'un fileur jusqu\'au plafond, un '
          'meuble haut de la même forme, fermé par deux portes de placard battantes (bonnets, gants, sacs) ; après '
          f'son arrondi plein, une colonne technique de {M.MEUBLE_HAUT["tech"][1] - M.MEUBLE_HAUT["tech"][0]} '
          '(porte à poussoir) pour la box internet et, à terme, les box domotique (prévoir une prise de courant et '
@@ -482,11 +491,11 @@ def principes(M):
          f'Côté porte, le sol reste libre sous {len(M.PATERES)} patères en bois (chevilles de chêne Ø '
          f'{virg(M.PATERE["d"])}, à {M.PATERE["z"]}) et leur applique : 110 de passage pour entrer avec un sac.'),
         ("③ Penderie PAX et angle arrondi",
-         f'Contre la face nord de la salle de bain : une penderie IKEA PAX de {lp} × {pe["caisson"]} × {pe["h"]}, posée sur une plinthe de {pe["socle"]} comme le meuble à chaussures, la seule largeur qui '
+         f'Contre la face nord de la salle de bain : une penderie IKEA PAX de {lp} × {pe["caisson"]} × {pe["h"]}, sur une cale de {cote(pe["cale"])} : la plinthe sous ses portes fait {pe["socle"]}, comme celle du meuble à chaussures, et prend la même teinte. C\'est la seule largeur qui '
          "tienne dans les 84 cm du mur (un caisson de 100 mangerait l'huisserie de la salle de bain), et un bandeau "
          f'jusqu\'au plafond. Portes FORSAND de {pe["portes"][0]} et {pe["portes"][1]}. À 35 cm, les cintres ne tiennent '
-         f'pas en travers : la tringle KOMPLEMENT de ce caisson a deux barres d\'avant en arrière, cintres de face '
-         f'(environ {pe["manteaux"]} manteaux) ; deux tablettes au-dessus (bonnets, sacs), deux étagères à chaussures '
+         f'pas en travers : la tringle KOMPLEMENT de ce caisson a une seule barre, d\'avant en arrière au milieu d\'un cadre, cintres de face '
+         f'({pe["vetements"]} d\'après IKEA) ; deux tablettes au-dessus (bonnets, sacs), deux étagères à chaussures '
          f'dessous ({M.PAIRES_PAX} paires, 3 par étagère d\'après IKEA), une lampe à détecteur qui s\'allume à l\'ouverture. Le meuble à chaussures se prolonge jusqu\'au nu '
          f'de la penderie et s\'y termine par un quart de cercle de rayon {an["r"]}, à {virg(c["z1"])} de haut, '
          f'en chêne comme le meuble (la colonne technique) : pas d\'arête dans le passage. {banc_pend} cm restent entre le banc '

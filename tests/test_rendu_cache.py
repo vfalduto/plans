@@ -135,8 +135,9 @@ def blender(monkeypatch):
 
 @pytest.mark.parametrize("variante,module", [("principale", document), ("pax-couloir", victor)])
 def test_entree_memes_empreintes_que_l_ancienne_formule(blender, variante, module):
-    # ancienne formule, câblée sur l'entrée : pièce puis module de la variante, rendu.py de l'entrée puis 3d/rendu.py
-    code = (RACINE / "pieces/entree/amenagement/rendu.py").read_text() + (RACINE / "3d/rendu.py").read_text()
+    # ancienne formule, câblée sur l'entrée : pièce puis module de la variante, rendu.py de l'entrée puis 3d/rendu.py ; les
+    # formes communes à la 3D de la page depuis la V4.28
+    code = "".join((RACINE / f).read_text() for f in ("pieces/entree/amenagement/rendu.py", "3d/rendu.py", "commun/formes.py", "3d/formes.py"))
     attendues = {c.id: rendu_cache.empreinte(c, rendu_cache.donnees_variante(piece, module), {"echantillons": 64}, code,
                                              VERSION_BLENDER) for c in piece.CAMERAS}
     assert rendu_cache.empreintes("entree/amenagement", variante, "64") == attendues

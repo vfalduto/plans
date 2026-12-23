@@ -23,7 +23,7 @@ def test_tout_est_dessine_et_nomme(v):
     modele = D[v]["modele"]
     noms = {p["n"] for p in modele["planches"]}
     assert set(modele["fiches"]) == noms
-    assert {p["m"] for p in modele["planches"]} == set(D[v]["matieres"])
+    assert {p["m"] for p in (*modele["planches"], *modele["formes"])} == set(D[v]["matieres"])
     assert {m.nom for m in E.mobiles(v)} == {m["n"] for m in modele["mobiles"]} <= noms
     boites = [tuple(p["b"]) for p in modele["planches"]]
     for b in E.VERSIONS[v].MEUBLES:                # chaque objet de la version est là, ou couvert par une fiche de meuble

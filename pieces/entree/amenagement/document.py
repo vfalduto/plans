@@ -15,13 +15,13 @@ import sys
 from meubles import banc_entree, meuble_chaussures, meuble_haut_entree, penderie_pax
 from pieces.entree.piece import Bloc, EP, ENVELOPPE, H, H_PORTE, MURS, PORTES, PRISE_FIBRE, SOL, SURFACE  # noqa: F401
 
-VERSION = "V4.27"
+VERSION = "V4.31"
 
 # Empreinte des rendus (just rendu entree/amenagement) : la pièce puis le module de la variante, le code de rendu de l'entrée puis
 # celui de 3d/. Noms et ordre entrent dans l'empreinte : les changer refait tous les rendus.
 CACHE_RENDU = CacheRendu(variantes={"principale": ("pieces.entree.piece", "document"),
                                     "pax-couloir": ("pieces.entree.piece", "victor")},   # module victor.py (ancien nom)
-                         code=("pieces/entree/amenagement/rendu.py", "3d/rendu.py"),
+                         code=("pieces/entree/amenagement/rendu.py", "3d/rendu.py", "commun/formes.py", "3d/formes.py"),
                          script="pieces/entree/amenagement/rendu.py", sortie=("ENTREE_SORTIE", "3d/sortie"),
                          apercu="ENTREE_APERCU", variante_env="ENTREE_VARIANTE", png="entree-{variante}-{camera}.png",
                          masque=True)   # un masque par surface recolorable : -masque.png (India), -masque-pax.png…
@@ -126,7 +126,7 @@ MEUBLES += [
     Bloc("india", "india_sud_linteau", 2, 77, 373.7, 374, H_PORTE, H, mur="s"),
     Bloc("india_plafond", "india_plafond", 0, 110, _y, 374, H - 0.3, H, mur="p"),
     # V4.2 : flanc ouest de la penderie, dans le prolongement de l'angle arrondi, en laque India
-    Bloc("india_l", "india_penderie", PENDERIE["x0"] - 0.3, PENDERIE["x0"], PENDERIE["y0"], PENDERIE["y1"], PENDERIE["socle"], H),
+    Bloc("india_l", "india_penderie", PENDERIE["x0"] - 0.3, PENDERIE["x0"], PENDERIE["y0"] + PENDERIE["facade"], PENDERIE["y1"], PENDERIE["cale"], H),
 ] + EMBRASURE_ENTREE
 
 # façades, après les murs peints : portes et tiroirs des meubles
@@ -269,6 +269,16 @@ RENDUS = [("iso_so", "Isométrique depuis le sud-ouest : banc sous le tableau, m
           ("banc", "Assis sur le banc, vers la porte d'entrée : penderie, entrée en India")]
 
 CHANGEMENTS = [
+    ("V4.31", "23/12/2026", "Le meuble haut descend au niveau du caisson de la PAX (237,6 au lieu de 244) : même ligne, même hauteur de 12,4 jusqu'au plafond. Il perd 6,4 de hauteur. "
+     "La plinthe de la PAX et sa cale prennent la teinte des plinthes. Tringle dessinée comme chez IKEA : une seule barre au milieu d'un cadre, au lieu de deux ; "
+     "IKEA annonce environ 4 vestes et 8 chemises, la page disait 10 manteaux. Images refaites, avec les vraies formes."),
+    ("V4.30", "23/12/2026", "Penderie PAX posée plus bas, sur une cale de 1,6 au lieu d'un socle de 8 : la plinthe sous ses portes fait 8, comme celle du meuble à chaussures. "
+     "Les portes gardent leur place IKEA sur le caisson (de 8 à 237,4). Le bandeau du plafond passe de 6 à 12,4 et recule derrière les portes, qui ne frottent plus. "
+     "Le meuble haut ne change pas : il dépasse le caisson de la PAX de 6,4."),
+    ("V4.29", "23/12/2026", "Penderie PAX : portes remontées à la hauteur du montage IKEA, leur haut au ras du haut du caisson ; il n'y a plus de fente au-dessus. "
+     "Dessous, la plinthe du caisson se voit de nouveau (6,4), au-dessus de celle de 8. Le caisson est dessiné avec cette plinthe et son fond à la bonne hauteur."),
+    ("V4.28", "23/12/2026", "Onglet 3D : vraies formes des meubles, des portes et des objets, à la place des boîtes ; portes, tiroirs et abattants s'ouvrent toujours. "
+     "Penderie PAX redessinée d'après sa fiche, sans fichier d'IKEA. Les prochaines images montreront les mêmes formes ; celles de la page datent d'avant."),
     ("V4.27", "22/12/2026", "Banc : plan de fabrication complet, sur sa propre page. Plateau du meuble à chaussures et banc en chêne de 2,6 au lieu de 3, hauteurs "
      "totales inchangées. Explication : trois bois à choisir pour le meuble à chaussures et le meuble haut, avec leurs prix, et la conception qui vaut pour les trois "
      "(tiroir, prise fibre, plinthes, fixation au mur, bout arrondi). Les plinthes des murs passent derrière les socles. Les images datent d'avant."),
@@ -406,10 +416,16 @@ def rendu_de(module, *noms):
             for n, v in ((n, getattr(module, n)) for n in noms)}
 
 
+def formes_de(version):
+    """Les vraies formes de la version (formes.py), que rendu.py dessine ; formes.py lit ce fichier, d'où l'import ici."""
+    from pieces.entree.amenagement import formes
+    return dict(FORMES=formes.parties(version))
+
+
 def volumes_rendu():
     """Ce qui entre dans l'empreinte des images (commun/rendu_cache.py). Les teintes que la page recolore (murs, penderie,
     bois, plinthes, coussin) n'y sont pas : les images sont rendues en gris, changer une couleur n'en refait aucune."""
-    return rendu_de(sys.modules[__name__], "MEUBLES", "POIGNEES", "MIROIR", "APPLIQUE", "CARRELAGE", "HUMAINS", "DECO")
+    return rendu_de(sys.modules[__name__], "MEUBLES", "APPLIQUE", "CARRELAGE", "HUMAINS", "DECO") | formes_de("principale")
 
 
 # ------------------------------------------------------------------ le document déclaré (tâche 13)

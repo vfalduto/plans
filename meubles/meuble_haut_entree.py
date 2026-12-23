@@ -7,7 +7,7 @@ débit, ni achats. CONCEPTION dit ce qui vaut pour tous les bois, MANQUE ce qui 
 
 Cotes en cm. Repère du meuble : x du mur vers la pièce, y le long du mur depuis le bout arrondi, z depuis le sol fini.
 """
-from commun.meuble import Cotes, Meuble, Planche, Porte
+from commun.meuble import Cotes, Meuble, Planche, Porte, cote
 from meubles import banc_chaussures, meuble_chaussures, penderie_pax
 from pieces.entree.piece import H
 from pieces.entree.pose import Pose  # noqa: F401  (type de REGLAGES[…]["pose"])
@@ -27,7 +27,7 @@ for _r in REGLAGES.values():
     _r.update(pose=_r["suit"].POSE, prof=_r["suit"].P, long=_r["suit"].L, r=_r["suit"].R)
 
 # ================================================================== cotes communes
-Z1 = penderie_pax.Z1                     # le haut du caisson PAX : les deux s'arrêtent à la même hauteur
+Z1 = penderie_pax.Z1                     # le haut du caisson PAX : les deux fileurs partent de la même ligne
 FACADE = 2
 EP = 1.8
 JEU = 0.2
@@ -38,7 +38,7 @@ def cotes(version):
     c("Profondeur", r["prof"], "choisie", "celle du meuble dessous")
     c("Longueur", r["long"], "choisie", "celle du meuble dessous")
     c("Bas du meuble", r["z0"], "choisie", "depuis le sol")
-    c("Haut du caisson", Z1, "choisie", "aligné sur le caisson PAX ; fileur au-dessus")
+    c("Haut du caisson", Z1, "choisie", "celui du caisson PAX ; fileur au-dessus")
     c("Hauteur sous plafond", H, "supposée", "reprise de la salle de bain ; 254,5 mesurés dans le salon : mesurer avant de couper le fileur",
       critique=True)
     c("Épaisseur des panneaux", EP, "supposée", "pour la 3D et le poids : le dessin montre un caisson plein", critique=True)
@@ -113,7 +113,9 @@ def emprise(version):
     portes = [(d + a, d + b) for nom, a, b, *_ in _ouvrants(version) if nom != "porte technique"]
     e = dict(x0=x0, x1=x1, y0=y0, y1=y1, z0=r["z0"], z1=Z1, facade=FACADE, r=r["r"], fileur=(Z1, H), portes=portes)
     if r["pose"].long == "y":
-        return e | dict(ya=d + r["ya"], yb=y1, tech=(d + r["plein"], d + r["ya"]))
+        # dedans : l'intérieur de la colonne technique (largeur, profondeur, hauteur)
+        return e | dict(ya=d + r["ya"], yb=y1, tech=(d + r["plein"], d + r["ya"]),
+                        dedans=(r["ya"] - r["plein"] - 2 * EP, r["prof"] - FACADE, Z1 - r["z0"] - 2 * EP))
     return e | dict(xa=d + r["ya"])
 
 
