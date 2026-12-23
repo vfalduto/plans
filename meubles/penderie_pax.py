@@ -15,20 +15,21 @@ NATURE, ETAT = "modifié", "à acheter ; plinthe et bandeau à concevoir"
 RELEVE = "13/11/2026"
 PAX = "https://www.ikea.com/fr/fr/p/pax-caisson-darmoire-blanc-60458227/"
 FORSAND = "https://www.ikea.com/fr/fr/p/forsand-porte-blanc-60391091/"
+NOTICE = "https://www.ikea.com/fr/fr/assembly_instructions/pax-caisson-darmoire-blanc__AA-2174072-9-101.pdf"
+ENSEMBLE = "https://www.ikea.com/fr/fr/p/pax-forsand-combinaison-armoire-blanc-blanc-s69502612/"   # le même caisson de 75, avec ses portes
 TRINGLE = "https://www.ikea.com/fr/fr/p/komplement-tringle-a-habits-blanc-80446455/"
 
 # ================================================================== ce qui change d'une version à l'autre
-# prof : du mur au nu des portes ; bas_porte : au-dessus de la plinthe ; bandeau : son épaisseur (vide, toute la
+# prof : du mur au nu des portes ; bandeau : son épaisseur (vide, toute la
 # profondeur) ; socle_x0 : du mur à la plinthe du meuble, pour laisser passer celle des murs ; role : suffixe du rôle des volumes, « i » pour une penderie peinte en India.
 REGLAGES = {
     # Contre la face nord de la salle de bain, à partir de la cloison (x 110) : la seule largeur qui tienne dans les 84 (un
     # caisson de 100 mangerait l'huisserie de la salle de bain à x 200) ; 9 libres à l'est.
-    # Portes descendues jusqu'à la plinthe (V4.22) au lieu d'être centrées sur le caisson.
-    "principale": dict(pose=Pose("x", 110, 208, -1), prof=38, bas_porte=0.2, tringle=195, etageres=(200, 218),
+    "principale": dict(pose=Pose("x", 110, 208, -1), prof=38, tringle=195, etageres=(200, 218),
                        chaussures=(10, 32), bandeau=None, socle_x0=round(PLINTHE_MUR["ep"] + 0.3, 1), role="", poignee=108),
     # Contre la cloison de la salle de bain, à partir de son coin (y 208), portes vers l'ouest : 73 de passage devant.
     # Peinte en India comme les murs ; bandeau en retrait des portes.
-    "pax-couloir": dict(pose=Pose("y", 208, 110, -1), prof=37, bas_porte=3.5, tringle=180, etageres=(196, 216),
+    "pax-couloir": dict(pose=Pose("y", 208, 110, -1), prof=37, tringle=180, etageres=(196, 216),
                         chaussures=(), bandeau=1.8, socle_x0=0, role="i", poignee=104),
 }
 
@@ -39,10 +40,14 @@ FACADE = 2                               # épaisseur dessinée d'une porte
 PORTES = (50, 25)                        # règle IKEA pour un caisson de 75
 H_PORTE_PAX = 229.4
 JEU = 0.2
+# Montage IKEA : le haut des portes au ras du haut du caisson ; ce qui reste, en bas, est la plinthe du caisson, sous son fond.
+SOCLE_PAX = round(HAUT - H_PORTE_PAX, 1)
+BAS_PORTE = round(SOCLE_PAX - JEU, 1)    # le jeu passe en haut, sous le bandeau
 BARRES = (19, 56)                        # les deux barres de la tringle, le long du caisson : cintres de face
 EP = 1.8                                 # panneaux du caisson
 MANTEAUX = 10
 Z1 = SOCLE + HAUT                        # haut du caisson : le meuble haut s'y aligne
+PORTE_Z = (round(SOCLE + BAS_PORTE, 1), round(SOCLE + BAS_PORTE + H_PORTE_PAX, 1))
 
 
 def cotes(version):
@@ -53,9 +58,10 @@ def cotes(version):
     c("Porte FORSAND, hauteur", H_PORTE_PAX, "fiche", "", url=FORSAND)
     c("Du mur au nu des portes", r["prof"], "choisie", "caisson, porte et jeu")
     c("Plinthe, hauteur", SOCLE, "choisie", "en retrait de 4")
-    c("Bas des portes au-dessus de la plinthe", r["bas_porte"], "choisie",
-      "4 plus bas que le montage IKEA : à vérifier sur la notice des charnières" if version == "principale" else "montage IKEA",
-      critique=version == "principale")
+    c("Plinthe du caisson PAX, sous son fond", SOCLE_PAX, "supposée",
+      "hauteur du caisson moins celle des portes ; dessinée sur la notice, sans cote", url=NOTICE)
+    c("Bas des portes au-dessus de la plinthe", BAS_PORTE, "supposée",
+      "montage IKEA : haut des portes au ras du haut du caisson, lu sur la photo de l'ensemble", url=ENSEMBLE)
     c("Panneaux du caisson PAX", EP, "supposée", "pas sur la fiche ; pour la 3D seulement")
     c("Mur derrière la penderie", "nature inconnue", "supposée", "la fixation au mur en dépend : percer un trou d'essai",
       critique=True)
@@ -99,15 +105,17 @@ MANQUE = ("la matière, les coupes et la pose de la plinthe et du bandeau : pas 
 def fiche(version):
     r = REGLAGES[version]
     P, fr = r["prof"], r["prof"] - FACADE                      # nu des portes, nu du caisson
-    zb = SOCLE + r["bas_porte"], SOCLE + r["bas_porte"] + H_PORTE_PAX
+    zb = PORTE_Z
+    zf = SOCLE + SOCLE_PAX                                     # dessous du fond du caisson
     y0, y1 = EP, L - EP
     ps = [
         Planche("Plinthe", "plinthe", "", (r["socle_x0"], P - RETRAIT), (0, L - RETRAIT), (0, SOCLE), matiere="melamine"),
         Planche("Côté", "côté de la porte de 50", "", (0, fr), (0, EP), (SOCLE, Z1), "z", matiere="melamine"),
         Planche("Côté", "côté de la porte de 25", "", (0, fr), (L - EP, L), (SOCLE, Z1), "z", matiere="melamine"),
-        Planche("Bas", "bas du caisson", "", (0, fr), (y0, y1), (SOCLE, SOCLE + EP), matiere="melamine"),
+        Planche("Bas", "bas du caisson", "", (0, fr), (y0, y1), (zf, zf + EP), matiere="melamine"),
+        Planche("Traverse", "plinthe du caisson", "", (fr - EP, fr), (y0, y1), (SOCLE, zf), matiere="melamine"),
         Planche("Haut", "haut du caisson", "", (0, fr), (y0, y1), (Z1 - EP, Z1), matiere="melamine"),
-        Planche("Fond", "fond du caisson", "", (0, 0.5), (y0, y1), (SOCLE + EP, Z1 - EP), matiere="melamine"),
+        Planche("Fond", "fond du caisson", "", (0, 0.5), (y0, y1), (zf + EP, Z1 - EP), matiere="melamine"),
         Planche("Bandeau", "bandeau", "", (fr - r["bandeau"], fr) if r["bandeau"] else (0, P), (0, L), (Z1, H), matiere="melamine"),
     ]
     ps += [Planche("Tablette", f"tablette {i + 1}", "", (0.5, fr - 1), (y0, y1), (SOCLE + z, SOCLE + z + EP), matiere="melamine")
@@ -131,7 +139,7 @@ def emprise(version):
     r = REGLAGES[version]
     x0, x1, y0, y1, *_ = r["pose"].boite((0, r["prof"]), (0, L), (0, Z1))
     d = dict(x0=x0, x1=x1, y0=y0, y1=y1, h=HAUT, socle=SOCLE, retrait=RETRAIT, facade=FACADE, portes=PORTES, manteaux=MANTEAUX,
-             caisson=CAISSON, z1=Z1, porte_z=(SOCLE + r["bas_porte"], SOCLE + r["bas_porte"] + H_PORTE_PAX),
+             caisson=CAISSON, z1=Z1, porte_z=PORTE_Z,
              tringle=SOCLE + r["tringle"], etageres=tuple(SOCLE + z for z in r["etageres"]))
     if version == "principale":
         d |= dict(barres=tuple(x0 + b for b in BARRES), chaussures=tuple(SOCLE + z for z in r["chaussures"]))

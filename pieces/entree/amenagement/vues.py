@@ -185,11 +185,9 @@ def _explication_principale(M, D):
                     "PAX blanche (FORSAND) par défaut, laque Plum Living ou bois au choix dans « Personnaliser » ; "
                     "son flanc ouest, dans l'entrée, en India. À choisir.")]
     verifier = [
-        "<b>Portes de la PAX</b> : elles sont dessinées 4 cm plus bas que le montage IKEA (portes de 229 centrées sur le "
-        "caisson de 236), pour partir de la plinthe. Les embases des charnières KOMPLEMENT se vissent dans les montants du "
-        "caisson et leur réglage en hauteur ne fait que quelques millimètres : vérifier sur la notice des charnières "
-        "(positions imprimées sur le sachet) si un perçage plus bas est possible avant de l'adopter ; sinon, garder le "
-        "montage d'origine (4 cm de caisson sous les portes).",
+        f'<b>Portes de la PAX</b> : montage IKEA, leur haut au ras du haut du caisson. Il reste {virg(pe["porte_z"][0] - pe["socle"])} de caisson '
+        f'visibles sous les portes (sa propre plinthe), au-dessus de la plinthe de {pe["socle"]}. Le bandeau, au nu des portes, passe '
+        f'à {virg(pe["z1"] - pe["porte_z"][1])} au-dessus d\'elles : régler les charnières avant de le poser, ou le mettre en retrait.',
         "<b>Tableau électrique</b> : encastré entre la cuisine et le WC (indiqué par le client) ; sa position et sa "
         "hauteur sont à relever. Si ses commandes les plus basses sont sous 1 m, le banc gêne l'accès : le raccourcir ou "
         "le décaler.",
