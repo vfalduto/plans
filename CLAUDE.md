@@ -28,7 +28,8 @@ français simple, accents compris. Toutes les cotes sont en centimètres.
 | `suivi.py` | on veut savoir où en est une pièce et ce qui reste à choisir |
 
 Un refus ou un choix durable du propriétaire s'ajoute à `decisions.md`, en une ligne, sur la branche du chantier. Ni journal de
-version (il est dans `CHANGEMENTS`), ni cote (elle est dans le modèle), ni rien de personnel.
+version (il est dans `CHANGEMENTS`), ni cote (elle est dans le modèle), ni rien de personnel. La mémoire automatique de Claude est
+désactivée (`.claude/settings.json`) : ce qui doit durer s'écrit ici.
 
 ## Commandes
 

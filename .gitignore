@@ -7,7 +7,8 @@ __pycache__/
 achats/
 /cache/*
 !/cache/empreintes/
-.claude/
+.claude/*
+!.claude/settings.json
 
 # site/ : ce que python3 site.py écrit (construit à la publication par .github/workflows/pages.yml). Le reste de site/
 # est suivi : archives/, rendus/, images, page de la porte du cellier.
