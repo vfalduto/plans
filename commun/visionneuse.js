@@ -18,9 +18,10 @@
      « nom:valeur » de chaque <select data-etat="nom"> de l'onglet (data-suit="vue" : il suit l'élément affiché dans cette vue).
      planches : si, les jetons qu'il lui faut pour être là ; f, un volume qui ne se touche pas (faisceau), à choisir dans la liste.
      mobiles : sauf, les jetons des états où il ne s'ouvre pas. Une matière peut être {jeton: couleur}.
-   Facultatif, de vraies formes à la place des volumes : modele.formes [{n, m, si, o, p, a, e}] ; o, le nom d'un dessin de
+   Facultatif, de vraies formes à la place des volumes : modele.formes [{n, m, si, o, p, a, e, k}] ; o, le nom d'un dessin de
      modele.dessins {nom: [formes de commun/formes.js] ou {u: adresse d'un modèle allégé, vue depuis commun/}} ; p [x, y, z] sa place,
-     a son angle en degrés, r [[axe, degrés], …] d'autres tours, faits avant (modèle debout, penché), e son échelle ; sans m, les couleurs du modèle. Elles remplacent à l'écran les volumes de même nom et de
+     a son angle en degrés, r [[axe, degrés], …] d'autres tours, faits avant (modèle debout, penché), e son échelle ; k le rang de son
+     mobile, comme pour un volume : elle s'ouvre avec lui (place donnée fermée) ; sans m, les couleurs du modèle. Elles remplacent à l'écran les volumes de même nom et de
      même « si », qui restent la mesure et le cadrage. Si une seule échoue, les volumes de cet élément restent (.v3d[data-volumes]). */
 import * as T from "./three/three.module.min.js";
 import {charger as chargerModele, dessiner as dessinerFormes} from "./formes.js";
@@ -138,14 +139,15 @@ export function ouvrir(element, section) {
     }
   }
   function forme(f, geometrie, planche) {
-    const [x, y, z] = f.p || [0, 0, 0], matiere = f.m && donnees.matieres[f.m];
+    const [x, y, z] = f.p || [0, 0, 0], matiere = f.m && donnees.matieres[f.m], mobile = mobiles[f.k];
     const maille = new T.Mesh(geometrie, new T.MeshLambertMaterial({side: T.DoubleSide, vertexColors: !matiere}));
     maille.position.set(x, z, y);
+    if (mobile) maille.position.sub(mobile.absolu);
     for (const [axe, d] of [...(f.r || []), ["z", f.a || 0]])          // le repère de three.js est le miroir du modèle : tours inversés
       maille.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(+(axe === "x"), +(axe === "z"), +(axe === "y")), -d * Math.PI / 180));
     maille.scale.setScalar(f.e || 1);
     maille.userData = {i: planche.maille.userData.i, opacite: (matiere && [matiere].flat()[1]) ?? 1};
-    racine.add(maille);
+    (mobile ? mobile.groupe : racine).add(maille);
     return {...f, planche, maille};
   }
 

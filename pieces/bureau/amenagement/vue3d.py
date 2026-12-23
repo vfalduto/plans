@@ -2,10 +2,11 @@
 commune (commun/visionneuse.js).
 
 Indicatif, pour qu'on puisse ouvrir et regarder dedans : l'intérieur de l'armoire et du coffre, les poignées, la couette, la chaise,
-la valise. La porte rabattue contre le mur est un volume à part, dans sa couche : la visionneuse n'ouvre une porte qu'à un angle.
+la valise, l'écran, la lampe et les rideaux. De vraies formes (formes.py) remplacent les volumes, qui restent la mesure. La porte rabattue contre le mur est un volume à part, dans sa couche : la visionneuse n'ouvre une porte qu'à un angle.
 """
 from functools import cache
 
+from commun import literie
 from commun.meuble import cote
 from commun.meuble_pages import onglet_3d
 from commun.modele import Vue
@@ -14,15 +15,19 @@ from meubles import lit_bureau as lit
 from pieces.bureau import piece as M
 from pieces.bureau.amenagement import degagements as D
 from pieces.bureau.amenagement import elements as E
-from pieces.bureau.amenagement import p1, rangements
+from pieces.bureau.amenagement import formes, p1, rangements
 
 MATIERES = {   # une couleur, ou [couleur, opacité] ; aucune n'est un choix de finition
     "mur": "#ECE7DD", "sol": "#C9AE8A", "plafond": "#F6F4EF", "porte": "#F4F2EC", "essai": ["#C8412C", 0.4], "place": ["#2E8B57", 0.45],
     "verre": ["#BFD9E6", 0.35], "bois": "#B7834B", "noir": "#26262A", "meuble": "#E3DDD0", "dedans": "#D2CABB", "sommier": "#8FA3AE",
-    "matelas": "#F7F5F0", "couette": "#A9C0CC", "acier": "#8E9399", "chaise": "#6F7F8A", "valise": "#7A5C46",
+    "lattes": "#D9BF95", "acier": "#8E9399", "chaise": "#6F7F8A", "valise": "#7A5C46",
+    "ecran": "#33475A", "lampe": "#26262A", "ampoule": "#FFE9B0", "rideau": "#DDD5C6", **literie.MATIERES,
 }
 DEPART = {"az": 2.25, "el": 0.75}         # depuis le sud-ouest : le bureau, l'armoire et la porte
 EP = 1.8                                  # indicatif : panneaux de l'armoire et du coffre
+ECRAN = dict(l=54, p=16, h=44)            # indicatif : un écran de 24 pouces et son pied, au milieu du bureau
+LAMPE = dict(x=10, l=28, p=14, h=41)      # indicatif : à gauche, contre le mur nord, hors du passage du battant
+RIDEAU = dict(x0=1, x1=8, l=22, sous=10, tringle=6)     # indicatif : courts, sous = ce qui descend plus bas que la fenêtre
 A_FOND, PLACE = "Porte ouverte à fond, essai", "Place de la chaise reculée"
 
 
@@ -93,17 +98,50 @@ def _planches():
     ajouter(E.COFFRE, "couette", pose.boite((r["bas"], lit.P - r["retrait"]), (r["retrait"], lit.L - r["retrait"]), (lit.Z1, lit.Z1 + 4)), k=k)
     demi = lit.L / 2
     for y in (o["bord"], demi + o["bord"] / 2):
-        ajouter(E.COFFRE, "matelas", pose.boite((o["tete"], o["tete"] + o["p"]), (y, y + demi - 1.5 * o["bord"]), (lit.Z1, lit.Z1 + o["h"])), k=k)
+        ajouter(E.COFFRE, "oreiller", pose.boite((o["tete"], o["tete"] + o["p"]), (y, y + demi - 1.5 * o["bord"]), (lit.Z1, lit.Z1 + o["h"])), k=k)
     for b in E.chaise():
         ajouter("Chaise", "chaise", b)
     long_, prof = rangements.VALISE
     x0, y0 = M.DECROCHE["x"] + 4, M.DECROCHE["y0"] + 22
     ajouter("Valise", "valise", (x0, x0 + prof, y0, y0 + long_, 0, 25))
 
+    # sur le bureau et à la fenêtre : indicatif, absent du plan et des contrôles
+    b, fe = p1.BUREAU, M.FENETRE
+    xm, z, mur = (b["x0"] + b["x1"]) / 2, b["z1"], b["y0"] + 5
+    ajouter("Écran", "ecran", (xm - ECRAN["l"] / 2, xm + ECRAN["l"] / 2, mur, mur + ECRAN["p"], z, z + ECRAN["h"]))
+    ajouter("Lampe de bureau", "lampe", (LAMPE["x"], LAMPE["x"] + LAMPE["l"], mur, mur + LAMPE["p"], z, z + LAMPE["h"]))
+    r = RIDEAU
+    haut = fe["linteau"] + r["tringle"]
+    for y0 in (fe["y0"] - 2 - r["l"], fe["y1"] + 2):
+        ajouter("Rideaux", "rideau", (r["x0"], r["x1"], y0, y0 + r["l"], fe["allege"] - r["sous"], haut), E.OUEST)
+    xt = (r["x0"] + r["x1"]) / 2
+    ajouter("Rideaux", "noir", (xt - 1, xt + 1, fe["y0"] - 2 - r["l"], fe["y1"] + 2 + r["l"], haut, haut + 2), E.OUEST)
+
     x0, y0, x1, y1 = D.place_chaise(p1.BUREAU)
     ajouter(PLACE, "place", (x0, x1, y0, y1, 0, 0.6), l="chaise")
     ajouter(A_FOND, "essai", E.porte_a_fond(), l="porte")
     return tuple(sortie)
+
+
+@cache
+def _formes():
+    """(formes, dessins) : ce qui remplace à l'écran les volumes simples de même nom ; k : le rang de ce qui les fait bouger."""
+    liste, dessins, groupes = [], {}, {}
+    for p in _planches():
+        groupes.setdefault((p["n"], p.get("k")), {}).setdefault(p["m"], []).append(tuple(p["b"]))
+    for (nom, k), blocs in groupes.items():
+        for matiere, quoi in formes.de(nom, blocs):
+            cle = f"{nom} {matiere}"
+            dessins[cle] = _ronds(quoi)
+            liste.append(dict(n=nom, m=matiere, o=cle) | ({} if k is None else {"k": k}))
+    return liste, dessins
+
+
+def _ronds(v):
+    """Les nombres d'une description, au centième."""
+    if isinstance(v, dict):
+        return {c: _ronds(x) for c, x in v.items()}
+    return [_ronds(x) for x in v] if isinstance(v, (list, tuple)) else _r(v) if isinstance(v, float) else v
 
 
 def _fiches():
@@ -136,8 +174,13 @@ def _fiches():
         fiches[f"Armoire, porte de {l}"].append("Poignée indicative.")
     fiches["Lit, coffre"] = [f"{n(lit.P)} × {n(lit.L)}, h {n(lit.COFFRE)} cm", etats["lit"], "Dessiné sans le cadre ; panneaux indicatifs."]
     fiches[E.COFFRE] = [f"{n(lit.P)} × {n(lit.L)} cm, dessus du matelas à {n(lit.Z1)}",
-                        f"Se lève depuis le grand côté libre, de {cote(lit.ANGLE)}° : côté et angle supposés. Couette et oreillers indicatifs."]
-    fiches["Chaise"].append("Cotes types, hauteurs indicatives.")
+                        f"Se lève depuis le grand côté libre, de {cote(lit.ANGLE)}° : côté et angle supposés. Lattes, couette et oreillers indicatifs."]
+    fiches["Chaise"].append("Cotes types, hauteurs et forme indicatives : la chaise n'est pas relevée.")
+    fiches["Écran"].append("Indicatif : taille et place pas choisies. Il n'est ni sur le plan, ni dans les contrôles.")
+    fiches["Lampe de bureau"].append("Indicative : aucune lampe n'est choisie. Elle n'est ni sur le plan, ni dans les contrôles.")
+    fiches["Rideaux"].append("Indicatifs : aucun rideau n'est choisi, ni sur le plan, ni dans les contrôles. Dessinés courts : le bureau est dessous.")
+    for nom, (_, phrase) in formes.HORS_VOLUME.items():
+        fiches[nom].append(phrase)
     fiches["Valise"].append("Indicatif : la place d'une valise ouverte au pied du lit.")
     return fiches
 
@@ -149,9 +192,9 @@ def donnees() -> dict:
     for i in range(len(ms)):
         if not any((j, i) in genes for j in ouverts):
             ouverts.append(i)
-    return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches})}, depart=DEPART, ouverts=[ms[i].nom for i in ouverts],
+    return dict(matieres={k: MATIERES[k] for k in sorted({p["m"] for p in planches} | {f["m"] for f in _formes()[0]})}, depart=DEPART, ouverts=[ms[i].nom for i in ouverts],
                 couches=[dict(id=k, voile=False) for k in ("plafond", "chaise", "porte")],
-                modele=dict(planches=planches, genes=genes, fiches=_fiches(),
+                modele=dict(formes=_formes()[0], dessins=_formes()[1], planches=planches, genes=genes, fiches=_fiches(),
                             mobiles=[dict(n=m.nom, tour=m.axe, pivot=[_r(v) for v in m.pivot], angle=m.angle) for m in ms]))
 
 

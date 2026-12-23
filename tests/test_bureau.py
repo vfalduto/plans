@@ -85,7 +85,7 @@ def test_elevations():
 
 
 def test_version():
-    assert document.VERSION == document.CHANGEMENTS[0][0] == "V3.2"
+    assert document.VERSION == document.CHANGEMENTS[0][0] == "V3.3"
 
 
 # ------------------------------------------------------------------ une cote change

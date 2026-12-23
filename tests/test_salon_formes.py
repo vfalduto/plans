@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from commun import formes as F
-from commun.formes import bande, barre, boite, coussin, emprise, feuille, tour
+from commun.formes import bande, barre, boite, coussin, emprise, feuille, relief, tour
 from pieces.cuisine.amenagement import vue3d as cuisine
 from pieces.salon.amenagement import formes, vue3d
 from tests.outils import RACINE
@@ -60,6 +60,7 @@ def test_emprise_des_formes_minces():
     assert emprise([boite(0, 1, 2, 3, 4, 5)]) == (0, 1, 2, 3, 4, 5)
     assert emprise([bande([(0, 0), (10, 5)], 2, 8, 1, "y")]) == (-0.5, 10.5, 2, 8, -0.5, 5.5)
     assert emprise([bande([(0, 0), (10, 5)], 2, 8, 1, "z")]) == (-0.5, 10.5, -0.5, 5.5, 2, 8)
+    assert emprise([relief([0, 5, 9], [2, 4], 1, [[1, 2], [3, 6], [1, 1]])]) == (0, 9, 2, 4, 1, 6)
     x0, x1, y0, y1, z0, z1 = emprise([feuille((0, 0, 0), (10, 0, 0), 4, 3)])
     assert (x0, x1, z0) == pytest.approx((0, 10, 0)) and -2 <= y0 < -1.9 and 1.9 < y1 <= 2 and 2.8 < z1 <= 3
 

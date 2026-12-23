@@ -8,6 +8,7 @@
    boite   : b boîte aux arêtes vives (livres, cadres)
    bande   : p [[u, v], …] une ligne, e son épaisseur, étirée sur s [début, fin] selon axe « y » (u, v = x, z), « z » (x, y)
              ou « x » (y, z) : toile, rideau
+   relief  : h [[z, …], …] hauteurs aux points (x[i], y[j]), flancs et dessous droits à z : couette
    feuille : de d à a [x, y, z], l largeur, h hauteur de l'arc
    inclinaison i : [axe, degrés, x, y, z] autour d'un axe passant par ce point. */
 import * as T from "./three/three.module.min.js";
@@ -135,6 +136,17 @@ function bande({p, e, s, axe}) {
   return m;
 }
 
+/* le dessus est lisse, l'arête avec les flancs aussi ; le dessous est plat */
+function relief({x, y, z, h}) {
+  const m = maillage(), n = x.length - 1, k = y.length - 1;
+  const haut = (i, j) => m.point([x[i], y[j], h[i][j]]), bas = (i, j, cle) => m.point([x[i], y[j], z], cle);
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) m.carre(haut(i, j), haut(i + 1, j), haut(i + 1, j + 1), haut(i, j + 1));
+  m.carre(...[[0, 0], [0, k], [n, k], [n, 0]].map(([i, j]) => bas(i, j, "sous")));
+  const tour = [...x.slice(1).map((_, i) => [i, 0]), ...y.slice(1).map((_, j) => [n, j]), ...x.slice(1).map((_, i) => [n - i, k]), ...y.slice(1).map((_, j) => [0, k - j])];
+  tour.forEach(([i, j], r) => { const [a, b] = tour[(r + 1) % tour.length]; m.carre(bas(i, j, "flanc"), bas(a, b, "flanc"), haut(a, b), haut(i, j)); });
+  return m;
+}
+
 /* une feuille : mince, vue des deux côtés */
 function feuille({d, a, l, h}) {
   const m = maillage(), n = 7, plat = Math.hypot(a[0] - d[0], a[1] - d[1]) || 1, cote = [(a[1] - d[1]) / plat, (d[0] - a[0]) / plat];
@@ -146,7 +158,7 @@ function feuille({d, a, l, h}) {
   return m;
 }
 
-const FORMES = {coussin, tour, barre, tube, contour, boite, bande, feuille}, AXES = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]};
+const FORMES = {coussin, tour, barre, tube, contour, boite, bande, relief, feuille}, AXES = {x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1]};
 
 /* une géométrie three.js pour une liste de formes ; une forme inconnue ou vide lève une erreur (la visionneuse garde le volume simple) */
 export function dessiner(liste) {

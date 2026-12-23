@@ -46,6 +46,11 @@ def bande(ligne, debut, fin, epaisseur, axe):
     return dict(f="bande", p=[list(q) for q in ligne], s=[debut, fin], e=epaisseur, axe=axe)
 
 
+def relief(xs, ys, z0, hauteurs):
+    """Une surface souple posée à plat (couette, coussin froissé) : hauteurs[i][j] au point (xs[i], ys[j]) ; flancs et dessous droits, à z0."""
+    return dict(f="relief", x=list(xs), y=list(ys), z=z0, h=[list(r) for r in hauteurs])
+
+
 def feuille(depart, bout, largeur, arc=0):
     return dict(f="feuille", d=list(depart), a=list(bout), l=largeur, h=arc)
 
@@ -104,6 +109,8 @@ def _points(f):
         e = f["e"] / 2
         place = {"x": lambda u, v, w: [w, u, v], "y": lambda u, v, w: [u, w, v], "z": lambda u, v, w: [u, v, w]}[f["axe"]]
         return [place(u + a, v + b, w) for u, v in f["p"] for w in f["s"] for a in (-e, e) for b in (-e, e)], [0] * 3
+    if f["f"] == "relief":
+        return [[x, y, z] for x in (f["x"][0], f["x"][-1]) for y in (f["y"][0], f["y"][-1]) for z in (f["z"], max(map(max, f["h"])))], [0] * 3
     if f["f"] == "feuille":
         (x0, y0, z0), (x1, y1, z1), plat = f["d"], f["a"], math.hypot(f["a"][0] - f["d"][0], f["a"][1] - f["d"][1]) or 1
         res = []
